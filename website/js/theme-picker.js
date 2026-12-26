@@ -5,7 +5,7 @@ const SIDEBAR = .14;
 const FADE = 600;
 
 const picker = document.querySelector('.picker'), frame = document.querySelector('.themes-window');
-const note = document.querySelector('.themes-note [aria-live]');
+const note = document.querySelector('.themes-view [aria-live]');
 const chosen = { page: 'overview', theme: 'native', look: 'dark' };
 let latest = frame.querySelector('img');
 
