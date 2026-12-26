@@ -31,22 +31,27 @@ private struct WindowVisibility: ViewModifier {
 private struct OcclusionReader: NSViewRepresentable {
     @Binding var isVisible: Bool
 
-    func makeNSView(context: Context) -> NSView { OcclusionObserver(isVisible: $isVisible) }
-    func updateNSView(_ view: NSView, context: Context) {}
+    func makeNSView(context: Context) -> OcclusionObserver { OcclusionObserver(isVisible: $isVisible) }
+    func updateNSView(_ view: OcclusionObserver, context: Context) {}
+    static func dismantleNSView(_ view: OcclusionObserver, coordinator: ()) { view.retire() }
 }
 
 /// AppKit only announces changes, and a window that opens behind others may never have one. The state is therefore also
 /// read when the view is added to a window.
 private final class OcclusionObserver: NSView {
-    @Binding private var isVisible: Bool
+    private var isVisible: Binding<Bool>?
 
     init(isVisible: Binding<Bool>) {
-        _isVisible = isVisible
+        self.isVisible = isVisible
         super.init(frame: .zero)
     }
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError() }
+
+    /// When the theme changes, SwiftUI puts a new observer in the window before it takes the old one out. Without this,
+    /// the old one would have the last word and report the window as hidden.
+    func retire() { isVisible = nil }
 
     override func viewDidMoveToWindow() {
         let center = NotificationCenter.default, change = NSWindow.didChangeOcclusionStateNotification
@@ -57,6 +62,6 @@ private final class OcclusionObserver: NSView {
     }
 
     @objc private func readOcclusion() {
-        isVisible = window?.occlusionState.contains(.visible) ?? false
+        isVisible?.wrappedValue = window?.occlusionState.contains(.visible) ?? false
     }
 }
