@@ -24,15 +24,14 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      # The archive's name carries its version, so the page as committed links to the release page. Until there
-      # is a release, it stays that way.
-      - name: Link the Download button to the newest archive
+      # The file's name carries its version, so the page as committed links to the release page. Until there is a
+      # release, it stays that way.
+      - name: Link the Download button to the newest release's file
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if tag=$(gh release view --json tagName --jq .tagName); then
-            archive="releases/download/$tag/firstmate-${tag#v}.zip"
-            sed -i "s|/releases/latest\"|/$archive\"|g" website/index.html
+          if file=$(gh release view --json tagName,assets --jq '"\(.tagName)/\(.assets[0].name)"'); then
+            sed -i "s|/releases/latest\"|/releases/download/$file\"|g" website/index.html
           fi
 
       - uses: actions/configure-pages@v6

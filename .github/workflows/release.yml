@@ -3,7 +3,7 @@ name: Release
 on:
   push:
     tags: ["v*"]
-  # A manual run builds the same archive and keeps it with the run, without publishing a release.
+  # A manual run builds the same disk image and keeps it with the run, without publishing a release.
   workflow_dispatch:
 
 permissions:
@@ -33,22 +33,22 @@ jobs:
         run: |
           built=$(scripts/build.sh)
           codesign --verify --deep --strict "$built"
-          archive="firstmate-$(plutil -extract CFBundleShortVersionString raw App/Info.plist).zip"
-          ditto -c -k --keepParent "$built" "$archive"
-          echo "archive=$archive" >> "$GITHUB_OUTPUT"
+          image="firstmate-$(plutil -extract CFBundleShortVersionString raw App/Info.plist).dmg"
+          scripts/disk-image.sh "$built" "$image"
+          echo "image=$image" >> "$GITHUB_OUTPUT"
 
       - uses: actions/upload-artifact@v7
         with:
           name: firstmate
-          path: ${{ steps.build.outputs.archive }}
+          path: ${{ steps.build.outputs.image }}
 
       - name: Publish the release
         if: github.ref_type == 'tag'
         env:
           GH_TOKEN: ${{ github.token }}
-          ARCHIVE: ${{ steps.build.outputs.archive }}
+          IMAGE: ${{ steps.build.outputs.image }}
         run: |
-          gh release create "$GITHUB_REF_NAME" "$ARCHIVE" \
+          gh release create "$GITHUB_REF_NAME" "$IMAGE" \
             --title "First Mate ${GITHUB_REF_NAME#v}" --generate-notes
-          # The website's Download button names the archive of the newest release, so it has to be published again.
+          # The website's Download button names the file of the newest release, so it has to be published again.
           gh workflow run website.yml --ref main
