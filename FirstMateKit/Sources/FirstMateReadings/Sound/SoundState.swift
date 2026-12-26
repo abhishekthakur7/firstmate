@@ -1,0 +1,12 @@
+public struct SoundState: Sendable {
+    public var apps: [SoundingApp] = []
+    public var output: SoundOutput?
+    /// The peak level since the previous state, from 0 to 1. Only for apps whose volume is changed.
+    public var levels: [AppIdentity: Double] = [:]
+    /// Apps whose sound macOS would not let First Mate take over. They play at full volume.
+    public var refused: Set<AppIdentity> = []
+    /// True after the audio process has crashed too often. Every app then plays at full volume.
+    public var hasGivenUp = false
+
+    public init() {}
+}

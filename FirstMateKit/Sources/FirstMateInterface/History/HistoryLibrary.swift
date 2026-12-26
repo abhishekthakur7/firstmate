@@ -1,0 +1,73 @@
+import FirstMateReadings
+import Foundation
+import Observation
+
+/// The user's choice of how long to keep history, and what the pages read from it.
+@Observable
+public final class HistoryLibrary {
+    private static let retentionKey = "historyDays"
+
+    private let archive: any HistoryArchive
+    private let defaults: UserDefaults
+
+    private(set) var retention: HistoryRetention
+    /// Goes up when saved samples were dropped, which puts anything read before out of date.
+    private(set) var revision = 0
+
+    public init(archive: any HistoryArchive, defaults: UserDefaults = .standard) {
+        self.archive = archive
+        self.defaults = defaults
+        retention = Self.savedRetention(in: defaults)
+    }
+
+    public static func savedRetention(in defaults: UserDefaults = .standard) -> HistoryRetention {
+        defaults.string(forKey: retentionKey).flatMap(Int.init).flatMap(HistoryRetention.init) ?? .standard
+    }
+
+    func keep(for retention: HistoryRetention) {
+        self.retention = retention
+        defaults.set(retention.rawValue, forKey: Self.retentionKey)
+        Task {
+            await archive.setRetention(retention)
+            revision += 1
+        }
+    }
+
+    func clear() {
+        Task {
+            await archive.clear()
+            revision += 1
+        }
+    }
+
+    var folder: URL { archive.folder }
+
+    func bytesUsed() async -> Int {
+        await archive.bytesUsed()
+    }
+
+    func samples(of reading: ReadingID, over span: TimeInterval, endingAt end: Date) async -> [ReadingSample] {
+        await archive.samples(of: reading, since: end.addingTimeInterval(-span))
+    }
+
+    /// Each period is read by itself, so that a short one gets the finest detail that is kept for it.
+    func summaries(
+        of reading: ReadingID,
+        over periods: [HistoryPeriod],
+        at now: Date
+    ) async -> [HistoryPeriod: PeriodSummary] {
+        let retention = retention, calendar = Calendar.current
+        guard retention != .off else { return [:] }
+        var samples: [HistoryPeriod: [ReadingSample]] = [:]
+        // The whole history is always read too, because it shows where the readings begin.
+        for period in Set(periods).union([.kept]) {
+            let start = period.start(at: now, keeping: retention, calendar: calendar)
+            samples[period] = await archive.samples(of: reading, since: start)
+        }
+        let beginning = samples.values.compactMap(\.first?.date).min()
+        return Dictionary(uniqueKeysWithValues: samples.map { period, samples in
+            let coverage = period.coverage(ofReadingsFrom: beginning, at: now, keeping: retention, calendar: calendar)
+            return (period, PeriodSummary(coverage: coverage, samples: samples))
+        })
+    }
+}

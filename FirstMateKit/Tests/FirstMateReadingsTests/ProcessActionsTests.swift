@@ -1,0 +1,117 @@
+import Testing
+@testable import FirstMateReadings
+
+@MainActor
+@Suite struct ProcessActionsTests {
+    private let app = AppIdentity.application(bundlePath: "/Applications/Notes.app")
+    private let main = process(10, at: "/Applications/Notes.app/Contents/MacOS/Notes")
+    private let helper = process(11, at: "/Applications/Notes.app/Contents/Helper", parent: 10)
+
+    @Test func pausingStopsParentsFirstAndQuittingResumesBeforeAsking() async {
+        let mac = FakeMac([helper, main])
+        let actions = mac.actions()
+        let target = ActionTarget(app: app, processes: [main, helper])
+
+        #expect(await actions.perform(.pause, on: target) == .completed)
+        #expect(actions.isPaused(target))
+        #expect(mac.journal == [main.id, helper.id])
+        #expect(await actions.perform(.quit, on: target) == .completed)
+        #expect(mac.steps == ["pause 10", "pause 11", "resume 11", "resume 10", "ask 10"])
+        #expect(mac.journal.isEmpty)
+    }
+
+    @Test func closingResumesEverythingAndSoDoesTheNextLaunchAfterACrash() async {
+        let mac = FakeMac([main, helper])
+        let target = ActionTarget(app: app, processes: [main, helper])
+        let crashed = mac.actions()
+        _ = await crashed.perform(.pause, on: target)
+
+        let relaunched = mac.actions()
+        #expect(mac.paused.isEmpty)
+        _ = await relaunched.perform(.pause, on: target)
+        relaunched.close()
+        #expect(mac.paused.isEmpty && mac.journal.isEmpty)
+        #expect(await relaunched.perform(.pause, on: target) != .completed)
+        #expect(mac.paused.isEmpty)
+    }
+
+    @Test func whatMacOSForbidsIsNeverReportedAsDone() async {
+        let mac = FakeMac([main, helper])
+        let target = ActionTarget(app: app, processes: [main, helper])
+        mac.forbidden = [helper.id]
+        #expect(await mac.actions().perform(.forceQuit, on: target) == .partlyPermitted(untouched: 1))
+        let single = ActionTarget(process: helper, of: app)
+        let actions = mac.actions()
+        #expect(await actions.perform(.pause, on: single) == .notPermitted)
+        #expect(!actions.isPaused(single))
+    }
+
+    @Test func restartingOpensTheAppOnlyOnceItHasQuit() async {
+        let mac = FakeMac([main])
+        let target = ActionTarget(app: app, processes: [main])
+        mac.ignoresQuit = true
+        #expect(await mac.actions().perform(.restart, on: target) == .stillRunning)
+        mac.ignoresQuit = false
+        #expect(await mac.actions().perform(.restart, on: target) == .completed)
+        #expect(mac.steps == ["ask 10", "ask 10", "open /Applications/Notes.app"])
+    }
+}
+
+@MainActor
+private final class FakeMac: ProcessControl, PauseJournal {
+    private struct Lister: ProcessLister {
+        let mac: FakeMac
+        func runningProcesses() async -> [ProcessRecord] { await mac.processes }
+    }
+
+    var processes: [ProcessRecord]
+    var paused: Set<ProcessIdentity> = []
+    var forbidden: Set<ProcessIdentity> = []
+    var ignoresQuit = false
+    var steps: [String] = []
+    var journal: Set<ProcessIdentity> = []
+
+    init(_ processes: [ProcessRecord]) {
+        self.processes = processes
+    }
+
+    func actions() -> ProcessActions {
+        ProcessActions(
+            rules: ActionRules(ownPID: 50),
+            lister: Lister(mac: self),
+            control: self,
+            journal: self,
+            exitTimeout: .zero
+        )
+    }
+
+    func state(of process: ProcessIdentity) -> ProcessState {
+        guard processes.contains(where: { $0.id == process }) else { return .ended }
+        return paused.contains(process) ? .paused : .running
+    }
+
+    func send(_ signal: ProcessSignal, to process: ProcessIdentity) -> SignalDelivery {
+        if forbidden.contains(process) { return .notPermitted }
+        steps.append("\(signal) \(process.pid)")
+        switch signal {
+        case .terminate, .kill: processes.removeAll { $0.id == process }
+        case .pause: paused.insert(process)
+        case .resume: paused.remove(process)
+        }
+        return .delivered
+    }
+
+    func askToQuit(_ process: ProcessIdentity) -> Bool {
+        steps.append("ask \(process.pid)")
+        if !ignoresQuit { processes.removeAll { $0.id == process } }
+        return true
+    }
+
+    func openApp(at bundlePath: String) async -> Bool {
+        steps.append("open \(bundlePath)")
+        return true
+    }
+
+    func read() -> Set<ProcessIdentity> { journal }
+    func write(_ paused: Set<ProcessIdentity>) { journal = paused }
+}

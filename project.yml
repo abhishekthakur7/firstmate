@@ -1,0 +1,53 @@
+name: FirstMate
+options:
+  bundleIdPrefix: dev.firstmate
+  deploymentTarget:
+    macOS: "26.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    ARCHS: arm64
+packages:
+  FirstMateKit:
+    path: FirstMateKit
+targets:
+  FirstMate:
+    type: application
+    platform: macOS
+    sources: [App, FirstMateKit/Sources/FirstMate]
+    dependencies:
+      - package: FirstMateKit
+      - target: FirstMateSound
+        embed: true
+        copy:
+          destination: wrapper
+          subpath: Contents/Helpers
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.firstmate.FirstMate
+        INFOPLIST_FILE: App/Info.plist
+        PRODUCT_NAME: First Mate
+        PRODUCT_MODULE_NAME: FirstMate
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        CODE_SIGN_IDENTITY: "-"
+        CODE_SIGN_STYLE: Manual
+        ENABLE_APP_SANDBOX: NO
+        SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
+  # A process of its own, so that no crash or freeze of First Mate can leave an app silent.
+  FirstMateSound:
+    type: tool
+    platform: macOS
+    sources: [FirstMateKit/Sources/FirstMateSound]
+    dependencies:
+      - package: FirstMateKit
+        product: FirstMateSystem
+    settings:
+      base:
+        CODE_SIGN_IDENTITY: "-"
+        CODE_SIGN_STYLE: Manual
+schemes:
+  FirstMate:
+    build:
+      targets:
+        FirstMate: all

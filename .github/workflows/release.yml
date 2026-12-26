@@ -1,0 +1,54 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  # A manual run builds the same archive and keeps it with the run, without publishing a release.
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  release:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Check that the tag names the app's version
+        if: github.ref_type == 'tag'
+        run: |
+          version=$(plutil -extract CFBundleShortVersionString raw App/Info.plist)
+          if [[ "$GITHUB_REF_NAME" != "v$version" ]]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match version $version in App/Info.plist. Release with scripts/release.sh."
+            exit 1
+          fi
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Build
+        id: build
+        run: |
+          built=$(scripts/build.sh)
+          codesign --verify --deep --strict "$built"
+          archive="firstmate-$(plutil -extract CFBundleShortVersionString raw App/Info.plist).zip"
+          ditto -c -k --keepParent "$built" "$archive"
+          echo "archive=$archive" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: firstmate
+          path: ${{ steps.build.outputs.archive }}
+
+      - name: Publish the release
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARCHIVE: ${{ steps.build.outputs.archive }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" "$ARCHIVE" \
+            --title "First Mate ${GITHUB_REF_NAME#v}" --generate-notes
+          # The website's Download button names the archive of the newest release, so it has to be published again.
+          gh workflow run website.yml --ref main

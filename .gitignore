@@ -1,0 +1,17 @@
+# Working notes and design material kept local
+mockups/
+brand/
+
+# macOS
+.DS_Store
+
+# Xcode and Swift
+.build/
+DerivedData/
+.swiftpm/
+xcuserdata/
+*.xcuserstate
+*.xcresult
+
+# Generated from project.yml
+FirstMate.xcodeproj/

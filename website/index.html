@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>First Mate, a system monitor for macOS that counts by app</title>
+<meta name="description" content="First Mate is a free, open source system monitor for macOS. It counts by app, says what the numbers mean, and keeps everything on your Mac.">
+<meta name="theme-color" content="#07111E">
+<meta name="color-scheme" content="dark">
+<link rel="canonical" href="https://abhishekthakur7.github.io/firstmate/">
+<link rel="icon" href="assets/icons/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="assets/icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="First Mate">
+<meta property="og:url" content="https://abhishekthakur7.github.io/firstmate/">
+<meta property="og:title" content="First Mate tells you who’s rocking the boat">
+<meta property="og:description" content="A free system monitor for macOS that counts by app, not by process, and says what the numbers mean.">
+<meta property="og:image" content="https://abhishekthakur7.github.io/firstmate/assets/social-picture.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Biscuit, the ship’s cat, in a paper boat on dark water, beside the First Mate window.">
+<meta name="twitter:card" content="summary_large_image">
+
+<!-- The sizes for phones are smaller than the pictures appear: 1.5 pixels per point is sharp enough there and nearly halves the download. -->
+<link rel="preload" as="image" type="image/webp" fetchpriority="high" media="(min-width: 1181px)" imagesrcset="assets/screenshots/overview-pebble-dark-1600.webp 1600w, assets/screenshots/overview-pebble-dark.webp 2400w" imagesizes="max(960px, min(70vw, 118vh))">
+<link rel="preload" as="image" type="image/webp" fetchpriority="high" media="(max-width: 1180px)" imagesrcset="assets/screenshots/hero-narrow-1360.webp 1360w, assets/screenshots/hero-narrow.webp 2038w" imagesizes="(max-width: 600px) 450px, max(815px, 108vw)">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/page.css">
+<link rel="stylesheet" href="css/drawn-app.css">
+<script>document.documentElement.classList.add('js')</script>
+<script type="module" src="js/header.js"></script>
+<script type="module" src="js/reveal.js"></script>
+<script type="module" src="js/sea.js"></script>
+<script type="module" src="js/hero-tilt.js"></script>
+<script type="module" src="js/process-dots.js"></script>
+<script type="module" src="js/drawn-pages.js"></script>
+<script type="module" src="js/current-step.js"></script>
+<script type="module" src="js/popovers.js"></script>
+<script type="module" src="js/mixer.js"></script>
+<script type="module" src="js/servers.js"></script>
+<script type="module" src="js/history-lines.js"></script>
+<script type="module" src="js/theme-picker.js"></script>
+<script type="module" src="js/copy-command.js"></script>
+<script type="module" src="js/count-up.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="site-header">
+  <a class="site-brand" href="#top" aria-label="First Mate, back to top">
+    <img src="assets/icons/icon.svg" width="34" height="34" alt="">
+    <img src="assets/brand/wordmark.svg" width="101" height="22" alt="">
+  </a>
+  <nav>
+    <a href="#watch">What it does</a>
+    <a href="#glance">Menu bar</a>
+    <a href="#themes">Themes</a>
+    <a href="#compare">Compare</a>
+    <a href="#install">Install</a>
+    <a href="https://github.com/abhishekthakur7/firstmate">Source</a>
+  </nav>
+  <a class="button button-small" href="https://github.com/abhishekthakur7/firstmate/releases/latest">Download</a>
+</header>
+
+<main id="main">
+
+<section class="hero" id="top">
+  <canvas class="sea sea-far" aria-hidden="true"></canvas>
+  <div class="hero-text">
+    <h1>First Mate tells you who’s rocking the boat.</h1>
+    <p class="lede">A system monitor for macOS that counts by app, not by process, and says what the numbers mean.</p>
+    <div class="actions">
+      <a class="button" href="https://github.com/abhishekthakur7/firstmate/releases/latest">Download First Mate</a>
+      <a class="link" href="https://github.com/abhishekthakur7/firstmate">Read the source</a>
+    </div>
+    <p class="requirements">macOS 26 · Apple silicon · free and open source</p>
+  </div>
+  <div class="hero-stage">
+    <div class="window hero-window">
+      <picture>
+        <source media="(max-width: 1180px)" srcset="assets/screenshots/hero-narrow-1360.webp 1360w, assets/screenshots/hero-narrow.webp 2038w" sizes="(max-width: 600px) 450px, max(815px, 108vw)" width="2038" height="1199">
+        <img src="assets/screenshots/overview-pebble-dark.webp" srcset="assets/screenshots/overview-pebble-dark-1600.webp 1600w, assets/screenshots/overview-pebble-dark.webp 2400w" sizes="max(960px, min(70vw, 118vh))" width="2400" height="1506" fetchpriority="high" alt="The Overview page: “claude is working hard. Your Mac can handle it.”, then the apps that hold the most memory and a card for each part of the Mac.">
+      </picture>
+    </div>
+  </div>
+  <canvas class="sea sea-near" role="img" aria-label="Biscuit, the ship’s cat, in a paper boat on dark water. The boat’s wake is a chart line."></canvas>
+</section>
+
+<section class="count" aria-labelledby="count-title">
+  <div class="page-margins section-head count-head">
+    <h2 id="count-title">
+      <span class="count-many"><span data-count="processes">908</span> processes.</span>
+      <span><span data-count="apps">44</span> apps, and macOS.</span>
+    </h2>
+    <p>One app can start dozens of helpers. First Mate folds each helper into the app it belongs to, so every app gets one row and one total.</p>
+  </div>
+  <div class="page-margins">
+    <canvas class="processes" role="img" aria-label="908 dots, one for each process, drift together into 45 groups."></canvas>
+  </div>
+  <figure class="page-margins proof">
+    <figcaption data-reveal>
+      <h3>Here is Notion, opened</h3>
+      <p>Eight dots above, one row below. Open the row to see each process and, where First Mate knows it, what it does. Select the row to quit, force quit, restart or pause the whole app. The 65 processes of claude, a coding tool that runs in a terminal, are one row too.</p>
+    </figcaption>
+    <picture>
+      <source media="(max-width: 760px)" srcset="assets/screenshots/app-list-narrow.webp" width="780" height="800">
+      <img loading="lazy" src="assets/screenshots/app-list.webp" width="1934" height="890" alt="The app list on the CPU page, one row for each app: 44 apps and macOS, 908 processes. The Notion row is open and lists its processes, from Notion Helper (Renderer) down." data-reveal>
+    </picture>
+  </figure>
+</section>
+
+<section class="watch" id="watch" aria-labelledby="watch-title">
+  <div class="page-margins section-head" data-reveal>
+    <h2 id="watch-title">The answer comes before the figures.</h2>
+    <div>
+      <p>Every reading comes with a few plain words, so you know whether to care. The figures are all there when you want them.</p>
+      <p>Here is one busy moment on one Mac, seen from five pages.</p>
+      <p class="drawn-note">Drawn from the app’s own pages, with sample readings that keep moving.</p>
+    </div>
+  </div>
+  <div class="watch-body">
+    <article class="step current" data-hue="overview" style="--step: 1">
+      <div class="step-text" data-live>
+        <p class="verdict">“claude is working hard. Your Mac can handle it.”</p>
+        <h3>A plain answer first</h3>
+        <p>Overview names the busiest app and says whether your Mac can handle it. Each card under it puts one part of the Mac into a few words.</p>
+        <p class="figure"><span data-read="cpu:claude">727%</span><small>of one core, all from one app</small></p>
+      </div>
+      <div class="window step-window" data-draw="overview" role="img" aria-label="A drawing of the Overview page: “claude is working hard. Your Mac can handle it.”, who is holding memory, and a card for each part of the Mac with a moving chart."></div>
+    </article>
+    <article class="step" data-hue="memory" style="--step: 2">
+      <div class="step-text" data-live>
+        <p class="verdict">“Memory is doing fine.”</p>
+        <h3>Who is holding your memory</h3>
+        <p>One bar shows how it is shared out between your apps and macOS. If it runs short, you can see which app to quit.</p>
+        <p class="figure"><span data-read="memory">13.5 GB</span><small>of 18 GB in use</small></p>
+      </div>
+      <div class="window step-window" data-draw="memory" role="img" aria-label="A drawing of the Memory page: “Memory is doing fine.”, then a bar that shows how much each app holds. macOS holds the most, then claude."></div>
+    </article>
+    <article class="step" data-hue="network" style="--step: 3">
+      <div class="step-text" data-live>
+        <p class="verdict">“All quiet.”</p>
+        <h3>What is coming in and going out</h3>
+        <p>See which app is using the connection, how much has moved so far, and which way it went.</p>
+        <p class="figure"><span data-read="moved">3.73 GB</span><small>moved since 9:53 AM, most of it coming in</small></p>
+      </div>
+      <div class="window step-window" data-draw="network" role="img" aria-label="A drawing of the Network page: “All quiet.”, the speed in and out, the total so far and the app that uses the most."></div>
+    </article>
+    <article class="step" data-hue="energy" style="--step: 4">
+      <div class="step-text" data-live>
+        <p class="verdict">“Plugged in, with the battery at 90%.”</p>
+        <h3>Where the power goes</h3>
+        <p>How many watts the Mac draws, which apps draw the most, and how healthy the battery is.</p>
+        <p class="figure"><span data-read="watts">36.4 W</span><small>drawn right now, more than usual</small></p>
+      </div>
+      <div class="window step-window" data-draw="energy" role="img" aria-label="A drawing of the Energy page: “Plugged in, with the battery at 90%.”, power draw and a moving chart of the last minutes. claude uses most of what apps use."></div>
+    </article>
+    <article class="step" data-hue="sensors" style="--step: 5">
+      <div class="step-text" data-live>
+        <p class="verdict">“Warm, but comfortable.”</p>
+        <h3>How warm it is in there</h3>
+        <p>Temperatures of the chip, storage and battery, each marked warm or cool, and how fast the fans turn.</p>
+        <p class="figure"><span data-read="heat">93°</span><small>at the hottest spot in the processor</small></p>
+      </div>
+      <div class="window step-window" data-draw="sensors" role="img" aria-label="A drawing of the Sensors page: “Warm, but comfortable.”, a temperature for each part of the Mac, and the speed of both fans."></div>
+    </article>
+  </div>
+</section>
+
+<section class="glance" id="glance" aria-labelledby="glance-title">
+  <canvas class="sea sea-far" aria-hidden="true"></canvas>
+  <canvas class="sea sea-near" aria-hidden="true"></canvas>
+  <div class="page-margins glance-body">
+    <div class="glance-text" data-reveal data-live>
+      <h2 id="glance-title">Or just glance up.</h2>
+      <p>Choose the readings you want in the menu bar. Click one and its popover opens, with the same answers as the window.</p>
+      <p class="drawn-note">Drawn, and showing the same Mac as the pages above.</p>
+      <div class="glance-tabs" role="group" aria-label="Popover">
+        <button type="button" data-hue="overview" aria-pressed="true"><span>Overview</span><small>“claude is working hard.”</small></button>
+        <button type="button" data-hue="cpu" aria-pressed="false"><span>CPU</span><small>“<span data-read="cpuRemark">Nearly everything it can do.</span>”</small></button>
+        <button type="button" data-hue="memory" aria-pressed="false"><span>Memory</span><small>“Enough to go around.”</small></button>
+        <button type="button" data-hue="network" aria-pressed="false"><span>Network</span><small>“All quiet.”</small></button>
+        <button type="button" data-hue="energy" aria-pressed="false"><span>Energy</span><small>“Plugged in, with the battery at 90%.”</small></button>
+        <button type="button" data-hue="projects" aria-pressed="false"><span>Projects</span><small>Each dev server, with its port</small></button>
+      </div>
+    </div>
+    <div class="glance-stage" data-reveal>
+      <div class="menubar" data-live role="img" aria-label="A drawing of First Mate in the menu bar, with the readings for the processor, memory and network.">
+        <span>CPU <b data-read="cpu">100%</b></span>
+        <span>MEM <b data-read="memoryPercent">75%</b></span>
+        <span>↓ <b data-read="down">1 KB/s</b> ↑ <b data-read="up">1 KB/s</b></span>
+      </div>
+      <div class="popovers">
+        <div class="popover" data-popover="overview" role="img" aria-label="A drawing of the Overview popover: “claude is working hard. Your Mac can handle it.”, seven readings and the busiest apps."></div>
+        <div class="popover" data-popover="cpu" role="img" aria-label="A drawing of the CPU popover: how busy the processor is in a few words, a chart and the apps working hardest, claude first."></div>
+        <div class="popover" data-popover="memory" role="img" aria-label="A drawing of the Memory popover: “Enough to go around.”, a chart and the apps holding the most."></div>
+        <div class="popover" data-popover="network" role="img" aria-label="A drawing of the Network popover: “All quiet.”, a chart and the apps moving the most."></div>
+        <div class="popover" data-popover="energy" role="img" aria-label="A drawing of the Energy popover: “Plugged in, with the battery at 90%.”, a chart of power draw and the apps using the most."></div>
+        <div class="popover" data-popover="projects" role="img" aria-label="A drawing of the Projects popover: four local dev servers in three projects, each with its port."></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="features page-margins" aria-labelledby="features-title">
+  <h2 id="features-title" data-reveal>It keeps an eye on the rest, too.</h2>
+
+  <div class="panels">
+    <article class="panel panel-alerts" data-hue="sensors" data-reveal>
+      <div class="panel-text">
+        <h3>It speaks up when an app misbehaves</h3>
+        <p>You get a notification when an app stays busy, keeps growing, or writes or transfers a lot, and when memory runs short. You set the limits.</p>
+      </div>
+      <div class="notice" data-live role="img" aria-label="A drawing of a notification: claude is keeping the processor busy.">
+        <img loading="lazy" src="assets/icons/icon.svg" width="44" height="44" alt="">
+        <p><strong>claude is keeping the processor busy</strong>It has averaged <span data-read="tenMinutes">471%</span> of a core for 10 minutes.</p>
+        <p class="notice-buttons"><span>Quit claude…</span><span>Not Today</span></p>
+      </div>
+      <img loading="lazy" src="assets/screenshots/alert-settings.webp" width="729" height="418" alt="Alert settings: busy processor and growing memory, each with its own limits and a switch.">
+    </article>
+
+    <article class="panel" data-hue="sound" data-reveal>
+      <div class="panel-text">
+        <h3>A volume for each app</h3>
+        <p>Turn the music down and leave the film alone. Every app goes back to its own volume when you quit First Mate, and sound is never recorded.</p>
+      </div>
+      <figure class="mixer">
+        <div class="mixer-head">
+          <p><strong>Two apps are playing sound.</strong> Turn one down without touching the others.</p>
+          <button type="button" class="mixer-reset" disabled>Reset All</button>
+        </div>
+        <ul></ul>
+        <figcaption>A drawing of the Sound page, not a screenshot. Try the sliders. Nothing will play.</figcaption>
+      </figure>
+    </article>
+
+    <article class="panel panel-projects" data-reveal>
+      <div class="panel-text">
+        <h3>The dev servers you forgot about</h3>
+        <p>Projects finds the local dev servers running on this Mac and lists them by project, with their ports, how long they have been up and what they use. Stop one, or all of them.</p>
+      </div>
+      <figure class="servers">
+        <p class="visually-hidden" role="status"></p>
+        <div class="servers-body"></div>
+        <figcaption>A drawing of the Projects page, not a screenshot. Stop a server and see it go. Nothing on your Mac will change.</figcaption>
+      </figure>
+    </article>
+  </div>
+
+  <dl class="promises">
+    <div class="promise" data-hue="energy"><dt>Looks back</dt><dd>The charts remember the hours you were not watching: 1 day unless you choose more, up to 7. You can turn history off.</dd></div>
+    <div class="promise" data-hue="network"><dt>Stays private</dt><dd>Nothing leaves the Mac. There is no account and no telemetry, and the source is there to check.</dd></div>
+  </dl>
+</section>
+
+<section class="themes" id="themes" aria-labelledby="themes-title">
+  <div class="page-margins section-head" data-reveal>
+    <h2 id="themes-title"><span>Two themes,</span> <span>by day and by night.</span></h2>
+    <p>Pebble is warm and rounded. Native looks like an app that came with macOS. These are screenshots, each taken at its own moment, so the readings change from one to the next.</p>
+  </div>
+  <div class="page-margins">
+    <div class="themes-view">
+      <div class="picker" data-reveal>
+        <div class="choices choices-pages" role="group" aria-label="Page">
+          <button type="button" data-page="overview" aria-pressed="true">Overview</button>
+          <button type="button" data-page="cpu" aria-pressed="false">CPU</button>
+          <button type="button" data-page="memory" aria-pressed="false">Memory</button>
+          <button type="button" data-page="disk" aria-pressed="false">Disk</button>
+          <button type="button" data-page="network" aria-pressed="false">Network</button>
+          <button type="button" data-page="gpu" aria-pressed="false">GPU</button>
+          <button type="button" data-page="energy" aria-pressed="false">Energy</button>
+          <button type="button" data-page="sensors" aria-pressed="false">Sensors</button>
+          <button type="button" data-page="projects" aria-pressed="false">Projects</button>
+          <button type="button" data-page="settings" aria-pressed="false">Settings</button>
+        </div>
+        <div class="picker-looks">
+          <div class="choices" role="group" aria-label="Theme">
+            <button type="button" data-theme="pebble" aria-pressed="false">Pebble</button>
+            <button type="button" data-theme="native" aria-pressed="true">Native</button>
+          </div>
+          <div class="choices" role="group" aria-label="Appearance">
+            <button type="button" data-look="light" aria-pressed="false">Light</button>
+            <button type="button" data-look="dark" aria-pressed="true">Dark</button>
+          </div>
+        </div>
+      </div>
+      <div class="window themes-window" data-reveal role="group" aria-label="Screenshot">
+        <img loading="lazy" src="assets/screenshots/overview-native-dark.webp" srcset="assets/screenshots/overview-native-dark-1600.webp 1600w, assets/screenshots/overview-native-dark.webp 2400w" sizes="(max-width: 700px) 520px, (max-width: 1180px) max(1000px, 108vw), min(92vw, 150vh)" width="2400" height="1506" alt="Overview page, Native theme, dark.">
+      </div>
+      <p class="themes-note"><span aria-live="polite">Overview in Native, dark</span><span class="themes-swipe">. Slide the picture sideways to see the rest.</span></p>
+    </div>
+  </div>
+</section>
+
+<section class="crew page-margins" aria-labelledby="crew-title">
+  <div class="crew-text" data-reveal>
+    <h2 id="crew-title">Biscuit has the watch.</h2>
+    <p>In Pebble, the ship’s cat sits in a paper boat beside the verdict and acts out how the Mac is doing. You can tell from across the room.</p>
+  </div>
+  <ul class="crew-states">
+    <li data-reveal><img loading="lazy" src="assets/brand/biscuit-steady.svg" width="240" height="240" alt="">Steady</li>
+    <li data-reveal><img loading="lazy" src="assets/brand/biscuit-happy.svg" width="240" height="240" alt="">Happy</li>
+    <li data-reveal><img loading="lazy" src="assets/brand/biscuit-busy.svg" width="240" height="240" alt="">Busy</li>
+    <li data-reveal><img loading="lazy" src="assets/brand/biscuit-hot.svg" width="240" height="240" alt="">Hot</li>
+    <li data-reveal><img loading="lazy" src="assets/brand/biscuit-struggling.svg" width="240" height="240" alt="">Struggling</li>
+    <li data-reveal><img loading="lazy" src="assets/brand/biscuit-asleep.svg" width="240" height="240" alt="">Asleep</li>
+  </ul>
+</section>
+
+<section class="compare page-margins" id="compare" aria-labelledby="compare-title">
+  <div class="section-head compare-head" data-reveal>
+    <h2 id="compare-title">Next to Activity Monitor</h2>
+    <p>Your Mac already has a good tool for looking at processes. Here is where each one is stronger. The brighter side of a row has more to offer.</p>
+  </div>
+  <!-- On phones the rows are laid out as grids, which makes some browsers forget that this is a table, so the roles are spelled out. -->
+  <table role="table">
+    <thead role="rowgroup">
+      <tr role="row">
+        <th role="columnheader" scope="col"><span class="visually-hidden">What is compared</span></th>
+        <th role="columnheader" scope="col">First Mate</th>
+        <th role="columnheader" scope="col">Activity Monitor</th>
+      </tr>
+    </thead>
+    <tbody role="rowgroup">
+      <tr role="row"><th role="rowheader" scope="row">What a row is</th><td role="cell" class="stronger">One app, helpers included</td><td role="cell">One process</td></tr>
+      <tr role="row"><th role="rowheader" scope="row">Says what it means</th><td role="cell" class="stronger">A few words with every reading</td><td role="cell">Numbers only</td></tr>
+      <tr role="row"><th role="rowheader" scope="row">Menu bar</th><td role="cell" class="stronger">Live readings with popovers</td><td role="cell">Dock icon graphs</td></tr>
+      <tr role="row"><th role="rowheader" scope="row">History</th><td role="cell" class="stronger">Up to 7 days of charts</td><td role="cell">Live only (energy: last 12 hours)</td></tr>
+      <tr role="row"><th role="rowheader" scope="row">Alerts</th><td role="cell" class="stronger">Notifies about a busy or growing app</td><td role="cell">None</td></tr>
+      <tr role="row"><th role="rowheader" scope="row">Temperatures and power</th><td role="cell" class="stronger">Yes</td><td role="cell">No</td></tr>
+      <tr role="row"><th role="rowheader" scope="row">Volume per app</th><td role="cell" class="stronger">Yes</td><td role="cell">No</td></tr>
+      <tr role="row"><th role="rowheader" scope="row">Local dev servers</th><td role="cell" class="stronger">Yes</td><td role="cell">No</td></tr>
+      <tr role="row"><th role="rowheader" scope="row">Pause or restart an app</th><td role="cell" class="stronger">Yes</td><td role="cell">Quit and Force Quit only</td></tr>
+      <tr role="row"><th role="rowheader" scope="row">Sample a process, system diagnostics</th><td role="cell">No</td><td role="cell" class="stronger">Yes</td></tr>
+      <tr role="row"><th role="rowheader" scope="row">Comes with macOS, runs on Intel and older macOS</th><td role="cell">No: macOS 26, Apple silicon</td><td role="cell" class="stronger">Yes</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section class="install page-margins" id="install" aria-labelledby="install-title">
+  <div data-reveal>
+    <h2 id="install-title">Bring it aboard</h2>
+    <ol>
+      <li>Download the zip.</li>
+      <li>Unzip it.</li>
+      <li>Drag First Mate to Applications.</li>
+    </ol>
+    <div class="actions">
+      <a class="button" href="https://github.com/abhishekthakur7/firstmate/releases/latest">Download First Mate</a>
+      <span class="requirements">Latest version · macOS 26 · Apple silicon</span>
+    </div>
+  </div>
+  <div class="install-side">
+    <div class="note" data-reveal>
+      <h3>The first time you open it</h3>
+      <p>First Mate is not notarised by Apple yet, so macOS will block it once. To let it through, open <strong>System Settings</strong>, go to <strong>Privacy &amp; Security</strong> and choose <strong>Open Anyway</strong>.</p>
+    </div>
+    <div class="note" data-reveal>
+      <h3>Or build it yourself</h3>
+      <p>Clone <a class="link" href="https://github.com/abhishekthakur7/firstmate">the repository</a> and run this inside it. It needs Xcode 26 and XcodeGen.</p>
+      <div class="command"><code>scripts/install.sh</code><button type="button" class="copy">Copy</button></div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer class="harbour">
+  <canvas class="sea sea-near" aria-hidden="true"></canvas>
+  <div class="page-margins harbour-line">
+    <span>First Mate is free and open source, under the <a class="link" href="https://github.com/abhishekthakur7/firstmate/blob/main/LICENSE">MIT licence</a>.</span>
+    <a class="link" href="https://github.com/abhishekthakur7/firstmate">GitHub</a>
+  </div>
+</footer>
+</body>
+</html>
