@@ -14,6 +14,9 @@ extension PebbleTheme {
                 .foregroundStyle(palette.secondaryInk)
                 .textSelection(.enabled)
                 .padding(.top, 3)
+            UpdateButton(update: content.update)
+                .buttonStyle(PebbleButtonStyle(theme: self, kind: buttonKind(for: content.update.stage)))
+                .padding(.top, 14)
             Text(content.story)
                 .font(.system(size: 15))
                 .lineSpacing(4)
@@ -25,5 +28,14 @@ extension PebbleTheme {
         }
         .padding(EdgeInsets(top: 26, leading: 0, bottom: 10, trailing: 0))
         .frame(maxWidth: .infinity)
+    }
+
+    private func buttonKind(for stage: UpdateAction.Stage) -> PebbleButtonStyle.Kind {
+        switch stage {
+        case .check, .checking: .plain
+        case .upToDate: .good
+        case .download: .prominent
+        case .retry: .caution
+        }
     }
 }

@@ -2,7 +2,7 @@ import SwiftUI
 
 struct PebbleButtonStyle: ButtonStyle {
     enum Kind {
-        case plain, quiet, prominent, destructive
+        case plain, quiet, prominent, destructive, good, caution
     }
 
     @Environment(\.isEnabled) private var isEnabled
@@ -27,6 +27,8 @@ struct PebbleButtonStyle: ButtonStyle {
         switch kind {
         case .plain, .quiet: theme.palette.ink
         case .prominent, .destructive: theme.palette.actionInk
+        case .good: PebbleTheme.goodInk
+        case .caution: PebbleTheme.cautionInk
         }
     }
 
@@ -36,6 +38,8 @@ struct PebbleButtonStyle: ButtonStyle {
         case .quiet: Capsule().fill(theme.palette.well)
         case .prominent: Capsule().fill(theme.palette.action)
         case .destructive: Capsule().fill(theme.palette.problem)
+        case .good: Capsule().fill(PebbleTheme.goodFill)
+        case .caution: Capsule().fill(PebbleTheme.cautionFill)
         }
     }
 }

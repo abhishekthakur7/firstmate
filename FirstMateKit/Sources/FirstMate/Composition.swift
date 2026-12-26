@@ -98,7 +98,7 @@ final class Composition {
                 look, menuBar: menuBarPreferences, readingPages: readingPages, loginItem: loginItem,
                 readingRates: readingRates
             ),
-            .about(version: Self.version, mac: .thisMac()),
+            .about(version: Self.version, releases: GitHubReleases(), mac: .thisMac()),
         ]
         navigation = Navigation(startingAt: pages[0].id)
 

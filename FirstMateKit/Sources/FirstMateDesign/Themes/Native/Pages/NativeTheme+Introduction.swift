@@ -13,6 +13,10 @@ extension NativeTheme {
                 Text(content.version).font(typography.label).textSelection(.enabled).padding(.top, 4)
             }
             .foregroundStyle(palette.secondaryInk)
+            updateButton(content.update)
+                .buttonBorderShape(.capsule)
+                .controlSize(.large)
+                .padding(.top, 14)
             facts(content.facts).padding(.top, 20)
             Text(content.story)
                 .font(typography.body)
@@ -25,6 +29,16 @@ extension NativeTheme {
         .frame(width: 440)
         .padding(.top, 40)
         .frame(maxWidth: .infinity)
+    }
+
+    @ViewBuilder private func updateButton(_ update: UpdateAction) -> some View {
+        let button = UpdateButton(update: update)
+        switch update.stage {
+        case .check, .checking: button.buttonStyle(.bordered)
+        case .upToDate: button.buttonStyle(.bordered).tint(Self.goodInk)
+        case .download: button.buttonStyle(.borderedProminent)
+        case .retry: button.buttonStyle(.bordered).tint(Self.cautionInk)
+        }
     }
 
     private func facts(_ facts: [Introduction.Fact]) -> some View {

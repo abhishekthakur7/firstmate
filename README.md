@@ -38,7 +38,7 @@ python3 -m http.server --directory website
 
 ## Privacy
 
-First Mate makes no network connections: no account, no analytics, no update checks.
+First Mate connects to the network only when you press Check for Updates on the About page, which asks GitHub for the newest version. There is no account and no analytics.
 
 - **Saved:** history (readings and app names) and settings, on this Mac only. History is in `~/Library/Application Support/First Mate`; Settings can shorten it, clear it or turn it off.
 - **Notifications:** for alerts.

@@ -17,13 +17,17 @@ public struct Introduction: View {
     let name: String
     let summary: String
     let version: String
+    let update: UpdateAction
     let story: String
     let facts: [Fact]
 
-    public init(name: String, summary: String, version: String, story: String, facts: [Fact]) {
+    public init(
+        name: String, summary: String, version: String, update: UpdateAction, story: String, facts: [Fact]
+    ) {
         self.name = name
         self.summary = summary
         self.version = version
+        self.update = update
         self.story = story
         self.facts = facts
     }

@@ -1,3 +1,4 @@
+import AppKit
 import FirstMateDesign
 import FirstMateReadings
 import SwiftUI
@@ -5,7 +6,7 @@ import SwiftUI
 extension Page {
     public static let aboutID = "about"
 
-    public static func about(version: String, mac: MacDescription) -> Page {
+    public static func about(version: String, releases: any ReleaseLookup, mac: MacDescription) -> Page {
         Page(
             id: aboutID,
             look: PageLook(title: "About", symbol: "info.circle", subject: .app),
@@ -13,22 +14,29 @@ extension Page {
             placement: .footer,
             listsApps: false
         ) {
-            AboutPage(version: version, mac: mac)
+            AboutPage(version: version, releases: releases, mac: mac)
         }
     }
 }
 
 struct AboutPage: View {
     @Environment(HistoryLibrary.self) private var history
-    let version: String
+    /// Kept by the page, so that an old result is gone the next time the page opens.
+    @State private var updates: UpdateCheck
     let mac: MacDescription
+
+    init(version: String, releases: any ReleaseLookup, mac: MacDescription) {
+        _updates = State(initialValue: UpdateCheck(version: version, releases: releases))
+        self.mac = mac
+    }
 
     var body: some View {
         PageLayout {
             Introduction(
                 name: "First Mate",
                 summary: "Tells you who's rocking the boat.",
-                version: "Version \(version)",
+                version: version,
+                update: update,
                 story: """
                     On a ship, the first mate keeps watch and reports to the captain. Here the ship is your Mac, \
                     and the captain is you. First Mate counts every process under the app that started it, \
@@ -37,6 +45,31 @@ struct AboutPage: View {
                 facts: facts
             )
         }
+    }
+
+    private var version: String {
+        switch updates.state {
+        case .notAsked, .checking, .upToDate: "Version \(updates.version)"
+        case .available: "You have version \(updates.version)."
+        case .failed: "Version \(updates.version). Could not check with GitHub."
+        }
+    }
+
+    private var update: UpdateAction {
+        switch updates.state {
+        case .notAsked: UpdateAction(.check, title: "Check for Updates", perform: check)
+        case .checking: UpdateAction(.checking, title: "Checking…")
+        case .upToDate: UpdateAction(.upToDate, title: "Already Up to Date", perform: check)
+        case .available(let release):
+            UpdateAction(.download, title: "Download Version \(release.version)") {
+                NSWorkspace.shared.open(release.download)
+            }
+        case .failed: UpdateAction(.retry, title: "Try Again", perform: check)
+        }
+    }
+
+    private func check() {
+        Task { await updates.run() }
     }
 
     private var facts: [Introduction.Fact] {
