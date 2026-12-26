@@ -81,7 +81,7 @@
     <div class="window hero-window">
       <picture>
         <source media="(max-width: 1180px)" srcset="assets/screenshots/hero-narrow-1360.webp 1360w, assets/screenshots/hero-narrow.webp 2038w" sizes="(max-width: 600px) 450px, max(815px, 108vw)" width="2038" height="1199">
-        <img src="assets/screenshots/overview-pebble-dark.webp" srcset="assets/screenshots/overview-pebble-dark-1600.webp 1600w, assets/screenshots/overview-pebble-dark.webp 2400w" sizes="max(960px, min(70vw, 118vh))" width="2400" height="1506" fetchpriority="high" alt="The Overview page: “claude is working hard. Your Mac can handle it.”, then the apps that hold the most memory and a card for each part of the Mac.">
+        <img src="assets/screenshots/overview-pebble-dark.webp" srcset="assets/screenshots/overview-pebble-dark-1600.webp 1600w, assets/screenshots/overview-pebble-dark.webp 2400w" sizes="max(960px, min(70vw, 118vh))" width="2400" height="1506" fetchpriority="high" alt="The Overview page: “claude is working hard. Your Mac can handle it.”, then the apps that hold the most memory, a card for each part of the Mac, the busiest apps and recent alerts.">
       </picture>
     </div>
   </div>
@@ -91,22 +91,22 @@
 <section class="count" aria-labelledby="count-title">
   <div class="page-margins section-head count-head">
     <h2 id="count-title">
-      <span class="count-many"><span data-count="processes">908</span> processes.</span>
-      <span><span data-count="apps">44</span> apps, and macOS.</span>
+      <span class="count-many"><span data-count="processes">795</span> processes.</span>
+      <span><span data-count="apps">43</span> apps, and macOS.</span>
     </h2>
     <p>One app can start dozens of helpers. First Mate folds each helper into the app it belongs to, so every app gets one row and one total.</p>
   </div>
   <div class="page-margins">
-    <canvas class="processes" role="img" aria-label="908 dots, one for each process, drift together into 45 groups."></canvas>
+    <canvas class="processes" role="img" aria-label="795 dots, one for each process, drift together into 44 groups."></canvas>
   </div>
   <figure class="page-margins proof">
     <figcaption data-reveal>
       <h3>Here is Notion, opened</h3>
-      <p>Eight dots above, one row below. Open the row to see each process and, where First Mate knows it, what it does. Select the row to quit, force quit, restart or pause the whole app. The 65 processes of claude, a coding tool that runs in a terminal, are one row too.</p>
+      <p>Eight dots above, one row below. Open the row to see each process and, where First Mate knows it, what it does. Select the row to quit, force quit, restart or pause the whole app, or right-click it for the files and ports it has open. The 55 processes of claude, a coding tool that runs in a terminal, are one row too.</p>
     </figcaption>
     <picture>
       <source media="(max-width: 760px)" srcset="assets/screenshots/app-list-narrow.webp" width="780" height="800">
-      <img loading="lazy" src="assets/screenshots/app-list.webp" width="1934" height="890" alt="The app list on the CPU page, one row for each app: 44 apps and macOS, 908 processes. The Notion row is open and lists its processes, from Notion Helper (Renderer) down." data-reveal>
+      <img loading="lazy" src="assets/screenshots/app-list.webp" width="1934" height="950" alt="The app list on the CPU page, one row for each app: 43 apps and macOS, 795 processes. The Notion row is open and lists its processes, from Notion Helper (Renderer) down." data-reveal>
     </picture>
   </figure>
 </section>
@@ -126,7 +126,7 @@
         <p class="verdict">“claude is working hard. Your Mac can handle it.”</p>
         <h3>A plain answer first</h3>
         <p>Overview names the busiest app and says whether your Mac can handle it. Each card under it puts one part of the Mac into a few words.</p>
-        <p class="figure"><span data-read="cpu:claude">727%</span><small>of one core, all from one app</small></p>
+        <p class="figure"><span data-read="cpu:claude">419%</span><small>of one core, all from one app</small></p>
       </div>
       <div class="window step-window" data-draw="overview" role="img" aria-label="A drawing of the Overview page: “claude is working hard. Your Mac can handle it.”, who is holding memory, and a card for each part of the Mac with a moving chart."></div>
     </article>
@@ -135,25 +135,25 @@
         <p class="verdict">“Memory is doing fine.”</p>
         <h3>Who is holding your memory</h3>
         <p>One bar shows how it is shared out between your apps and macOS. If it runs short, you can see which app to quit.</p>
-        <p class="figure"><span data-read="memory">13.5 GB</span><small>of 18 GB in use</small></p>
+        <p class="figure"><span data-read="memory">14.5 GB</span><small>of 18 GB in use</small></p>
       </div>
       <div class="window step-window" data-draw="memory" role="img" aria-label="A drawing of the Memory page: “Memory is doing fine.”, then a bar that shows how much each app holds. macOS holds the most, then claude."></div>
     </article>
     <article class="step" data-hue="network" style="--step: 3">
       <div class="step-text" data-live>
-        <p class="verdict">“All quiet.”</p>
+        <p class="verdict">“Light traffic.”</p>
         <h3>What is coming in and going out</h3>
         <p>See which app is using the connection, how much has moved so far, and which way it went.</p>
-        <p class="figure"><span data-read="moved">3.73 GB</span><small>moved since 9:53 AM, most of it coming in</small></p>
+        <p class="figure"><span data-read="moved">6.02 GB</span><small>moved since 9:53 AM, most of it coming in</small></p>
       </div>
-      <div class="window step-window" data-draw="network" role="img" aria-label="A drawing of the Network page: “All quiet.”, the speed in and out, the total so far and the app that uses the most."></div>
+      <div class="window step-window" data-draw="network" role="img" aria-label="A drawing of the Network page: “Light traffic.”, the speed in and out, the total so far and the app that uses the most."></div>
     </article>
     <article class="step" data-hue="energy" style="--step: 4">
       <div class="step-text" data-live>
         <p class="verdict">“Plugged in, with the battery at 90%.”</p>
         <h3>Where the power goes</h3>
-        <p>How many watts the Mac draws, which apps draw the most, and how healthy the battery is.</p>
-        <p class="figure"><span data-read="watts">36.4 W</span><small>drawn right now, more than usual</small></p>
+        <p>How many watts the Mac draws, which apps draw the most, what keeps it awake, and how healthy the battery is.</p>
+        <p class="figure"><span data-read="watts">27.5 W</span><small>drawn right now, more than usual</small></p>
       </div>
       <div class="window step-window" data-draw="energy" role="img" aria-label="A drawing of the Energy page: “Plugged in, with the battery at 90%.”, power draw and a moving chart of the last minutes. claude uses most of what apps use."></div>
     </article>
@@ -161,10 +161,10 @@
       <div class="step-text" data-live>
         <p class="verdict">“Warm, but comfortable.”</p>
         <h3>How warm it is in there</h3>
-        <p>Temperatures of the chip, storage and battery, each marked warm or cool, and how fast the fans turn.</p>
-        <p class="figure"><span data-read="heat">93°</span><small>at the hottest spot in the processor</small></p>
+        <p>Temperatures of the chip, storage and battery, each with a word for how warm it is, and how fast the fans turn.</p>
+        <p class="figure"><span data-read="heat">83°</span><small>at the hottest spot in the processor</small></p>
       </div>
-      <div class="window step-window" data-draw="sensors" role="img" aria-label="A drawing of the Sensors page: “Warm, but comfortable.”, a temperature for each part of the Mac, and the speed of both fans."></div>
+      <div class="window step-window" data-draw="sensors" role="img" aria-label="A drawing of the Sensors page: “Warm, but comfortable.” and a temperature for each part of the Mac."></div>
     </article>
   </div>
 </section>
@@ -179,24 +179,24 @@
       <p class="drawn-note">Drawn, and showing the same Mac as the pages above.</p>
       <div class="glance-tabs" role="group" aria-label="Popover">
         <button type="button" data-hue="overview" aria-pressed="true"><span>Overview</span><small>“claude is working hard.”</small></button>
-        <button type="button" data-hue="cpu" aria-pressed="false"><span>CPU</span><small>“<span data-read="cpuRemark">Nearly everything it can do.</span>”</small></button>
+        <button type="button" data-hue="cpu" aria-pressed="false"><span>CPU</span><small>“<span data-read="cpuRemark">Most of what it can do.</span>”</small></button>
         <button type="button" data-hue="memory" aria-pressed="false"><span>Memory</span><small>“Enough to go around.”</small></button>
-        <button type="button" data-hue="network" aria-pressed="false"><span>Network</span><small>“All quiet.”</small></button>
+        <button type="button" data-hue="network" aria-pressed="false"><span>Network</span><small>“Light traffic.”</small></button>
         <button type="button" data-hue="energy" aria-pressed="false"><span>Energy</span><small>“Plugged in, with the battery at 90%.”</small></button>
         <button type="button" data-hue="projects" aria-pressed="false"><span>Projects</span><small>Each dev server, with its port</small></button>
       </div>
     </div>
     <div class="glance-stage" data-reveal>
       <div class="menubar" data-live role="img" aria-label="A drawing of First Mate in the menu bar, with the readings for the processor, memory and network.">
-        <span>CPU <b data-read="cpu">100%</b></span>
-        <span>MEM <b data-read="memoryPercent">75%</b></span>
-        <span>↓ <b data-read="down">1 KB/s</b> ↑ <b data-read="up">1 KB/s</b></span>
+        <span>CPU <b data-read="cpu">66%</b></span>
+        <span>MEM <b data-read="memoryPercent">81%</b></span>
+        <span>↓ <b data-read="down">8 KB/s</b> ↑ <b data-read="up">8 KB/s</b></span>
       </div>
       <div class="popovers">
         <div class="popover" data-popover="overview" role="img" aria-label="A drawing of the Overview popover: “claude is working hard. Your Mac can handle it.”, seven readings and the busiest apps."></div>
         <div class="popover" data-popover="cpu" role="img" aria-label="A drawing of the CPU popover: how busy the processor is in a few words, a chart and the apps working hardest, claude first."></div>
         <div class="popover" data-popover="memory" role="img" aria-label="A drawing of the Memory popover: “Enough to go around.”, a chart and the apps holding the most."></div>
-        <div class="popover" data-popover="network" role="img" aria-label="A drawing of the Network popover: “All quiet.”, a chart and the apps moving the most."></div>
+        <div class="popover" data-popover="network" role="img" aria-label="A drawing of the Network popover: “Light traffic.”, a chart and the apps moving the most."></div>
         <div class="popover" data-popover="energy" role="img" aria-label="A drawing of the Energy popover: “Plugged in, with the battery at 90%.”, a chart of power draw and the apps using the most."></div>
         <div class="popover" data-popover="projects" role="img" aria-label="A drawing of the Projects popover: four local dev servers in three projects, each with its port."></div>
       </div>
@@ -215,7 +215,7 @@
       </div>
       <div class="notice" data-live role="img" aria-label="A drawing of a notification: claude is keeping the processor busy.">
         <img loading="lazy" src="assets/icons/icon.svg" width="44" height="44" alt="">
-        <p><strong>claude is keeping the processor busy</strong>It has averaged <span data-read="tenMinutes">471%</span> of a core for 10 minutes.</p>
+        <p><strong>claude is keeping the processor busy</strong>It has averaged <span data-read="tenMinutes">423%</span> of a core for 10 minutes.</p>
         <p class="notice-buttons"><span>Quit claude…</span><span>Not Today</span></p>
       </div>
       <img loading="lazy" src="assets/screenshots/alert-settings.webp" width="729" height="418" alt="Alert settings: busy processor and growing memory, each with its own limits and a switch.">
@@ -312,7 +312,7 @@
 <section class="compare page-margins" id="compare" aria-labelledby="compare-title">
   <div class="section-head compare-head" data-reveal>
     <h2 id="compare-title">Next to Activity Monitor</h2>
-    <p>Your Mac already has a good tool for looking at processes. Here is where each one is stronger. The brighter side of a row has more to offer.</p>
+    <p>Your Mac already has a good tool for looking at processes. Here is where each one is stronger. The brighter side of a row has more to offer. Where neither is brighter, both do the job.</p>
   </div>
   <!-- On phones the rows are laid out as grids, which makes some browsers forget that this is a table, so the roles are spelled out. -->
   <table role="table">
@@ -329,10 +329,12 @@
       <tr role="row"><th role="rowheader" scope="row">Menu bar</th><td role="cell" class="stronger">Live readings with popovers</td><td role="cell">Dock icon graphs</td></tr>
       <tr role="row"><th role="rowheader" scope="row">History</th><td role="cell" class="stronger">Up to 7 days of charts</td><td role="cell">Live only (energy: last 12 hours)</td></tr>
       <tr role="row"><th role="rowheader" scope="row">Alerts</th><td role="cell" class="stronger">Notifies about a busy or growing app</td><td role="cell">None</td></tr>
-      <tr role="row"><th role="rowheader" scope="row">Temperatures and power</th><td role="cell" class="stronger">Yes</td><td role="cell">No</td></tr>
+      <tr role="row"><th role="rowheader" scope="row">Temperatures and watts</th><td role="cell" class="stronger">Yes</td><td role="cell">No</td></tr>
       <tr role="row"><th role="rowheader" scope="row">Volume per app</th><td role="cell" class="stronger">Yes</td><td role="cell">No</td></tr>
       <tr role="row"><th role="rowheader" scope="row">Local dev servers</th><td role="cell" class="stronger">Yes</td><td role="cell">No</td></tr>
-      <tr role="row"><th role="rowheader" scope="row">Pause or restart an app</th><td role="cell" class="stronger">Yes</td><td role="cell">Quit and Force Quit only</td></tr>
+      <tr role="row"><th role="rowheader" scope="row">Pause or restart an app</th><td role="cell" class="stronger">Yes</td><td role="cell">No: quit, force quit or send a signal</td></tr>
+      <tr role="row"><th role="rowheader" scope="row">Not responding, App Nap, preventing sleep, open files and ports</th><td role="cell">Yes, by app or by process</td><td role="cell">Yes, by process</td></tr>
+      <tr role="row"><th role="rowheader" scope="row">How often it reads</th><td role="cell">Every 2 seconds, sensors 4, projects 5, or your choice of 1, 2 or 5 for each</td><td role="cell">Every 5 seconds, or your choice of 1, 2 or 5, for everything</td></tr>
       <tr role="row"><th role="rowheader" scope="row">Sample a process, system diagnostics</th><td role="cell">No</td><td role="cell" class="stronger">Yes</td></tr>
       <tr role="row"><th role="rowheader" scope="row">Comes with macOS, runs on Intel and older macOS</th><td role="cell">No: macOS 26, Apple silicon</td><td role="cell" class="stronger">Yes</td></tr>
     </tbody>

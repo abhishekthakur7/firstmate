@@ -55,13 +55,6 @@
   inset: 0;
   background: radial-gradient(46% 60% at var(--glare-x, 30%) var(--glare-y, 10%), rgba(255, 244, 222, .1), transparent 70%);
 }
-/* Hides the app rows at the foot of the screenshot: taken a moment earlier, their process counts disagree with the app list further down. */
-.hero-window::before {
-  content: "";
-  position: absolute;
-  inset: 79.6% 0 0 15.1%;
-  background: linear-gradient(#292726, #1C2027);
-}
 .sea-near { z-index: 2; }
 .hero-text {
   position: relative;
@@ -663,7 +656,6 @@ code { font: 500 15px/1.4 ui-monospace, "SF Mono", Menlo, monospace; }
 /* Below this width a window beside its words would be too small to read, so every window gets the full width. */
 @media (max-width: 1180px) {
   .hero-window { aspect-ratio: 2038 / 1199; }
-  .hero-window::before { content: none; }
   .hero-stage { width: max(815px, 70vw); }
   .watch-body { display: block; padding-inline: var(--edge); }
   .step { display: flex; flex-direction: column-reverse; gap: 36px; margin-top: 88px; }

@@ -26,11 +26,11 @@ const SERIES = {
   cpu: { of: m => m.cpu.total, max: 100, hue: 'cpu' },
   memory: { of: m => m.memory.used / mac.memory * 100, max: 100, hue: 'memory', format: percent },
   gpu: { of: m => m.gpu, max: 60, hue: 'gpu' },
-  disk: { of: m => m.disk.write, max: 34, hue: 'disk' },
-  down: { of: m => m.network.down, max: 60, hue: 'network', format: kilobytesPerSecond },
-  up: { of: m => m.network.up, max: 60, hue: 'memory', format: kilobytesPerSecond, isLineOnly: true },
+  disk: { of: m => m.disk.write, max: 100, hue: 'disk' },
+  down: { of: m => m.network.down, max: 100, hue: 'network', format: kilobytesPerSecond },
+  up: { of: m => m.network.up, max: 100, hue: 'memory', format: kilobytesPerSecond, isLineOnly: true },
   power: { of: m => m.energy.watts, max: 60, hue: 'energy', format: watts },
-  heat: { of: m => m.heat.fastHottest, max: 100, hue: 'sensors', format: degrees },
+  heat: { of: m => m.heat.fastHottest, max: 100, hue: 'sensors' },
 };
 
 const average = values => values.reduce((total, value) => total + value, 0) / values.length;
@@ -68,8 +68,8 @@ const TEXT = {
   trafficShare: (m, app) => share(m.network.by[app], m.network.down + m.network.up),
   moved: m => `${TEXT.movedNumber(m)} GB`,
   movedNumber: m => (m.network.received + m.network.sent).toFixed(2),
-  received: m => `${m.network.received} GB`,
-  sent: m => gigabytes(m.network.sent),
+  received: m => `${m.network.received.toFixed(2)} GB`,
+  sent: m => `${m.network.sent.toFixed(2)} GB`,
   charge: () => percent(mac.batteryCharge),
   watts: m => watts(m.energy.watts),
   wattsNumber: m => m.energy.watts.toFixed(1),
@@ -81,14 +81,13 @@ const TEXT = {
   average: (m, series, n) => averageAndPeak(series, n),
 };
 
-const { slowest, fastest } = mac.fanSpeeds;
 const PART = {
   cpu: (m, app) => m.cpu.by[app] / m.cpu.by.claude,
   memory: m => m.memory.used / mac.memory,
   traffic: (m, app) => m.network.by[app] / m.network.by.claude,
   power: (m, app) => m.energy.by[app] / m.energy.by.claude,
   heat: (m, part) => m.heat[part] / 100,
-  fan: (m, number) => (m.fans[number] - slowest) / (fastest - slowest),
+  fan: (m, number) => m.fans[number] / mac.fanSpeeds.fastest,
 };
 
 const PIECE = {

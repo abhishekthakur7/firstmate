@@ -2,7 +2,7 @@
 // Pieces marked `wide-only` are left out on a phone; the `spotlit` piece is the one the words are about.
 import { appIcon, badge, bar, cardTitle, chart, dot, glyph, many, nameOf, read, spark, verdict } from './drawn-parts.js';
 import { keepLive } from './live-readings.js';
-import { apps, mac, projects, totals } from './sample-mac.js';
+import { alerts, apps, mac, projects, totals } from './sample-mac.js';
 
 const MONITOR = [
   ['cpu', 'CPU', read('cpu')],
@@ -31,7 +31,7 @@ const sidebar = page => {
     </div>`;
 };
 
-const opening = (sentence, detail) => `<div class="opening">${verdict(sentence, detail)}</div>`;
+const opening = (sentence, detail) => `<div class="opening">${verdict('steady', sentence, detail)}</div>`;
 
 const leader = (figure, remark) => `
   <section class="card leader wide-only">
@@ -53,7 +53,7 @@ const historyCard = (heading, series, key, role = '') => `
 const appTable = (figure, heading, order) => `
   <section class="card table wide-only">
     ${cardTitle(`Apps <small>${totals.apps} apps and macOS, ${totals.processes} processes</small>`)}
-    <div class="table-row table-head"><span>App</span><span>${heading}</span><span>Processor</span><span>Share</span><span>Processes</span></div>
+    <div class="table-row table-head"><span>App</span><b>${heading} ↓</b><span>Processor</span><span>Share</span><span>Processes</span></div>
     ${many(order, id => `
     <div class="table-row">
       <span class="who">${appIcon(id)}<b>${nameOf(id)}</b></span>
@@ -64,7 +64,7 @@ const appTable = (figure, heading, order) => `
     </div>`)}
   </section>`;
 
-const HOLDERS = ['macos', 'claude', 't3', 'claudeApp', 'notion', 'chrome', 'grok'];
+const HOLDERS = ['macos', 'claude', 'chrome', 't3', 'claudeApp', 'grokBot', 'notion'];
 
 const holding = (role = '') => {
   const colourOf = id => `rgb(${apps[id].rgb})`;
@@ -85,32 +85,38 @@ const holding = (role = '') => {
     </section>`;
 };
 
-const reading = (id, name, figure, remark, detail, series) => `
+const reading = (id, name, figure, remark, details, series) => `
   <section class="card reading">
     ${cardTitle(`${badge(id)}${name}`)}
     <p class="big">${figure}</p>
     <p><b>${remark}</b></p>
-    <small>${detail}</small>
+    <small>${details.map(detail => `<span>${detail}</span>`).join(' · ')}</small>
     ${spark(series)}
   </section>`;
 
 const memoryInUse = `${read('memoryNumber')}<em> GB of ${mac.memory}</em>`;
 
 const overview = `
-  <section class="card verdict-card spotlit">${verdict('claude is working hard.', 'Your Mac can handle it.')}<span class="pill">Show CPU</span></section>
+  <section class="card verdict-card spotlit">${verdict('busy', 'claude is working hard.', 'Your Mac can handle it.')}<span class="pill">Show CPU</span></section>
   ${holding()}
   <div class="grid-3">
-    ${reading('cpu', 'CPU', read('cpu'), read('cpuRemark'), `User ${read('user')} · System ${read('system')} · Load ${read('load')}`, 'cpu')}
-    ${reading('memory', 'Memory', memoryInUse, 'Enough to go around.', `Wired ${read('kind:wired')} · Compressed ${read('kind:compressed')}`, 'memory')}
-    ${reading('gpu', 'GPU', read('gpu'), 'Comfortable, with plenty to spare.', 'Memory 13.3 GB', 'gpu')}
-    ${reading('disk', 'Disk', `${read('free')}<em> GB free</em>`, 'Plenty of room left.', `Writing ${read('diskWrite')}`, 'disk')}
-    ${reading('network', 'Network', `↓ ${read('downNumber')}<em> KB/s</em>`, 'All quiet.', `Up ${read('up')} · Through Wi-Fi`, 'down')}
-    ${reading('energy', 'Energy', read('charge'), 'Resting, not charging.', `Drawing ${read('watts')}`, 'power')}
+    ${reading('cpu', 'CPU', read('cpu'), read('cpuRemark'), [`User ${read('user')}`, `System ${read('system')}`, `Load ${read('load')}`], 'cpu')}
+    ${reading('memory', 'Memory', memoryInUse, 'Enough to go around.', [`Wired ${read('kind:wired')}`, `Compressed ${read('kind:compressed')}`], 'memory')}
+    ${reading('gpu', 'GPU', read('gpu'), 'Comfortable, with plenty to spare.', ['Memory 1.2 GB'], 'gpu')}
+    ${reading('disk', 'Disk', `${read('free')}<em> GB free</em>`, 'Plenty of room left.', [`Writing ${read('diskWrite')}`], 'disk')}
+    ${reading('network', 'Network', `↓ ${read('downNumber')}<em> KB/s</em>`, 'Light traffic.', [`Up ${read('up')}`, 'Through Wi-Fi'], 'down')}
+    ${reading('energy', 'Energy', read('charge'), 'Resting, not charging.', [`Drawing ${read('watts')}`], 'power')}
   </div>
-  <section class="card busiest wide-only">
-    ${cardTitle('Busiest right now')}
-    ${many(['claude', 'macos', 't3', 'firstmate', 'notion'], id => `<p class="who">${appIcon(id)}<b>${nameOf(id)}</b><small>${read(`processes:${id}`)} processes</small>${bar(`cpu:${id}`)}<span>${read(`cpu:${id}`)}</span></p>`)}
-  </section>`;
+  <div class="grid-2 wide-only">
+    <section class="card busiest">
+      ${cardTitle('Busiest right now')}
+      ${many(['claude', 'macos', 't3', 'grokBot', 'firstmate'], id => `<p class="who">${appIcon(id)}<b>${nameOf(id)}</b><small>${read(`processes:${id}`)} processes</small>${bar(`cpu:${id}`)}<span>${read(`cpu:${id}`)}</span></p>`)}
+    </section>
+    <section class="card alerts">
+      ${cardTitle('Recent alerts')}
+      ${many(alerts, ({ about, sentence, at }) => `<div>${badge(about)}<p>${sentence}<small>${at}</small></p></div>`)}
+    </section>
+  </div>`;
 
 const KINDS = [
   ['Apps', 'kind:apps', 'memory'],
@@ -139,13 +145,13 @@ const memory = `
       <p class="big">${mac.swap}<em> GB</em></p>
       <p>Parked on your storage to make room.</p>
     </section>
-    ${leader(read('memory:claude'), 'about a fifth of your memory')}
+    ${leader(read('memory:claude'), 'about a third of your memory')}
   </div>
   ${holding('spotlit')}
   ${historyCard('How full memory has been', 'memory', [['In use', 'memory', 'memory']], 'wide-only')}`;
 
 const network = `
-  ${opening('All quiet.', 'Next to nothing is coming in or going out.')}
+  ${opening('Light traffic.', 'claude accounts for the largest part.')}
   <div class="grid-4">
     <section class="card">
       ${cardTitle('Right now')}
@@ -180,6 +186,7 @@ const energy = `
     <section class="card battery wide-only">
       ${cardTitle('Battery')}
       <div><span class="ring">${read('charge')}</span><p><b>Plugged in</b>Resting, not charging.</p></div>
+      <p class="awake"><small>Keeping your Mac awake</small>${nameOf('claudeApp')}<br>${nameOf('t3')}</p>
     </section>
     <section class="card">
       ${cardTitle('Power draw')}
@@ -203,10 +210,8 @@ const PROCESSOR_HEAT = [
   ['fastAverage', 'Fast cores, average'],
   ['efficientHottest', 'Efficient cores, hottest'],
   ['efficientAverage', 'Efficient cores, average'],
-  ['graphicsHottest', 'Graphics, hottest'],
-  ['graphicsAverage', 'Graphics, average'],
-  ['elsewhere', 'Elsewhere on the chip'],
 ];
+const WARM_PARTS = [['graphicsHottest', 'Graphics, hottest'], ['graphicsAverage', 'Graphics, average'], ['elsewhere', 'Elsewhere on the chip']];
 const COOL_PARTS = [['storage', 'Storage'], ['battery', 'Battery']];
 
 const temperature = ([part, label]) => `<span>${label}</span>${bar(`heat:${part}`)}<b>${read(`heat:${part}`)}</b><small>${read(`warmth:${part}`)}</small>`;
@@ -221,27 +226,29 @@ const fan = number => `
 
 const sensors = `
   ${opening('Warm, but comfortable.', `The hottest spot in the processor is at ${read('heat')}. The fans are helping.`)}
-  <div class="grid-sensors">
-    <section class="card spotlit temperatures">
-      ${cardTitle('Temperatures')}
-      ${many(PROCESSOR_HEAT, part => `<p>${temperature(part)}</p>`)}
-      ${many(COOL_PARTS, part => `<p class="cool">${temperature(part)}</p>`)}
-      <small>Up to about 95° is normal under heavy load.</small>
+  <section class="card spotlit temperatures">
+    ${cardTitle('Temperatures')}
+    ${many(PROCESSOR_HEAT, part => `<p>${temperature(part)}</p>`)}
+    ${many(WARM_PARTS, part => `<p class="warm">${temperature(part)}</p>`)}
+    ${many(COOL_PARTS, part => `<p class="cool">${temperature(part)}</p>`)}
+    <small>Up to about 95° is normal under heavy load.</small>
+  </section>
+  <section class="card fans wide-only">
+    ${cardTitle('Fans')}
+    <div>${fan(0)}${fan(1)}</div>
+    <small>macOS runs the fans, this only reads them.</small>
+  </section>
+  <div class="grid-2 wide-only">
+    <section class="card electricity">
+      ${cardTitle('Electricity')}
+      <p class="line">Whole Mac <b>${read('watts')}</b></p>
+      <p class="line">Battery <b>0.0 W</b></p>
     </section>
-    <div>
-      <section class="card fans wide-only">
-        ${cardTitle('Fans')}
-        <div>${fan(0)}${fan(1)}</div>
-        <small>macOS runs the fans, this only reads them.</small>
-      </section>
-      <section class="card electricity wide-only">
-        ${cardTitle('Electricity')}
-        <p class="line">Whole Mac <b>${read('watts')}</b></p>
-        <p class="line">Battery <b>0.0 W</b></p>
-      </section>
-    </div>
-  </div>
-  ${historyCard('CPU temperature', 'heat', [['Hottest spot', 'heat', 'sensors']], 'wide-only')}`;
+    <section class="card accessories">
+      ${cardTitle('Accessories')}
+      <p class="who"><span class="ring">${glyph('mouse')}</span><span><b>100%</b><small>Mouse</small></span></p>
+    </section>
+  </div>`;
 
 const PAGES = {
   overview: ['Overview', 'How this Mac is doing', overview],
@@ -256,7 +263,7 @@ const WINDOW_SHAPE = 1506 / 2400;
 const NARROWEST_WINDOW = 720;
 
 // The width a page is laid out at before it is scaled to its room: a whole one a little small, a part a little large.
-const wholeWidth = room => Math.min(1040, Math.max(860, room / .9));
+const wholeWidth = room => Math.min(1040, Math.max(980, room / .9));
 const partWidth = room => Math.max(390, room * .85);
 
 const fit = (host, app) => {

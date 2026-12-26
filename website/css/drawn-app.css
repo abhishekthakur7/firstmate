@@ -40,7 +40,7 @@
 .app-icon-claudeApp { background-position: 40% 0; }
 .app-icon-notion { background-position: 60% 0; }
 .app-icon-chrome { background-position: 80% 0; }
-.app-icon-grok { background-position: 100% 0; }
+.app-icon-grokBot { background-position: 100% 0; }
 .app-icon-firstmate { background: url(../assets/icons/icon-small.svg) 50% / 100%; }
 .app-icon-macos {
   border-radius: 0;
@@ -108,6 +108,7 @@
 .facts > div { display: flex; align-items: center; gap: 7px; }
 .facts dt { color: var(--pebble-ink-2); }
 .facts dd { margin-left: auto; font-weight: 600; }
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
 .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
 .grid-4 .card { display: flex; flex-direction: column; gap: 4px; min-height: 146px; }
@@ -116,24 +117,26 @@
 .app .plot { height: 118px; font-size: 11px; }
 
 .verdict-card { display: flex; align-items: center; gap: 18px; background: #473D28; }
-.app .verdict-card { height: 106px; padding: 0 20px 0 14px; border-radius: 22px; }
-.verdict-card img { width: 94px; height: 94px; animation: bob 5s ease-in-out infinite; }
+.app .verdict-card { height: 92px; padding: 0 20px 0 14px; border-radius: 22px; }
+.verdict-card img { width: 84px; height: 84px; animation: bob 5s ease-in-out infinite; }
 .verdict-card .pill { margin-left: auto; background: #383430; }
 .opening { display: flex; align-items: center; gap: 16px; height: 78px; }
 .opening img { width: 86px; height: 86px; animation: bob 5s ease-in-out infinite; }
 .opening p { color: var(--pebble-ink-2); }
 
-.holding .pieces { margin: 9px 0 7px; }
-.holders { display: grid; grid-template: repeat(4, 22px) / 1fr 1fr; grid-auto-flow: column; gap: 0 34px; }
+.holding .pieces { height: 25px; margin: 7px 0 5px; }
+.holders { display: grid; grid-template: repeat(4, 19px) / 1fr 1fr; grid-auto-flow: column; gap: 0 34px; }
 .holders p { display: flex; align-items: center; gap: 9px; }
 .holders b { margin-left: auto; }
-.reading { min-height: 101px; padding-block: 11px 10px; }
-.reading .big { margin-top: 3px; }
-.reading canvas { position: absolute; right: 14px; top: 38px; width: 78px; height: 32px; }
-.busiest .card-title, .table .card-title { margin-bottom: 7px; }
+.reading { padding-block: 9px 8px; line-height: 1.25; }
+.reading :is(.big, small span) { white-space: nowrap; }
+.reading canvas { position: absolute; right: 14px; top: 35px; width: 72px; height: 26px; }
+.busiest .card-title, .alerts .card-title, .table .card-title { margin-bottom: 7px; }
 .busiest p { height: 28px; }
 .busiest .meter-bar { width: 118px; margin-left: auto; --hue: var(--pebble-cpu); }
 .busiest p span { width: 40px; text-align: right; font-weight: 600; }
+.alerts > div { display: flex; align-items: center; gap: 9px; min-height: 34px; }
+.alerts small { display: block; }
 .leader .who { margin-top: 3px; }
 .leader .app-icon { width: 26px; height: 26px; }
 .leader .who small { display: block; }
@@ -141,29 +144,35 @@
 .table-row > span:not(.who) { display: flex; align-items: center; justify-content: flex-end; gap: 8px; text-align: right; }
 .table-row .meter-bar { flex: 1; }
 .table-head { height: 22px; color: var(--pebble-ink-3); }
+.table-head b { color: var(--pebble-ink); text-align: right; }
 .table .table-head > span:first-child { justify-content: flex-start; padding-left: 25px; }
 .battery > div { display: flex; align-items: center; gap: 12px; margin-top: 6px; }
 .battery p { color: var(--pebble-ink-2); }
 .battery p b { display: block; color: var(--pebble-ink); }
+.battery .awake { margin-top: auto; color: var(--pebble-ink); }
+.battery .awake small { display: block; }
 .ring { flex: none; display: grid; place-items: center; width: 66px; height: 66px; border-radius: 50%; font-weight: 600; background: radial-gradient(circle, var(--pebble-card) 25px, transparent 26px), conic-gradient(var(--pebble-energy) 90%, var(--pebble-track) 0); }
 .big-badge { width: 30px; height: 30px; }
 .big-badge .glyph { width: 19px; height: 19px; }
 .big-badge + span small { display: block; }
 
-.grid-sensors { display: grid; grid-template-columns: 1.16fr 1fr; gap: 10px; }
-.grid-sensors > div { display: grid; grid-template-rows: auto 1fr; gap: 10px; }
-.temperatures p { --hue: var(--pebble-sensors); display: grid; grid-template-columns: 138px 1fr 32px 52px; align-items: center; gap: 10px; height: 26px; }
+.temperatures p { --hue: var(--pebble-sensors); display: grid; grid-template-columns: 138px 1fr 32px 52px; align-items: center; gap: 10px; height: 23px; }
+.temperatures p.warm { --hue: var(--pebble-memory); }
 .temperatures p.cool { --hue: var(--pebble-cpu); }
 .temperatures .card-title { margin-bottom: 3px; }
 .temperatures p b { text-align: right; }
 .temperatures p small { color: var(--pebble-ink-2); }
-.fans > div { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin: 8px 0; }
-.well { --hue: var(--pebble-network); display: grid; gap: 4px; padding: 10px 12px; border-radius: 13px; background: var(--pebble-well); }
+.fans > div { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin: 6px 0 4px; }
+.well { --hue: var(--pebble-network); display: grid; gap: 2px; padding: 7px 12px; border-radius: 13px; background: var(--pebble-well); }
 .well p:first-child { display: flex; align-items: center; gap: 7px; }
 .well .glyph { width: 17px; height: 17px; color: var(--pebble-network); animation: turn 2.4s linear infinite; }
 @keyframes turn { to { transform: rotate(1turn); } }
-.electricity { display: flex; flex-direction: column; gap: 9px; }
+.electricity { display: flex; flex-direction: column; gap: 7px; }
 .electricity .line { margin: 0; }
+.accessories .who { margin-top: 6px; }
+.accessories .ring { width: 40px; height: 40px; background: radial-gradient(circle, var(--pebble-card) 15px, var(--pebble-energy) 16px); }
+.accessories .glyph { width: 20px; height: 20px; }
+.accessories small { display: block; }
 
 /* The wide shadow is what dims everything around the spotlit piece. */
 .spotlit { z-index: 1; box-shadow: 0 0 0 0 transparent, 0 0 0 3000px rgba(5, 12, 22, 0); transition: box-shadow .8s; }
@@ -175,18 +184,15 @@
 .app.small .main { gap: 12px; padding: 0 14px; }
 .app.small .title { padding: 14px 4px 0; }
 .app.small :is(.grid-3, .grid-4) { grid-template-columns: 1fr 1fr; }
-.app.small .grid-sensors { grid-template-columns: 1fr; }
 .app.small .verdict-card .pill { display: none; }
 .app.small .headline { font-size: 19px; }
 .app.small .opening { height: auto; }
 .app.small .holders { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 16px; font-size: 12px; }
-.app.small :is(.app-icon-chrome, .app-icon-grok) { border-radius: 4px; }
-.app.small .pieces :is(.app-icon-chrome, .app-icon-grok) { display: none; }
 .app.small .temperatures p { grid-template-columns: 150px 1fr 32px 52px; }
 .app.small .holders p { gap: 7px; }
 .app.small .holders span { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .app.small .holders b { white-space: nowrap; }
-.app.small .reading canvas { top: 14px; width: 62px; height: 28px; }
+.app.small .reading canvas { top: 14px; width: 54px; height: 28px; }
 .step.current .app.small .spotlit { box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--hue) 70%, #fff); }
 
 .popover {
@@ -227,6 +233,8 @@
 .leading p b { text-align: right; }
 .glance-figure { font-size: 31px; font-weight: 640; line-height: 1.15; }
 .context { color: var(--pebble-ink-3); }
+.chart-title { display: block; margin-top: 9px; }
+.chart-title + .plot { margin-top: 3px; }
 .popover .plot { height: 112px; margin: 11px 0 12px; font-size: 12px; }
 .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 18px; }
 .stats div { display: flex; justify-content: space-between; }
@@ -297,6 +305,8 @@
   .server button { grid-area: 1 / 3 / 3; }
   .project { padding: 12px 10px 8px; }
   .project-head { flex-wrap: wrap; gap: 10px; }
+  .project-head svg { width: 32px; height: 32px; padding: 6px; }
+  .project-head button { padding: 0 12px; }
   .project-head :is(b, span) { display: none; }
   .servers-head { flex-wrap: wrap; }
   .servers-head img { width: 64px; height: 64px; }

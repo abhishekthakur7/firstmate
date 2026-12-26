@@ -15,6 +15,7 @@ const GLYPHS = {
   settings: '<circle cx="12" cy="12" r="2.8"/><circle cx="12" cy="12" r="6.4"/><path d="M12 3.4v2.2M12 18.4v2.2M3.4 12h2.2M18.4 12h2.2M5.9 5.9l1.6 1.6M16.5 16.5l1.6 1.6M18.1 5.9l-1.6 1.6M7.5 16.5l-1.6 1.6"/>',
   about: '<circle cx="12" cy="12" r="8"/><path d="M12 11.2v4.6M12 8.2v.1"/>',
   fan: '<circle cx="12" cy="12" r="1.4"/><path d="M12 10.6c-3-2-2.6-6.4.4-6.6 2.6-.2 2.8 3.6-.4 6.6M13.4 12c2-3 6.4-2.6 6.6.4.2 2.6-3.6 2.8-6.6-.4M12 13.4c3 2 2.6 6.4-.4 6.6-2.6.2-2.8-3.6.4-6.6M10.6 12c-2 3-6.4 2.6-6.6-.4-.2-2.6 3.6-2.8 6.6.4"/>',
+  mouse: '<rect x="7" y="3.5" width="10" height="17" rx="5"/><path d="M12 7v3"/>',
   wifi: '<path d="M4 9.8a11.6 11.6 0 0 1 16 0M6.8 12.8a7.6 7.6 0 0 1 10.4 0M9.6 15.7a3.6 3.6 0 0 1 4.8 0M12 18.4v.1"/>',
 };
 
@@ -30,7 +31,7 @@ export const appIcon = id => `<i class="app-icon app-icon-${id}"></i>`;
 export const biscuit = mood => `<img loading="lazy" src="assets/brand/biscuit-${mood}.svg" width="240" height="240" alt="">`;
 export const cardTitle = text => `<strong class="card-title">${text}</strong>`;
 
-export const verdict = (sentence, detail) => `${biscuit('steady')}<div><strong class="headline">${sentence}</strong><p>${detail}</p></div>`;
+export const verdict = (mood, sentence, detail) => `${biscuit(mood)}<div><strong class="headline">${sentence}</strong><p>${detail}</p></div>`;
 
 export const memoryOf = servers => servers.reduce((sum, { memory }) => sum + memory, 0);
 
@@ -38,9 +39,8 @@ const PERCENT_SCALE = ['100%', '50%', '0%'];
 const SCALES = {
   cpu: PERCENT_SCALE,
   memory: PERCENT_SCALE,
-  'down up': ['60 KB/s', '30 KB/s', '0'],
+  'down up': ['100 KB/s', '50 KB/s', '0'],
   power: ['60 W', '30 W', '0 W'],
-  heat: ['100°', '50°', '0°'],
 };
 
 export const chart = (series, times) => `

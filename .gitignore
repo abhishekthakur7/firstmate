@@ -1,6 +1,6 @@
 # Working notes and design material kept local
-mockups/
-brand/
+/mockups/
+/brand/
 
 # macOS
 .DS_Store

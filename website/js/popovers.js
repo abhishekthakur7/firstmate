@@ -6,11 +6,12 @@ import { mac, projects } from './sample-mac.js';
 
 const TABS = ['overview', 'cpu', 'memory', 'disk', 'network', 'gpu', 'energy', 'sensors', 'projects'];
 
-const glance = ({ figure, remark, context, series, facts, note }) => `
+const glance = ({ figure, remark, context, chartTitle, series, facts, note }) => `
   <section class="card">
     <p class="glance-figure">${figure}</p>
     <p><b>${remark}</b></p>
     <p class="context">${context}</p>
+    ${chartTitle ? `<small class="chart-title">${chartTitle}</small>` : ''}
     ${chart(series, ['4 min ago', 'Now'])}
     <dl class="stats">${many(facts, ([label, value]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`)}</dl>
     ${note ? `<small>${note}</small>` : ''}
@@ -32,7 +33,7 @@ const project = ({ name, servers }) => `
 
 const POPOVERS = {
   overview: `
-    <section class="card verdict-card">${verdict('claude is working hard.', 'Your Mac can handle it.')}</section>
+    <section class="card verdict-card">${verdict('busy', 'claude is working hard.', 'Your Mac can handle it.')}</section>
     <section class="card glance-rows">
       ${glanceRow('cpu', 'CPU', read('cpu'), 'cpu')}
       ${glanceRow('memory', 'Memory', `${read('memoryNumber')} of ${mac.memory} GB`, 'memory')}
@@ -48,30 +49,32 @@ const POPOVERS = {
     remark: read('cpuRemark'),
     context: `${mac.chip}, ${mac.cores} cores`,
     series: 'cpu',
-    facts: [['Your apps', read('user')], ['System', read('system')], ['Load', read('load')], ['Cores', mac.cores]],
-  }) + leading('Working hardest', 'cpu', ['claude', 'macos', 't3', 'firstmate', 'notion']),
+    facts: [['Your apps', read('user')], ['System', read('system')], ['Load', read('load')], ['Average', `${mac.averageLoad}%`]],
+    note: `Average: since ${mac.countingSince}`,
+  }) + leading('Working hardest', 'cpu', ['claude', 'macos', 't3', 'grokBot', 'firstmate']),
   memory: glance({
     figure: read('memory'),
     remark: 'Enough to go around.',
     context: `of ${mac.memory} GB, pressure normal`,
     series: 'memory',
     facts: [['Apps', read('kind:apps')], ['Wired', read('kind:wired')], ['Compressed', read('kind:compressed')], ['Swap', `${mac.swap} GB`]],
-  }) + leading('Holding the most', 'memory', ['macos', 'claude', 't3', 'claudeApp', 'notion']),
+  }) + leading('Holding the most', 'memory', ['macos', 'claude', 'chrome', 't3', 'claudeApp']),
   network: glance({
     figure: `↓ ${read('down')}`,
-    remark: 'All quiet.',
+    remark: 'Light traffic.',
     context: `↑ ${read('up')}, Wi-Fi`,
     series: 'down up',
-    facts: [['Received', read('received')], ['Sent', read('sent')]],
+    facts: [['Received', read('received')], ['Sent', read('sent')], ['Fastest', mac.fastestDownload]],
     note: `Since ${mac.countingSince}`,
   }) + leading('Moving the most', 'traffic', ['claude', 't3', 'macos']),
   energy: glance({
     figure: read('charge'),
     remark: `Plugged in, with the battery at ${mac.batteryCharge}%.`,
-    context: 'Power draw',
+    context: 'Plugged in',
+    chartTitle: 'Power draw',
     series: 'power',
     facts: [['Power', read('watts')], ['Health', `${mac.batteryHealth}%`], ['Cycles', mac.chargeCycles], ['Temperature', read('heat:battery')]],
-  }) + leading('Using the most power', 'power', ['claude', 'macos', 't3', 'firstmate', 'notion']),
+  }) + leading('Using the most power', 'power', ['claude', 'macos', 't3', 'grokBot', 'firstmate']),
   projects: many(projects, project),
 };
 

@@ -24,7 +24,7 @@ const serverRow = ({ kind, name, up, folder, port, memory }) => `
     <small>up ${up}${folder ? `, in ${folder}` : ''}</small>
     <span class="port">:${port}</span>
     <b>${memory} MB</b>
-    <button type="button" data-stop="${port}" aria-label="Stop ${name} on port ${port}">Stop</button>
+    <button type="button" data-stop="${port}" aria-label="Stop ${name} on port ${port}">Stop…</button>
   </div>`;
 
 const projectCard = ({ name, servers }) => `
@@ -33,7 +33,7 @@ const projectCard = ({ name, servers }) => `
       ${glyph('projects')}
       <p><strong>${name}</strong>${servers.length} ${servers.length === 1 ? 'server' : 'servers'}<span> in ~/Projects/${name}</span></p>
       <b>${memoryOf(servers)} MB</b>
-      <button type="button" class="stop-all" data-stop="${servers.map(({ port }) => port).join(' ')}" aria-label="Stop all servers of ${name}">Stop All</button>
+      <button type="button" class="stop-all" data-stop="${servers.map(({ port }) => port).join(' ')}" aria-label="Stop all servers of ${name}">Stop All…</button>
     </div>
     ${many(servers, serverRow)}
   </section>`;
@@ -42,7 +42,7 @@ const show = () => {
   const [sentence, detail] = summary(), hasStopped = countServers(running) < countServers(projects);
   page.innerHTML = `
     <div class="servers-head">
-      ${biscuit(running.length ? 'steady' : 'happy')}
+      ${biscuit(running.length ? 'steady' : 'asleep')}
       <p><strong>${sentence}</strong>${detail}</p>
       ${hasStopped ? '<button type="button" data-start-again>Start them again</button>' : ''}
     </div>
