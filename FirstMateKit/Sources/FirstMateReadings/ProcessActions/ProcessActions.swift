@@ -66,6 +66,9 @@ public final class ProcessActions {
     // MARK: Ending
 
     private func quit(_ target: ActionTarget) async -> ActionOutcome {
+        // Servers are programs of their own. A window that one of them opened takes a Quit command, but quitting
+        // it ends none of the others.
+        if target.isServer { return await end(target, with: .terminate) }
         // A paused app cannot respond to Quit.
         resumeAllProcesses(of: target)
         let asked = target.frontProcesses.filter { control.askToQuit($0.id) }

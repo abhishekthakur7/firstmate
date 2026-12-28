@@ -65,6 +65,25 @@ struct ProcessActionsTests {
         #expect(await mac.actions().perform(.restart, on: target) == .completed)
         #expect(mac.steps == ["ask 10", "ask 10", "open /Applications/Notes.app"])
     }
+
+    @Test func stoppingServersEndsEveryProcessOfThem() async {
+        let node = process(20, at: "/usr/local/bin/node")
+        // A server can start a windowed program, the only one of its processes that has a Quit command.
+        let window = process(21, at: "/Projects/shop/Electron.app/Contents/MacOS/Electron", parent: 20)
+        let other = process(30, at: "/usr/local/bin/node")
+        let mac = FakeMac([node, window, other])
+        let target = ActionTarget(servers: [server(node, window), server(other)], name: "shop")
+
+        #expect(await mac.actions().perform(.quit, on: target) == .completed)
+        #expect(mac.processes.isEmpty)
+    }
+
+    private func server(_ main: ProcessRecord, _ children: ProcessRecord...) -> DevServer {
+        let listening = ListeningProcess(
+            process: main, ports: [3000], folder: "/Projects/shop", command: ServerCommand(arguments: [])
+        )
+        return DevServer(listening, processes: [main] + children)
+    }
 }
 
 @MainActor
@@ -112,6 +131,9 @@ private final class FakeMac: ProcessControl, PauseJournal {
     }
 
     func askToQuit(_ process: ProcessIdentity) -> Bool {
+        // Only a program in an app bundle has a Quit command.
+        let bundled = processes.contains { $0.id == process && $0.executablePath.contains(".app/Contents/MacOS/") }
+        guard bundled else { return false }
         steps.append("ask \(process.pid)")
         if !ignoresQuit { processes.removeAll { $0.id == process } }
         return true
