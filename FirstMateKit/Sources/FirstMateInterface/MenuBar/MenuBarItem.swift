@@ -72,7 +72,7 @@ final class MenuBarItem: NSObject {
     /// it was pressed. Nil when pressed without it, as by VoiceOver.
     private var pointerX: CGFloat? {
         guard let picture, let button = item.button, let window = button.window,
-              window.frame.contains(NSEvent.mouseLocation) else { return nil }
+              window.frame.containsPointer(at: NSEvent.mouseLocation) else { return nil }
         let x = button.convert(window.convertPoint(fromScreen: NSEvent.mouseLocation), from: nil).x
         return x - (button.bounds.width - picture.size.width) / 2
     }
