@@ -78,6 +78,26 @@ struct ProcessActionsTests {
         #expect(mac.processes.isEmpty)
     }
 
+    @Test func pausingWhatIsAlreadyPausedCountsAsPausingIt() async {
+        let mac = FakeMac([main, helper])
+        let actions = mac.actions()
+        let target = ActionTarget(app: app, processes: [main, helper])
+        _ = await actions.perform(.pause, on: ActionTarget(process: main, of: app))
+        _ = await actions.perform(.pause, on: ActionTarget(process: helper, of: app))
+
+        #expect(await actions.perform(.pause, on: target) == .completed)
+        #expect(actions.isPaused(target))
+        #expect(await actions.perform(.resume, on: target) == .completed)
+        #expect(mac.paused.isEmpty)
+
+        // Stopped by someone else, as with Ctrl-Z in a terminal.
+        mac.paused = [main.id]
+        #expect(await actions.perform(.pause, on: target) == .completed)
+        #expect(mac.journal == [main.id, helper.id])
+        actions.close()
+        #expect(mac.paused.isEmpty)
+    }
+
     private func server(_ main: ProcessRecord, _ children: ProcessRecord...) -> DevServer {
         let listening = ListeningProcess(
             process: main, ports: [3000], folder: "/Projects/shop", command: ServerCommand(arguments: [])

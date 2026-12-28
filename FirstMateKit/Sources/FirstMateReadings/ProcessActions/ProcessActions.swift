@@ -118,20 +118,21 @@ public final class ProcessActions {
         var untouched: Set<ProcessIdentity> = []
         // An app can start a helper while it is being paused, so repeat until there is nothing new.
         for _ in 0..<4 where !isClosing {
-            let running = rules.reachable(target.processes).filter {
-                !signalled.contains($0.id) && !untouched.contains($0.id) && control.state(of: $0.id) == .running
+            // Those already stopped are included: whoever stopped them, they are now First Mate's to resume.
+            let found = rules.reachable(target.processes).filter {
+                !signalled.contains($0.id) && !untouched.contains($0.id) && control.state(of: $0.id) != .ended
             }
-            if running.isEmpty { break }
+            if found.isEmpty { break }
             // Saved before any signal is sent, so that a crash halfway leaves nothing paused for good.
-            updatePausedProcesses(to: pausedProcesses.union(running.map(\.id)))
-            for process in Self.parentsFirst(running) {
+            updatePausedProcesses(to: pausedProcesses.union(found.map(\.id)))
+            for process in Self.parentsFirst(found) {
                 switch control.send(.pause, to: process.id) {
                 case .delivered: signalled.insert(process.id)
                 case .notPermitted: untouched.insert(process.id)
                 case .ended: break
                 }
             }
-            updatePausedProcesses(to: pausedProcesses.subtracting(running.map(\.id)).union(signalled))
+            updatePausedProcesses(to: pausedProcesses.subtracting(found.map(\.id)).union(signalled))
             target = target.current(in: await census())
         }
         if signalled.isEmpty { return untouched.isEmpty ? .alreadyEnded : .notPermitted }
