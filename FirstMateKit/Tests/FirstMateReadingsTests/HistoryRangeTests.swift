@@ -2,23 +2,22 @@ import Foundation
 import Testing
 @testable import FirstMateReadings
 
-@Suite struct HistoryRangeTests {
-    @Test func rangesLongerThanTheRetentionAreUnavailable() {
-        func available(_ retention: HistoryRetention) -> [HistoryRange] {
-            HistoryRange.allCases.filter { $0.isAvailable(keeping: retention) }
-        }
-        #expect(available(.off) == [.live])
-        #expect(available(.twoDays) == [.live, .twelveHours, .day, .twoDays])
-        #expect(available(.week) == HistoryRange.allCases)
+struct HistoryRangeTests {
+    @Test(arguments: [
+        (.off, [.live]),
+        (.twoDays, [.live, .twelveHours, .day, .twoDays]),
+        (.week, HistoryRange.allCases),
+    ] as [(HistoryRetention, [HistoryRange])])
+    func rangesLongerThanRetentionAreUnavailable(retention: HistoryRetention, expected: [HistoryRange]) {
+        #expect(HistoryRange.allCases.filter { $0.isAvailable(keeping: retention) } == expected)
     }
 
-    @Test func aRangeIsDrawnOnceATenthOfItIsRecorded() {
-        // Two-minute samples: 72 minutes is a tenth of twelve hours.
-        func samples(_ count: Int) -> [ReadingSample] {
-            Array(repeating: ReadingSample(reading: ReadingID("test"), date: .now, series: [:], figuresByApp: [:]), count: count)
-        }
-        #expect(!HistoryRange.twelveHours.isWorthDrawing(samples(35)))
-        #expect(HistoryRange.twelveHours.isWorthDrawing(samples(36)))
-        #expect(HistoryRange.live.isWorthDrawing([]))
+    /// Two-minute samples: 72 minutes is a tenth of twelve hours.
+    @Test(arguments: [
+        (.twelveHours, 35, false), (.twelveHours, 36, true), (.live, 0, true),
+    ] as [(HistoryRange, Int, Bool)])
+    func rangeIsDrawnOnceATenthOfItIsRecorded(range: HistoryRange, sampleCount: Int, expected: Bool) {
+        let sample = ReadingSample(reading: ReadingID("test"), date: .now, series: [:], figuresByApp: [:])
+        #expect(range.isWorthDrawing(Array(repeating: sample, count: sampleCount)) == expected)
     }
 }

@@ -2,7 +2,7 @@ import Foundation
 import Testing
 @testable import FirstMateReadings
 
-@Suite struct InterfaceLedgerTests {
+struct InterfaceLedgerTests {
     @Test func speedUsesTheTimeThatPassed() {
         var ledger = InterfaceLedger()
         #expect(observe(&ledger, received: 1_000, at: 0) == nil)
@@ -10,16 +10,16 @@ import Testing
         #expect(observe(&ledger, received: 8_000, at: 4) == 1_000)
     }
 
-    @Test func aCounterThatStartsOverAfter4GiBKeepsCounting() {
+    @Test(arguments: [
+        // Wrapped at 4 GiB, with 1,000 bytes moved on each side.
+        ((1 << 32) - 1_000, 2_000),
+        // A wrap would mean over 2 GiB, so the interface was reset.
+        (2_000_000_000, 0),
+    ] as [(UInt64, Double)])
+    func fallenCounterCountsOnlyAPlausibleWrap(earlier: UInt64, expected: Double) {
         var ledger = InterfaceLedger()
-        _ = observe(&ledger, received: (1 << 32) - 1_000, at: 0)
-        #expect(observe(&ledger, received: 1_000, at: 1) == 2_000)
-    }
-
-    @Test func aResetInterfaceAddsNothing() {
-        var ledger = InterfaceLedger()
-        _ = observe(&ledger, received: 2_000_000_000, at: 0)
-        #expect(observe(&ledger, received: 1_000, at: 1) == 0)
+        _ = observe(&ledger, received: earlier, at: 0)
+        #expect(observe(&ledger, received: 1_000, at: 1) == expected)
     }
 
     private func observe(_ ledger: inout InterfaceLedger, received: UInt64, at time: TimeInterval) -> Double? {

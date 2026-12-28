@@ -2,30 +2,37 @@ import Foundation
 import Testing
 @testable import FirstMateReadings
 
-@Suite struct AlertWatchTests {
+struct AlertWatchTests {
     private let editor = AppIdentity.application(bundlePath: "/Applications/Editor.app")
     private let gigabyte = 1_073_741_824.0
 
-    @Test func aBusyAppIsReportedOnceUntilItHasRecovered() {
+    @Test func busyAppIsReportedAgainOnlyAfterRecovering() {
         var watch = AlertWatch(rules: [AlertRule(.busyProcessor, limit: 100, window: 600)])
         #expect(run(&watch, minutes: 0..<9) { cpu($0, [editor: 150]) }.isEmpty)
-        let first = run(&watch, minutes: 9..<30) { cpu($0, [editor: 150]) }
-        #expect(first.map(\.cause) == [.busyProcessor(editor, percent: 150)])
+        let alerts = run(&watch, minutes: 9..<30) { cpu($0, [editor: 150]) }
+        #expect(alerts.map(\.cause) == [.busyProcessor(editor, percent: 150)])
+        // Below the limit, but not by the fifth that counts as recovered.
         #expect(run(&watch, minutes: 30..<45) { cpu($0, [editor: 90]) }.isEmpty)
         #expect(run(&watch, minutes: 45..<60) { cpu($0, [editor: 150]) }.isEmpty)
         #expect(run(&watch, minutes: 60..<75) { cpu($0, [:]) }.isEmpty)
         #expect(run(&watch, minutes: 75..<90) { cpu($0, [editor: 150]) }.count == 1)
     }
 
-    @Test func aShortBurstAndMacOSItselfStayQuiet() {
+    @Test func shortBurstIsNotReported() {
         var watch = AlertWatch(rules: [AlertRule(.busyProcessor, limit: 100, window: 600)])
-        let alerts = run(&watch, minutes: 0..<40) { cpu($0, [editor: (20..<23).contains($0 / 60) ? 300 : 5, .macOS: 400]) }
+        // Three minutes at 300% and seven at 5% still average under the limit.
+        let alerts = run(&watch, minutes: 0..<40) { cpu($0, [editor: (20..<23).contains($0 / 60) ? 300 : 5]) }
         #expect(alerts.isEmpty)
+    }
+
+    @Test func macOSItselfIsNeverReported() {
+        var watch = AlertWatch(rules: [AlertRule(.busyProcessor, limit: 100, window: 600)])
+        #expect(run(&watch, minutes: 0..<40) { cpu($0, [.macOS: 400]) }.isEmpty)
     }
 
     @Test func growthCountsOnlyAfterAnAppHasSettled() {
         var watch = AlertWatch(rules: [AlertRule(.growingMemory, limit: gigabyte, window: 3600)])
-        // Opening the app takes 3 GB in its first two minutes.
+        // The app opens after 20 minutes and takes 3 GB in its first two.
         #expect(run(&watch, minutes: 0..<120) { memory($0, $0 < 1200 ? 0 : min(3, ($0 - 1200) / 40)) }.isEmpty)
         let alerts = run(&watch, minutes: 120..<240) { memory($0, 3 + ($0 - 7200) / 3000) }
         #expect(alerts.count == 1)
@@ -38,6 +45,7 @@ import Testing
 
     @Test func writingIsReportedAsSoonAsItAddsUp() {
         var watch = AlertWatch(rules: [AlertRule(.heavyWriting, limit: 10e9, window: 3600)])
+        // At 20 MB a second, 10 GB is written in a little over 8 minutes. What is read does not count.
         let alerts = run(&watch, minutes: 0..<30) { time in
             let rate = DiskRate(reading: 500e6, writing: 20e6)
             return DiskReading(date: date(time), activity: nil, volumes: [], apps: [usage(editor, rate)])
@@ -52,6 +60,7 @@ import Testing
             stride(from: seconds.lowerBound, to: seconds.upperBound, by: 2)
                 .flatMap { watch.observe(memory(Double($0), 4, pressure)) }
         }
+        // Pressure has stayed low once it has been below the limit for a minute.
         #expect(alerts(0..<10, .high).map(\.cause) == [.memoryPressure(.high, holder: editor, footprint: 4 * gigabyte)])
         #expect(alerts(10..<40, .normal).isEmpty)
         #expect(alerts(40..<50, .critical).isEmpty)
@@ -68,13 +77,13 @@ import Testing
         #expect(run(&watch, minutes: 30..<50) { cpu($0, [editor: 150]) }.isEmpty)
     }
 
-    @Test func aRuleSwitchedOffForgetsAndLearnsAgain() {
+    @Test func ruleThatWasSwitchedOffStartsFromScratch() {
         let rule = AlertRule(.busyProcessor, limit: 100, window: 600)
-        var off = rule
-        off.isOn = false
+        var switchedOff = rule
+        switchedOff.isOn = false
         var watch = AlertWatch(rules: [rule])
         #expect(run(&watch, minutes: 0..<12) { cpu($0, [editor: 150]) }.count == 1)
-        watch.apply([off])
+        watch.apply([switchedOff])
         #expect(run(&watch, minutes: 12..<30) { cpu($0, [editor: 150]) }.isEmpty)
         watch.apply([rule])
         #expect(run(&watch, minutes: 30..<38) { cpu($0, [editor: 150]) }.isEmpty)

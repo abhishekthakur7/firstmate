@@ -2,8 +2,9 @@ import SwiftUI
 import Testing
 @testable import FirstMateInterface
 
-@Suite struct PageMenuTests {
-    @Test func numberKeysFollowTheSidebarAndPassOverPagesWithoutOne() {
+struct PageMenuTests {
+    @Test func numberKeysFollowSidebarSkippingPagesThatTakeNone() {
+        // Ten monitor pages, so that the number keys run out.
         let pages = [page("settings", in: .footer), page("projects", in: .thisMac, takesNumberKey: false)]
             + (1...10).map { page("\($0)", in: .monitor) }
         let menu = pages.menu

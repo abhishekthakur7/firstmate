@@ -2,12 +2,13 @@ import Testing
 @testable import FirstMateReadings
 
 @MainActor
-@Suite struct ProcessActionsTests {
+struct ProcessActionsTests {
     private let app = AppIdentity.application(bundlePath: "/Applications/Notes.app")
     private let main = process(10, at: "/Applications/Notes.app/Contents/MacOS/Notes")
     private let helper = process(11, at: "/Applications/Notes.app/Contents/Helper", parent: 10)
 
-    @Test func pausingStopsParentsFirstAndQuittingResumesBeforeAsking() async {
+    @Test func pausingIsUndoneInReverseBeforeQuitting() async {
+        // The helper is listed first, so that listing order alone cannot put its parent first.
         let mac = FakeMac([helper, main])
         let actions = mac.actions()
         let target = ActionTarget(app: app, processes: [main, helper])
@@ -20,7 +21,7 @@ import Testing
         #expect(mac.journal.isEmpty)
     }
 
-    @Test func closingResumesEverythingAndSoDoesTheNextLaunchAfterACrash() async {
+    @Test func pausedProcessesNeverOutliveFirstMate() async {
         let mac = FakeMac([main, helper])
         let target = ActionTarget(app: app, processes: [main, helper])
         let crashed = mac.actions()
@@ -35,7 +36,16 @@ import Testing
         #expect(mac.paused.isEmpty)
     }
 
-    @Test func whatMacOSForbidsIsNeverReportedAsDone() async {
+    @Test func refusedActionTouchesNothing() async {
+        // Not one of the essential programs, which are spared even without a refusal.
+        let service = process(12, at: "/usr/libexec/sharingd")
+        let mac = FakeMac([service])
+        let outcome = await mac.actions().perform(.forceQuit, on: ActionTarget(app: .macOS, processes: [service]))
+        #expect(outcome == .refused(.partOfMacOS))
+        #expect(mac.steps.isEmpty)
+    }
+
+    @Test func forbiddenProcessesAreNeverReportedAsDone() async {
         let mac = FakeMac([main, helper])
         let target = ActionTarget(app: app, processes: [main, helper])
         mac.forbidden = [helper.id]

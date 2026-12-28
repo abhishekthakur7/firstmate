@@ -2,19 +2,26 @@ import Foundation
 import Testing
 @testable import FirstMateReadings
 
-@Suite struct EnergyVerdictTests {
-    @Test(arguments: [(21.0, false), (20.0, true)])
-    func aLowChargeIsAWarningOnlyWhileDraining(charge: Double, isLow: Bool) {
-        #expect(verdict(charge, .draining(timeLeft: 600)).situation
-            == (isLow ? .runningLow(timeLeft: 600) : .onBattery(timeLeft: 600)))
+struct EnergyVerdictTests {
+    private static let app = AppIdentity.application(bundlePath: "/Applications/App.app")
+
+    @Test(arguments: [
+        (21.0, EnergyVerdict.Situation.onBattery(timeLeft: 600)),
+        (20, .runningLow(timeLeft: 600)),
+    ])
+    func lowChargeIsAWarningOnlyWhileDraining(charge: Double, expectedWhileDraining: EnergyVerdict.Situation) {
+        #expect(verdict(charge, .draining(timeLeft: 600)).situation == expectedWhileDraining)
         #expect(verdict(charge, .charging(timeToFull: nil)).situation == .charging(timeToFull: nil))
     }
 
-    @Test func anAppStandsOutOnlyWithALargeShareOfRealPower() {
-        let app = AppIdentity.application(bundlePath: "/Applications/App.app")
-        #expect(verdict(apps: [app: 3, .macOS: 5]).leader?.app == app)
-        #expect(verdict(apps: [app: 1, .macOS: 1]).leader == nil)
-        #expect(verdict(apps: [app: 3, .macOS: 30]).leader == nil)
+    @Test(arguments: [
+        (3.0, 5.0, Optional(app)),
+        // Half of all the power, but too little to matter.
+        (1, 1, nil),
+        (3, 30, nil),
+    ])
+    func appStandsOutOnlyWithALargeShareOfRealPower(appWatts: Double, macOSWatts: Double, expected: AppIdentity?) {
+        #expect(verdict(apps: [Self.app: appWatts, .macOS: macOSWatts]).leader?.app == expected)
     }
 
     private func verdict(

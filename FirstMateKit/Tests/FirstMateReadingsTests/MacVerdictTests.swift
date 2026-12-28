@@ -1,38 +1,44 @@
 import Testing
 @testable import FirstMateReadings
 
-@Suite struct MacVerdictTests {
-    private let app = AppIdentity.application(bundlePath: "/Applications/App.app")
+struct MacVerdictTests {
+    private static let app = AppIdentity.application(bundlePath: "/Applications/App.app")
 
-    @Test func aProblemOutranksWhatTheMacCopesWith() {
-        let verdict = verdict(cpu: .overloaded(by: app), memory: .tight(nil))
-        guard case .inTrouble(let concern) = verdict, case .processor = concern.cause else {
-            Issue.record("Expected the processor to be the problem, not \(verdict)")
+    /// The processor is overloaded by the app in every case.
+    @Test(arguments: [
+        // Memory comes first in order of importance, but the Mac still copes with it.
+        (MemoryVerdict.tight(nil), 120.0, CPUReading.id, Optional(app)),
+        // The disk and the processor are both problems, and running out outranks being busy.
+        (.comfortable, 5, DiskReading.id, nil),
+    ])
+    func mostUrgentConcernIsTheOneNamed(
+        memory: MemoryVerdict,
+        freeGigabytes: Double,
+        expectedReading: ReadingID,
+        expectedApp: AppIdentity?
+    ) {
+        let verdict = verdict(cpu: .overloaded(by: Self.app), memory: memory, freeGigabytes: freeGigabytes)
+        guard case .inTrouble(let concern) = verdict else {
+            Issue.record("Expected a problem, not \(verdict)")
             return
         }
-        #expect(concern.app == app)
+        #expect(concern.reading == expectedReading)
+        #expect(concern.app == expectedApp)
     }
 
-    @Test func runningOutOutranksBeingBusy() {
-        let verdict = verdict(cpu: .overloaded(by: app), freeGigabytes: 5)
-        guard case .inTrouble(let concern) = verdict, case .storage = concern.cause else {
-            Issue.record("Expected storage to be the problem, not \(verdict)")
-            return
-        }
-        #expect(concern.app == nil)
-    }
-
-    @Test func onlyHeatThatMacOSReportsIsAProblem() {
+    @Test func overheatingThatMacOSReportsIsAProblem() {
         guard case .inTrouble(let concern) = verdict(sensors: .overheating), case .heat = concern.cause else {
             Issue.record("Expected heat to be the problem")
             return
         }
-        for sensors in [nil, SensorVerdict.unknown, .hot] {
-            if case .steady = verdict(sensors: sensors) {} else { Issue.record("Heat took part in the verdict") }
-        }
     }
 
-    @Test func missingReadingsHoldBackGoodNewsButNotBad() {
+    @Test(arguments: [nil, SensorVerdict.unknown, .hot])
+    func heatIsIgnoredUnlessMacOSReportsOverheating(sensors: SensorVerdict?) {
+        if case .steady = verdict(sensors: sensors) {} else { Issue.record("Heat took part in the verdict") }
+    }
+
+    @Test func missingReadingHoldsBackOnlyGoodNews() {
         if case .gathering = verdict(cpu: nil) {} else { Issue.record("Called the Mac fine too early") }
         if case .inTrouble = verdict(cpu: nil, memory: .short(nil)) {} else { Issue.record("Held back a problem") }
     }

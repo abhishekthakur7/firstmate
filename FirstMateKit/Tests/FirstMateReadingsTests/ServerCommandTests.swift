@@ -1,7 +1,7 @@
 import Testing
 @testable import FirstMateReadings
 
-@Suite struct ServerCommandTests {
+struct ServerCommandTests {
     @Test(arguments: [
         (["node", "/w/node_modules/.bin/vite", "--port", "3000"], "vite"),
         (["node", "/w/node_modules/next/dist/bin/next", "dev"], "next dev"),
@@ -13,11 +13,11 @@ import Testing
         (["java", "-cp", "lib/a.jar", "-jar", "build/api.jar"], "api.jar"),
         (["node", "-e", "require('http')"], nil),
     ] as [([String], String?)])
-    func aServerIsNamedAfterWhatItRuns(arguments: [String], title: String?) {
-        #expect(ServerCommand(arguments: arguments).title(in: .node) == title)
+    func serverIsNamedAfterWhatItRuns(arguments: [String], expected: String?) {
+        #expect(ServerCommand(arguments: arguments).title(in: .node) == expected)
     }
 
-    @Test func leavesOutTheEnvironmentAShortenedTitleRunsInto() {
+    @Test func commandLeavesOutEnvironmentThatFollowsTitle() {
         let command = ServerCommand(arguments: ["next-server (", "ApiToken=secret"])
         #expect(command.text == "next-server (")
         #expect(command.title(in: .node) == "next-server")

@@ -1,33 +1,46 @@
 import Testing
 @testable import FirstMateReadings
 
-@Suite struct ActionRulesTests {
-    private let rules = ActionRules(ownPID: 50)
-    private let app = AppIdentity.application(bundlePath: "/Applications/Notes.app")
-    private let main = process(10, at: "/Applications/Notes.app/Contents/MacOS/Notes")
+struct ActionRulesTests {
+    private static let rules = ActionRules(ownPID: 50)
+    private static let notes = AppIdentity.application(bundlePath: "/Applications/Notes.app")
+    private static let main = process(10, at: "/Applications/Notes.app/Contents/MacOS/Notes")
+    private static let windowServer = process(11, at: "/System/Library/CoreServices/WindowServer")
+    private static let firstMate = process(50, at: "/Applications/First Mate.app/Contents/MacOS/First Mate")
 
-    @Test func anOrdinaryAppAllowsEverythingAndItsProcessesAllButRestart() {
-        let actions: [ProcessAction] = [.quit, .forceQuit, .restart, .pause, .resume]
-        #expect(actions.allSatisfy { rules.refusal(of: $0, on: ActionTarget(app: app, processes: [main])) == nil })
-        let single = ActionTarget(process: main, of: app)
-        #expect(actions.filter { rules.refusal(of: $0, on: single) != nil } == [.restart])
+    private static let app = ActionTarget(app: notes, processes: [main])
+    private static let appProcess = ActionTarget(process: main, of: notes)
+    private static let macOS = ActionTarget(app: .macOS, processes: [windowServer])
+    private static let essentialProcess = ActionTarget(process: windowServer, of: notes)
+    private static let ownApp = ActionTarget(
+        app: .application(bundlePath: "/Applications/First Mate.app"), processes: [firstMate]
+    )
+    private static let hostApp = ActionTarget(app: notes, processes: [main, firstMate])
+
+    @Test(arguments: [
+        (app, .quit, nil),
+        (app, .forceQuit, nil),
+        (app, .restart, nil),
+        (app, .pause, nil),
+        (app, .resume, nil),
+        (appProcess, .quit, nil),
+        (appProcess, .forceQuit, nil),
+        (appProcess, .restart, .onlyAppsRestart),
+        (appProcess, .pause, nil),
+        (appProcess, .resume, nil),
+        (macOS, .quit, .partOfMacOS),
+        (essentialProcess, .quit, .partOfMacOS),
+        (ownApp, .quit, nil),
+        (ownApp, .forceQuit, .isFirstMate),
+        (hostApp, .pause, .hostsFirstMate),
+        (hostApp, .forceQuit, nil),
+    ] as [(ActionTarget, ProcessAction, ActionRules.Refusal?)])
+    func refusalDependsOnActionAndTarget(target: ActionTarget, action: ProcessAction, expected: ActionRules.Refusal?) {
+        #expect(Self.rules.refusal(of: action, on: target) == expected)
     }
 
-    @Test func macOSIsOffLimitsEvenInsideAnApp() {
-        let server = process(11, at: "/System/Library/CoreServices/WindowServer")
-        #expect(rules.refusal(of: .quit, on: ActionTarget(app: .macOS, processes: [server])) == .partOfMacOS)
-        #expect(rules.refusal(of: .quit, on: ActionTarget(process: server, of: app)) == .partOfMacOS)
-        #expect(rules.reachable([main, server]).map(\.id) == [main.id])
-    }
-
-    @Test func firstMateCanOnlyBeQuitAndItsHostCannotBePaused() {
-        let firstMate = process(50, at: "/Applications/First Mate.app/Contents/MacOS/First Mate")
-        let own = ActionTarget(app: .application(bundlePath: "/Applications/First Mate.app"), processes: [firstMate])
-        #expect(rules.refusal(of: .quit, on: own) == nil)
-        #expect(rules.refusal(of: .forceQuit, on: own) == .isFirstMate)
-        let host = ActionTarget(app: app, processes: [main, firstMate])
-        #expect(rules.refusal(of: .pause, on: host) == .hostsFirstMate)
-        #expect(rules.refusal(of: .forceQuit, on: host) == nil)
-        #expect(rules.reachable(host.processes).map(\.id) == [main.id])
+    @Test(arguments: [windowServer, firstMate])
+    func essentialProgramsAndFirstMateAreNeverSignalled(spared: ProcessRecord) {
+        #expect(Self.rules.reachable([Self.main, spared]).map(\.id) == [Self.main.id])
     }
 }
