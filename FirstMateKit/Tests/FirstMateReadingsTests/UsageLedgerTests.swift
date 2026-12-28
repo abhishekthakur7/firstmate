@@ -2,16 +2,19 @@ import Foundation
 import Testing
 @testable import FirstMateReadings
 
-@Suite struct UsageLedgerTests {
+struct UsageLedgerTests {
     private let app = process(10, at: "/Applications/App.app/Contents/MacOS/App", coalition: 1)
     private let guest = process(12, at: "/Users/me/Guest.app/Contents/MacOS/Guest", responsible: 12, coalition: 1)
 
-    @Test func aTotalThatFallsStartsANewBaseline() {
+    @Test func fallenTotalStartsNewBaseline() {
         var ledger = UsageLedger<EnergyTotal>()
+        // The outer `nil` means no usage at all, the inner one an app without a figure.
         func watts(at time: TimeInterval, joules: Double) -> Double?? {
             ledger.usage(
                 processes: [:],
-                coalitions: [CoalitionID(1): CoalitionTotal(EnergyTotal(joules: joules, cpuTime: 0), activeTime: 1_000)],
+                coalitions: [
+                    CoalitionID(1): CoalitionTotal(EnergyTotal(joules: joules, cpuTime: 0), activeTime: 1_000),
+                ],
                 in: census([app], at: time)
             ).map { $0.first?.total.value?.watts }
         }
@@ -20,11 +23,12 @@ import Testing
         #expect(watts(at: 104, joules: 10) == .some(3))
     }
 
-    @Test func aServiceStartedAgainDoesNotRepeatItsPast() throws {
+    @Test func onlyNewCoalitionCountsFromZero() throws {
         let service = process(20, at: "/usr/libexec/service", coalition: 2, startedAt: 101)
         let fresh = process(30, at: "/opt/fresh", coalition: 3, startedAt: 101)
         var ledger = UsageLedger<DiskBytes>()
         _ = ledger.usage(processes: [:], coalitions: [:], in: census([app], at: 100))
+        // Coalition 2 was active long before the last observation, as a restarted service's was; 3 was not.
         let later = ledger.usage(
             processes: [:],
             coalitions: [
@@ -54,7 +58,9 @@ import Testing
         func observe(at time: TimeInterval, process: Double, coalition: Double) -> [AppUsage<GPUFigures>]? {
             ledger.usage(
                 processes: processes.reduce(into: [:]) { $0[$1.id] = GPUTotal(gpuTime: process, cpuTime: nil) },
-                coalitions: [CoalitionID(1): CoalitionTotal(GPUTotal(gpuTime: coalition, cpuTime: 0), activeTime: 1_000)],
+                coalitions: [
+                    CoalitionID(1): CoalitionTotal(GPUTotal(gpuTime: coalition, cpuTime: 0), activeTime: 1_000),
+                ],
                 in: census(processes, at: time),
                 processesAreEstimates: true
             )

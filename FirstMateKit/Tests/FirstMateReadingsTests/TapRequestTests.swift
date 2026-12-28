@@ -1,9 +1,10 @@
 import FirstMateReadings
 import Testing
 
-@Suite struct TapRequestTests {
+struct TapRequestTests {
     private let music = AppIdentity.application(bundlePath: "/Applications/Music.app")
     private let speakers = SoundOutput(id: "speakers", name: "Speakers", volume: 0.5)
+    private let playing = [AudioClient(pid: 7, isPlaying: true, output: "headphones")]
 
     private func requests(
         _ clients: [AudioClient],
@@ -18,9 +19,7 @@ import Testing
         )
     }
 
-    private let playing = [AudioClient(pid: 7, isPlaying: true, output: "headphones")]
-
-    @Test func anAppAtFullVolumeIsLeftAlone() {
+    @Test func onlyUnmutedFullVolumeIsLeftAlone() {
         #expect(requests(playing, .full).isEmpty)
         #expect(requests(playing, AppVolume(level: 1, isMuted: true)).map(\.gain) == [0])
     }
@@ -30,14 +29,14 @@ import Testing
         #expect(requests(playing, AppVolume(level: 0.5, isMuted: false), permission: permission).isEmpty)
     }
 
-    @Test func requestsFollowTheOutputOfThePlayingProcess() {
+    @Test func requestFollowsOutputOfPlayingProcess() {
         let clients = [AudioClient(pid: 6, isPlaying: false, output: nil)] + playing
         let request = requests(clients, AppVolume(level: 0.5, isMuted: false)).first
         #expect(request?.output == "headphones")
         #expect(request?.pids == [6, 7])
     }
 
-    @Test func aQuietAppIsTappedOnTheDefaultOutput() {
+    @Test func quietAppIsTappedOnDefaultOutput() {
         let quiet = [AudioClient(pid: 7, isPlaying: false, output: nil)]
         let request = requests(quiet, AppVolume(level: 1, isMuted: true)).first
         #expect(request?.output == "speakers")

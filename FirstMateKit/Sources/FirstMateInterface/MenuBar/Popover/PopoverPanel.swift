@@ -79,7 +79,7 @@ final class PopoverPanel: NSPanel {
 
     /// A sheet has to be answered first, and a click on the menu bar item is for the item to handle.
     private func dismissUnlessBusy() {
-        guard attachedSheet == nil, !anchor.contains(NSEvent.mouseLocation) else { return }
+        guard attachedSheet == nil, !anchor.containsPointer(at: NSEvent.mouseLocation) else { return }
         dismissed()
     }
 }

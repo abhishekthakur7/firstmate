@@ -2,7 +2,7 @@ import Foundation
 import Testing
 @testable import FirstMateReadings
 
-@Suite struct TrafficLedgerTests {
+struct TrafficLedgerTests {
     private let app = process(10, at: "/Applications/App.app/Contents/MacOS/App", coalition: 1)
     private let helper = process(11, at: "/opt/tool", responsible: 10, coalition: 1, startedAt: 101)
     private let idle = process(20, at: "/opt/idle", coalition: 2)
@@ -14,14 +14,14 @@ import Testing
         #expect(speeds == ["App": 2_000, "idle": 0])
     }
 
-    @Test func aProcessThatEndedStillCountsTowardItsApp() {
+    @Test func endedProcessStillCountsTowardItsApp() {
         var ledger = TrafficLedger()
         _ = downloads(&ledger, [app], traffic(at: 100, [:]))
         _ = downloads(&ledger, [app, helper], traffic(at: 102, [11: 1_000]))
         #expect(downloads(&ledger, [app], traffic(at: 104, [11: 3_000]))["App"] == 1_000)
     }
 
-    @Test func aReusedProcessNumberIsNotBlamedForItsPredecessor() {
+    @Test func reusedProcessNumberIsNotBlamedForItsPredecessor() {
         let successor = process(10, at: "/opt/successor", startedAt: 103)
         var ledger = TrafficLedger()
         _ = downloads(&ledger, [app], traffic(at: 100, [10: 1_000]))
@@ -29,7 +29,14 @@ import Testing
         #expect(downloads(&ledger, [successor], traffic(at: 104, [10: 200]))["successor"] == 100)
     }
 
-    @Test func aNewObserverStartsNewBaselines() {
+    @Test func fallenCounterStartsNewBaseline() {
+        var ledger = TrafficLedger()
+        _ = downloads(&ledger, [app], traffic(at: 100, [10: 9_000]))
+        #expect(downloads(&ledger, [app], traffic(at: 102, [10: 400]))["App"] == 0)
+        #expect(downloads(&ledger, [app], traffic(at: 104, [10: 1_000]))["App"] == 300)
+    }
+
+    @Test func newOrLostObserverDropsOldBaselines() {
         var ledger = TrafficLedger()
         _ = downloads(&ledger, [app], traffic(at: 100, [10: 1_000]))
         #expect(downloads(&ledger, [app], traffic(at: 102, observer: 2, [10: 9_000]))["App"] == .some(nil))
@@ -45,6 +52,7 @@ import Testing
         )
     }
 
+    /// Download speeds by app name, `nil` for an app whose speed is not known.
     private func downloads(
         _ ledger: inout TrafficLedger,
         _ processes: [ProcessRecord],

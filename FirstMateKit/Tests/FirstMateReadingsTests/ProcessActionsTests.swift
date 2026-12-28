@@ -2,12 +2,13 @@ import Testing
 @testable import FirstMateReadings
 
 @MainActor
-@Suite struct ProcessActionsTests {
+struct ProcessActionsTests {
     private let app = AppIdentity.application(bundlePath: "/Applications/Notes.app")
     private let main = process(10, at: "/Applications/Notes.app/Contents/MacOS/Notes")
     private let helper = process(11, at: "/Applications/Notes.app/Contents/Helper", parent: 10)
 
-    @Test func pausingStopsParentsFirstAndQuittingResumesBeforeAsking() async {
+    @Test func pausingIsUndoneInReverseBeforeQuitting() async {
+        // The helper is listed first, so that listing order alone cannot put its parent first.
         let mac = FakeMac([helper, main])
         let actions = mac.actions()
         let target = ActionTarget(app: app, processes: [main, helper])
@@ -20,7 +21,7 @@ import Testing
         #expect(mac.journal.isEmpty)
     }
 
-    @Test func closingResumesEverythingAndSoDoesTheNextLaunchAfterACrash() async {
+    @Test func pausedProcessesNeverOutliveFirstMate() async {
         let mac = FakeMac([main, helper])
         let target = ActionTarget(app: app, processes: [main, helper])
         let crashed = mac.actions()
@@ -35,7 +36,16 @@ import Testing
         #expect(mac.paused.isEmpty)
     }
 
-    @Test func whatMacOSForbidsIsNeverReportedAsDone() async {
+    @Test func refusedActionTouchesNothing() async {
+        // Not one of the essential programs, which are spared even without a refusal.
+        let service = process(12, at: "/usr/libexec/sharingd")
+        let mac = FakeMac([service])
+        let outcome = await mac.actions().perform(.forceQuit, on: ActionTarget(app: .macOS, processes: [service]))
+        #expect(outcome == .refused(.partOfMacOS))
+        #expect(mac.steps.isEmpty)
+    }
+
+    @Test func forbiddenProcessesAreNeverReportedAsDone() async {
         let mac = FakeMac([main, helper])
         let target = ActionTarget(app: app, processes: [main, helper])
         mac.forbidden = [helper.id]
@@ -54,6 +64,45 @@ import Testing
         mac.ignoresQuit = false
         #expect(await mac.actions().perform(.restart, on: target) == .completed)
         #expect(mac.steps == ["ask 10", "ask 10", "open /Applications/Notes.app"])
+    }
+
+    @Test func stoppingServersEndsEveryProcessOfThem() async {
+        let node = process(20, at: "/usr/local/bin/node")
+        // A server can start a windowed program, the only one of its processes that has a Quit command.
+        let window = process(21, at: "/Projects/shop/Electron.app/Contents/MacOS/Electron", parent: 20)
+        let other = process(30, at: "/usr/local/bin/node")
+        let mac = FakeMac([node, window, other])
+        let target = ActionTarget(servers: [server(node, window), server(other)], name: "shop")
+
+        #expect(await mac.actions().perform(.quit, on: target) == .completed)
+        #expect(mac.processes.isEmpty)
+    }
+
+    @Test func pausingWhatIsAlreadyPausedCountsAsPausingIt() async {
+        let mac = FakeMac([main, helper])
+        let actions = mac.actions()
+        let target = ActionTarget(app: app, processes: [main, helper])
+        _ = await actions.perform(.pause, on: ActionTarget(process: main, of: app))
+        _ = await actions.perform(.pause, on: ActionTarget(process: helper, of: app))
+
+        #expect(await actions.perform(.pause, on: target) == .completed)
+        #expect(actions.isPaused(target))
+        #expect(await actions.perform(.resume, on: target) == .completed)
+        #expect(mac.paused.isEmpty)
+
+        // Stopped by someone else, as with Ctrl-Z in a terminal.
+        mac.paused = [main.id]
+        #expect(await actions.perform(.pause, on: target) == .completed)
+        #expect(mac.journal == [main.id, helper.id])
+        actions.close()
+        #expect(mac.paused.isEmpty)
+    }
+
+    private func server(_ main: ProcessRecord, _ children: ProcessRecord...) -> DevServer {
+        let listening = ListeningProcess(
+            process: main, ports: [3000], folder: "/Projects/shop", command: ServerCommand(arguments: [])
+        )
+        return DevServer(listening, processes: [main] + children)
     }
 }
 
@@ -102,6 +151,9 @@ private final class FakeMac: ProcessControl, PauseJournal {
     }
 
     func askToQuit(_ process: ProcessIdentity) -> Bool {
+        // Only a program in an app bundle has a Quit command.
+        let bundled = processes.contains { $0.id == process && $0.executablePath.contains(".app/Contents/MacOS/") }
+        guard bundled else { return false }
         steps.append("ask \(process.pid)")
         if !ignoresQuit { processes.removeAll { $0.id == process } }
         return true

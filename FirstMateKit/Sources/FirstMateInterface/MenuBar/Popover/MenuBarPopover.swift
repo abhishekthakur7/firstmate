@@ -6,6 +6,7 @@ import SwiftUI
 /// Opens and closes the popover. Its views exist only while it is open, so a closed one costs nothing.
 final class MenuBarPopover {
     private let navigation = PopoverNavigation()
+    private let actions: ActionFlow
     private let content: (_ close: @escaping () -> Void) -> PopoverView
     private var panel: PopoverPanel?
     private var item: MenuBarItem?
@@ -22,6 +23,7 @@ final class MenuBarPopover {
         openWindow: @escaping () -> Void,
         openSettings: @escaping () -> Void
     ) {
+        self.actions = actions
         content = { [navigation] close in
             PopoverView(
                 pages: pages, readings: readings, look: look, actions: actions, history: history,
@@ -44,6 +46,8 @@ final class MenuBarPopover {
         if panel != nil, self.item === item { return item.isHighlighted = true }
         close()
         guard let frame = item.frame else { return }
+        // The dialogs do this once their window is visible, which for a new panel is after the sheet has come up.
+        actions.dropOutdatedReports()
         let panel = PopoverPanel(content: content { [weak self] in self?.close() }) { [weak self] in
             self?.close()
         }

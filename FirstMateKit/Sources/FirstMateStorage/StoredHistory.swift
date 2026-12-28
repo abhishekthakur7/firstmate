@@ -19,8 +19,11 @@ public actor StoredHistory: HistoryArchive, AlertLog {
     private let recentSpan: TimeInterval
     private let recent: RecentHistory
     private var retention: HistoryRetention
-    /// Not the same as having no database: that also happens when saving is off, failed or was closed.
+    /// Stays true while opening fails, so that it is tried again. Having no database is not enough to go by:
+    /// that is also so when saving is off or was closed.
     private var needsOpening = true
+    /// By the date of the newest sample.
+    private var lastOpening = Date.distantPast
     private var database: HistoryDatabase?
     private var thinners: [ThinnerKey: SampleThinner] = [:]
     private var unsavedSamples: [HistoryDetail: [ReadingSample]] = [:]
@@ -39,8 +42,8 @@ public actor StoredHistory: HistoryArchive, AlertLog {
     }
 
     public func record(_ sample: ReadingSample) async {
-        await openIfNeeded()
         newestDate = sample.date
+        await openIfNeeded()
         if database != nil {
             unsavedSamples[.everyReading, default: []].append(sample)
             thin(sample)
@@ -80,8 +83,7 @@ public actor StoredHistory: HistoryArchive, AlertLog {
         if retention == .off {
             discard()
         } else if previous == .off {
-            needsOpening = true
-            await openIfNeeded()
+            await openAnew()
         } else if retention.span < previous.span {
             write()
             prune()
@@ -91,8 +93,7 @@ public actor StoredHistory: HistoryArchive, AlertLog {
 
     public func clear() async {
         discard()
-        needsOpening = true
-        await openIfNeeded()
+        await openAnew()
     }
 
     public func bytesUsed() -> Int {
@@ -128,8 +129,9 @@ public actor StoredHistory: HistoryArchive, AlertLog {
     }
 
     private func prune() {
+        guard let database else { return }
         let now = newestDate ?? .now
-        attempt("prune") { try database?.prune(keeping: retention, now: now) }
+        attempt("prune") { try database.prune(keeping: retention, now: now) }
         lastPrune = now
     }
 
@@ -141,16 +143,29 @@ public actor StoredHistory: HistoryArchive, AlertLog {
         HistoryDatabase.remove(at: file)
     }
 
+    /// At once, however recently opening failed, because the user asked for this.
+    private func openAnew() async {
+        needsOpening = true
+        lastOpening = .distantPast
+        await openIfNeeded()
+    }
+
     private func openIfNeeded() async {
         guard needsOpening else { return }
-        needsOpening = false
-        guard retention != .off else { return HistoryDatabase.remove(at: file) }
-        database = attempt("open") { try HistoryDatabase.openOrReplaceIfDamaged(at: file) }
-        if database != nil {
-            save(unsavedAlerts)
-            unsavedAlerts = []
+        guard retention != .off else {
+            needsOpening = false
+            return HistoryDatabase.remove(at: file)
         }
-        for sample in resumeUnfinishedSlots() { await recent.record(sample) }
+        // Spaced out, because an attempt can block for as long as SQLite waits for another process's lock.
+        let now = newestDate ?? .now
+        guard abs(now.timeIntervalSince(lastOpening)) >= Self.writeInterval else { return }
+        lastOpening = now
+        database = attempt("open") { try HistoryDatabase.openOrReplaceIfDamaged(at: file) }
+        guard database != nil else { return }
+        needsOpening = false
+        save(unsavedAlerts)
+        unsavedAlerts = []
+        await recent.restore(resumeUnfinishedSlots())
     }
 
     /// Slots that were unfinished when First Mate quit exist on disk only as single readings. Thinning those

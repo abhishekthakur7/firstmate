@@ -35,6 +35,13 @@ public final class ProcessActions {
         return hasPaused && (!target.isWholeApp || pausedApps.contains(target.app))
     }
 
+    /// Whether the target can no longer be said to be running. An app's helpers can linger after it has quit, so
+    /// where there is a main program, only that counts.
+    public func hasEnded(_ target: ActionTarget) -> Bool {
+        let main = target.frontProcesses
+        return (main.isEmpty ? target.processes : main).allSatisfy { control.state(of: $0.id) == .ended }
+    }
+
     /// Has no processes when the app is not running.
     public func target(for app: AppIdentity) async -> ActionTarget {
         ActionTarget(app: app, processes: await census().processes(of: app))
@@ -66,6 +73,9 @@ public final class ProcessActions {
     // MARK: Ending
 
     private func quit(_ target: ActionTarget) async -> ActionOutcome {
+        // Servers are programs of their own. A window that one of them opened takes a Quit command, but quitting
+        // it ends none of the others.
+        if target.isServer { return await end(target, with: .terminate) }
         // A paused app cannot respond to Quit.
         resumeAllProcesses(of: target)
         let asked = target.frontProcesses.filter { control.askToQuit($0.id) }
@@ -115,20 +125,21 @@ public final class ProcessActions {
         var untouched: Set<ProcessIdentity> = []
         // An app can start a helper while it is being paused, so repeat until there is nothing new.
         for _ in 0..<4 where !isClosing {
-            let running = rules.reachable(target.processes).filter {
-                !signalled.contains($0.id) && !untouched.contains($0.id) && control.state(of: $0.id) == .running
+            // Those already stopped are included: whoever stopped them, they are now First Mate's to resume.
+            let found = rules.reachable(target.processes).filter {
+                !signalled.contains($0.id) && !untouched.contains($0.id) && control.state(of: $0.id) != .ended
             }
-            if running.isEmpty { break }
+            if found.isEmpty { break }
             // Saved before any signal is sent, so that a crash halfway leaves nothing paused for good.
-            updatePausedProcesses(to: pausedProcesses.union(running.map(\.id)))
-            for process in Self.parentsFirst(running) {
+            updatePausedProcesses(to: pausedProcesses.union(found.map(\.id)))
+            for process in Self.parentsFirst(found) {
                 switch control.send(.pause, to: process.id) {
                 case .delivered: signalled.insert(process.id)
                 case .notPermitted: untouched.insert(process.id)
                 case .ended: break
                 }
             }
-            updatePausedProcesses(to: pausedProcesses.subtracting(running.map(\.id)).union(signalled))
+            updatePausedProcesses(to: pausedProcesses.subtracting(found.map(\.id)).union(signalled))
             target = target.current(in: await census())
         }
         if signalled.isEmpty { return untouched.isEmpty ? .alreadyEnded : .notPermitted }

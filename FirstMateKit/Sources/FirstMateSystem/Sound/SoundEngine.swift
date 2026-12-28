@@ -5,10 +5,7 @@ import os
 final class SoundEngine {
     private struct ActiveTap {
         let tap: AppTap
-        /// When the tap was last running, or the app was last not playing.
-        var lastResponsive: SuspendingClock.Instant
-        /// When the app was last playing, or the tap was last not running.
-        var lastNeeded: SuspendingClock.Instant
+        var watch: TapWatch
     }
 
     private struct Refusal {
@@ -20,10 +17,6 @@ final class SoundEngine {
         case notPermitted, stalled
     }
 
-    /// Core Audio asks for sound every few milliseconds while an app plays.
-    private static let stallTimeout = Duration.seconds(1)
-    /// Long enough to keep the tap running between two songs.
-    private static let idleTimeout = Duration.seconds(5)
     private static let retryDelay = Duration.seconds(5)
     private static let log = Logger(subsystem: "dev.firstmate.FirstMate", category: "sound")
 
@@ -58,23 +51,22 @@ final class SoundEngine {
     }
 
     private func carryOut(_ request: TapRequest) throws -> ActiveTap {
-        let now = clock.now
         guard var active = activeTaps[request.app], active.tap.output == request.output else {
             guard AudioPermission.stateInThisProcess == .granted else { throw Failure.notPermitted }
             // The tap for the previous output closes only once the new one runs. Otherwise the app would play
             // at full volume in between.
             let previous = activeTaps[request.app]?.tap
             defer { previous?.close() }
-            return ActiveTap(tap: try AppTap(request), lastResponsive: now, lastNeeded: now)
+            let tap = try AppTap(request)
+            // Making a tap takes a while, so its timeouts start only once it exists.
+            return ActiveTap(tap: tap, watch: TapWatch(isPlaying: request.isPlaying, now: clock.now))
         }
         try active.tap.update(to: request)
         let isRunning = active.tap.hasRenderedSinceLastCheck()
-        if isRunning || !request.isPlaying { active.lastResponsive = now }
-        if request.isPlaying || !isRunning { active.lastNeeded = now }
-        if now - active.lastResponsive > Self.stallTimeout { throw Failure.stalled }
-        if now - active.lastNeeded > Self.idleTimeout {
-            try active.tap.returnToStandby()
-            active.lastNeeded = now
+        switch active.watch.check(isPlaying: request.isPlaying, isRunning: isRunning, now: clock.now) {
+        case .healthy: break
+        case .stalled: throw Failure.stalled
+        case .idle: try active.tap.returnToStandby()
         }
         return active
     }

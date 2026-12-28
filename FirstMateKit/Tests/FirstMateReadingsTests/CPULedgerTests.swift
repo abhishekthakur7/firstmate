@@ -2,11 +2,11 @@ import Foundation
 import Testing
 @testable import FirstMateReadings
 
-@Suite struct CPULedgerTests {
+struct CPULedgerTests {
     private let app = process(10, at: "/Applications/App.app/Contents/MacOS/App", coalition: 1)
     private let child = process(11, at: "/opt/tool", parent: 10, responsible: 10, coalition: 1)
 
-    @Test func anAppAloneInItsCoalitionGetsTheCoalitionsFigures() throws {
+    @Test func appAloneInItsCoalitionGetsCoalitionFigures() throws {
         let usage = try usage(
             from: [app: (0, 0)], coalitions: [1: 0],
             to: [app: (1, 0)], coalitions: [1: 3]
@@ -14,7 +14,7 @@ import Testing
         #expect(usage["App"]?.measuredPercent == 150)
     }
 
-    @Test func appsSharingACoalitionGetTheirOwnProcessesOnly() throws {
+    @Test func appsSharingCoalitionGetOnlyTheirOwnProcesses() throws {
         let guest = process(12, at: "/Users/me/Guest.app/Contents/MacOS/Guest", responsible: 12, coalition: 1)
         let usage = try usage(
             from: [app: (0, 0), guest: (0, 0)], coalitions: [1: 0],
@@ -24,13 +24,13 @@ import Testing
         #expect(usage["Guest"]?.measuredPercent == 25)
     }
 
-    @Test func workByEndedChildrenIsCountedOnceWithoutCoalitions() throws {
+    @Test func endedChildWorkIsCountedOnceWithoutCoalitions() throws {
         // The child had used 3 s when last seen and 4 s when it ended, so 1 s is new.
         let usage = try usage(from: [app: (0, 0), child: (3, 0)], to: [app: (0, 4)])
         #expect(usage["App"]?.measuredPercent == 50)
     }
 
-    @Test func aReusedProcessNumberStartsFromZero() throws {
+    @Test func reusedProcessNumberStartsFromZero() throws {
         let successor = process(10, at: app.executablePath, startedAt: 101)
         let usage = try usage(from: [app: (50, 0)], to: [successor: (1, 0)])
         #expect(usage["App"]?.measuredPercent == 50)
@@ -64,7 +64,9 @@ import Testing
                 processes: Dictionary(uniqueKeysWithValues: times.map {
                     ($0.id, CPUCounters.Process(time: $1.0, endedChildrenTime: $1.1, threads: 1))
                 }),
-                coalitions: Dictionary(uniqueKeysWithValues: coalitions.map { (CoalitionID($0), CoalitionTotal($1, activeTime: 1_000)) })
+                coalitions: Dictionary(uniqueKeysWithValues: coalitions.map {
+                    (CoalitionID($0), CoalitionTotal($1, activeTime: 1_000))
+                })
             )
             return ledger.usage(of: counters, in: census)
         }

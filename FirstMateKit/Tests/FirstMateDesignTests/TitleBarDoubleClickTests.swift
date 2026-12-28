@@ -5,7 +5,7 @@ import Testing
     @Test(arguments: [
         ("Fill", .enlarge), ("Maximize", .enlarge), (nil, .enlarge), ("Minimize", .minimize), ("None", .nothing),
     ] as [(String?, TitleBarDoubleClick)])
-    func followsTheChoiceInSystemSettings(setting: String?, action: TitleBarDoubleClick) {
-        #expect(TitleBarDoubleClick(setting: setting) == action)
+    func doubleClickFollowsChoiceInSystemSettings(setting: String?, expected: TitleBarDoubleClick) {
+        #expect(TitleBarDoubleClick(setting: setting) == expected)
     }
 }

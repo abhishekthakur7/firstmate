@@ -26,7 +26,7 @@ final class MenuBarItem: NSObject {
     /// - Parameters:
     ///   - name: The name under which macOS remembers where the user dragged the item. Without one, macOS goes
     ///     by the order in which items appear.
-    ///   - clicked: Receives the reading under the pointer, or `nil` if there is none.
+    ///   - clicked: Receives the reading that the click is for, or `nil` if it is for none in particular.
     init(name: String?, clicked: @escaping (MenuBarItem, MenuBarReading.ID?) -> Void) {
         self.clicked = clicked
         super.init()
@@ -65,17 +65,16 @@ final class MenuBarItem: NSObject {
     }
 
     @objc private func click() {
-        clicked(self, readingUnderPointer)
+        clicked(self, picture?.reading(at: pointerX))
     }
 
-    private var readingUnderPointer: MenuBarReading.ID? {
-        guard let contents, let picture, let button = item.button else { return nil }
-        if contents.readings.count == 1 { return contents.readings[0].id }
-        // The click itself always claims the middle of the item. Pressed without the pointer, as by
-        // VoiceOver, the item has no reading to offer.
-        guard let window = button.window, window.frame.contains(NSEvent.mouseLocation) else { return nil }
+    /// Across the picture. The click itself always claims the middle of the item, so only the pointer tells where
+    /// it was pressed. Nil when pressed without it, as by VoiceOver.
+    private var pointerX: CGFloat? {
+        guard let picture, let button = item.button, let window = button.window,
+              window.frame.containsPointer(at: NSEvent.mouseLocation) else { return nil }
         let x = button.convert(window.convertPoint(fromScreen: NSEvent.mouseLocation), from: nil).x
-        return picture.reading(at: x - (button.bounds.width - picture.size.width) / 2)
+        return x - (button.bounds.width - picture.size.width) / 2
     }
 
     private static func accessibilityLabel(for readings: [MenuBarReading]) -> String {

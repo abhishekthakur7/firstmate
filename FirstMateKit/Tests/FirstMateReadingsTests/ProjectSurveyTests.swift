@@ -2,9 +2,10 @@ import Foundation
 import Testing
 @testable import FirstMateReadings
 
-@Suite struct ProjectSurveyTests {
+struct ProjectSurveyTests {
     private static let home = "/Users/me"
     private static let node = "/usr/local/bin/node"
+    private static let shop = "/Users/me/Work/shop"
 
     private func listening(
         _ process: ProcessRecord,
@@ -36,7 +37,7 @@ import Testing
         #expect(projects.first?.servers.map(\.id.pid) == [10, 11, 12])
     }
 
-    @Test func withoutARepositoryTheNearestPackageCountsAndOtherwiseTheFolderItself() {
+    @Test func projectWithoutRepositoryIsNearestPackageOrFolder() {
         let projects = projects(
             [
                 listening(process(10, at: Self.node), on: [3000], in: "/Users/me/tools/panel/src"),
@@ -48,29 +49,33 @@ import Testing
         #expect(projects.map(\.folder) == ["/Users/me/Downloads/page", "/Users/me/tools/panel"])
     }
 
-    @Test func leavesOutAppsServicesAndPrivateChannels() {
-        let shop = "/Users/me/Work/shop"
+    @Test(arguments: [
+        ("/Applications/Editor.app/Contents/MacOS/node", [3000], shop),
+        ("/usr/libexec/sharingd", [5000], shop),
+        // Homebrew's folder is a repository itself.
+        ("/opt/homebrew/bin/redis-server", [6379], "/opt/homebrew/var"),
+        (node, [4000], "/"),
+        // Ports from 49152 up are ones that macOS assigned.
+        ("/Users/me/.local/bin/assistant", [52000], shop),
+        (node, [49152, 52001], shop),
+        // Neither a language runtime nor inside a project.
+        ("/opt/homebrew/bin/redis-server", [6380], home),
+    ] as [(String, [UInt16], String)])
+    func listenerThatIsNoDevelopmentServerIsLeftOut(program: String, ports: [UInt16], folder: String) {
         let projects = projects(
-            [
-                listening(process(10, at: "/Applications/Editor.app/Contents/MacOS/node"), on: [3000], in: shop),
-                listening(process(11, at: "/usr/libexec/sharingd"), on: [5000], in: shop),
-                listening(process(12, at: "/opt/homebrew/bin/redis-server"), on: [6379], in: "/opt/homebrew/var"),
-                listening(process(13, at: Self.node), on: [4000], in: "/"),
-                listening(process(14, at: "/Users/me/.local/bin/assistant"), on: [52000], in: shop),
-                listening(process(15, at: "/opt/homebrew/bin/redis-server"), on: [6380], in: "/Users/me"),
-                listening(process(16, at: Self.node), on: [49152, 52001], in: shop),
-            ],
-            files: [shop + "/.git", "/opt/homebrew/.git"]
+            [listening(process(10, at: program), on: Set(ports), in: folder)],
+            files: [Self.shop + "/.git", "/opt/homebrew/.git"]
         )
         #expect(projects.isEmpty)
     }
 
-    @Test func aServerTakesInItsWorkersButNotAnotherServerItStarted() {
+    @Test func serverTakesInWorkersButNotAnotherServerItStarted() {
+        // Process 11 is a worker: its only port below 49152 is one that its parent listens on too.
         let projects = projects(
             [
-                listening(process(10, at: Self.node), on: [3000, 50000], in: "/Users/me/Work/shop"),
-                listening(process(11, at: Self.node, parent: 10), on: [3000, 51000], in: "/Users/me/Work/shop"),
-                listening(process(13, at: Self.node, parent: 12), on: [9000], in: "/Users/me/Work/shop"),
+                listening(process(10, at: Self.node), on: [3000, 50000], in: Self.shop),
+                listening(process(11, at: Self.node, parent: 10), on: [3000, 51000], in: Self.shop),
+                listening(process(13, at: Self.node, parent: 12), on: [9000], in: Self.shop),
             ],
             others: [process(12, at: "/bin/sh", parent: 10), process(14, at: "/usr/local/bin/esbuild", parent: 13)]
         )

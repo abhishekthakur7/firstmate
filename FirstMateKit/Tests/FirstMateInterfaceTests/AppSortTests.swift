@@ -1,35 +1,46 @@
+import Foundation
 import Testing
 @testable import FirstMateInterface
 
-@Suite struct AppSortTests {
+struct AppSortTests {
     private let rows: [(name: String, figure: Double?)] = [
         ("Notes", nil), ("mail", 2), ("Zed", 0), ("Chess", 0), ("Books", nil), ("Music", 7),
     ]
 
-    @Test func aNewColumnStartsLargestFirstOrFromAToZAndTheSameOneTurnsAround() {
-        let threads = AppSort.largestFirst.choosing("threads")
-        #expect(threads == AppSort(column: "threads", order: .reverse))
-        #expect(threads.choosing("threads") == AppSort(column: "threads", order: .forward))
-        #expect(threads.choosing(.name) == AppSort(column: .name, order: .forward))
-        #expect(threads.choosing(.name).choosing(.name) == AppSort(column: .name, order: .reverse))
+    @Test(arguments: await [
+        (.largestFirst, "threads", .reverse),
+        (AppSort(column: "threads", order: .reverse), .name, .forward),
+    ] as [(AppSort, AppSort.Column, SortOrder)])
+    func newColumnStartsInItsNaturalOrder(current: AppSort, chosen: AppSort.Column, expected: SortOrder) {
+        #expect(current.choosing(chosen) == AppSort(column: chosen, order: expected))
     }
 
-    @Test func tiesGoByNameAndMissingFiguresComeLastEitherWay() {
-        #expect(names(sortedBy: .largestFirst) == ["Music", "mail", "Chess", "Zed", "Books", "Notes"])
-        #expect(names(sortedBy: AppSort(column: .ranking, order: .forward))
-            == ["Chess", "Zed", "mail", "Music", "Books", "Notes"])
+    @Test(arguments: await [
+        ("threads", .reverse, .forward), (.name, .forward, .reverse),
+    ] as [(AppSort.Column, SortOrder, SortOrder)])
+    func choosingSameColumnTurnsOrderAround(column: AppSort.Column, order: SortOrder, expected: SortOrder) {
+        #expect(AppSort(column: column, order: order).choosing(column) == AppSort(column: column, order: expected))
     }
 
-    @Test func namesSortWithoutRegardToCaseOrFigures() {
-        let alphabetical = ["Books", "Chess", "mail", "Music", "Notes", "Zed"]
-        #expect(names(sortedBy: AppSort(column: .name, order: .forward)) == alphabetical)
-        #expect(names(sortedBy: AppSort(column: .name, order: .reverse)) == alphabetical.reversed())
+    @Test(arguments: await [
+        (.largestFirst, ["Music", "mail", "Chess", "Zed", "Books", "Notes"]),
+        (AppSort(column: .ranking, order: .forward), ["Chess", "Zed", "mail", "Music", "Books", "Notes"]),
+    ] as [(AppSort, [String])])
+    func tiesGoByNameAndMissingFiguresComeLastEitherWay(sort: AppSort, expected: [String]) {
+        #expect(names(sortedBy: sort) == expected)
     }
 
-    @Test func aSavedSortIsRestored() {
-        for sort in [AppSort.largestFirst, AppSort(column: "threads", order: .forward)] {
-            #expect(AppSort(rawValue: sort.rawValue) == sort)
-        }
+    @Test(arguments: [
+        (.forward, ["Books", "Chess", "mail", "Music", "Notes", "Zed"]),
+        (.reverse, ["Zed", "Notes", "Music", "mail", "Chess", "Books"]),
+    ] as [(SortOrder, [String])])
+    func namesSortWithoutRegardToCaseOrFigures(order: SortOrder, expected: [String]) {
+        #expect(names(sortedBy: AppSort(column: .name, order: order)) == expected)
+    }
+
+    @Test(arguments: await [AppSort.largestFirst, AppSort(column: "threads", order: .forward)])
+    func savedSortIsRestored(sort: AppSort) {
+        #expect(AppSort(rawValue: sort.rawValue) == sort)
     }
 
     private func names(sortedBy sort: AppSort) -> [String] {

@@ -3,9 +3,10 @@ import Foundation
 import Testing
 @testable import FirstMateStorage
 
-@Suite struct SampleThinnerTests {
+struct SampleThinnerTests {
     @Test func finishedSlotKeepsAveragesPeaksAndFiguresByApp() throws {
         var thinner = SampleThinner(reading: .test, slotLength: 120)
+        // The highest value was read at 1230, which is also the mean of the three times.
         let peakDate = Date(timeIntervalSince1970: 1_230)
         #expect(thinner.add(.test(at: 1_200, value: 10, apps: [.macOS: 10])) == nil)
         #expect(thinner.add(.test(at: 1_230, value: 60, apps: [.macOS: 20, .editor: 30])) == nil)
