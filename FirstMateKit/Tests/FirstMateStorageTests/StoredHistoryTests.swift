@@ -95,6 +95,59 @@ final class StoredHistoryTests {
         #expect(await history.alerts().isEmpty)
     }
 
+    @Test(arguments: [(secondsLater: 30.0, opens: false), (90, true), (-3600, true)])
+    func failedOpeningIsTriedAgainOnlyAMinuteApart(secondsLater: Double, opens: Bool) async throws {
+        let history = history(keeping: .week)
+        try blockFolder()
+        await history.record(.test(at: now.timeIntervalSince1970, value: 5))
+        try FileManager.default.removeItem(at: folder)
+        await history.record(.test(at: now.timeIntervalSince1970 + secondsLater, value: 5))
+        #expect((await history.bytesUsed() > 0) == opens)
+    }
+
+    @Test(arguments: [true, false])
+    func openingIsNotTriedAgainOnceSavingStops(byClosing: Bool) async throws {
+        let history = history(keeping: .week)
+        try blockFolder()
+        await history.record(.test(at: now.timeIntervalSince1970, value: 5))
+        if byClosing { await history.close() } else { await history.setRetention(.off) }
+        try FileManager.default.removeItem(at: folder)
+        await history.record(.test(at: now.timeIntervalSince1970 + 90, value: 5))
+        #expect(await history.bytesUsed() == 0)
+    }
+
+    @Test func lateOpeningCatchesUpWithoutDisorderingLiveSamples() async throws {
+        let start = now.timeIntervalSince1970
+        let beforeQuitting = history(keeping: .week)
+        await beforeQuitting.record(.test(at: start - 3 * Self.day, value: 1))
+        await beforeQuitting.record(.test(at: start - 120, value: 2))
+        await beforeQuitting.close()
+
+        let aside = folder.appendingPathExtension("aside")
+        try FileManager.default.moveItem(at: folder, to: aside)
+        try blockFolder()
+        let history = history(keeping: .week)
+        await history.record(.test(at: start - 90, value: 3))
+        await history.record(alert(at: now))
+        await history.setRetention(.oneDay)
+        try FileManager.default.removeItem(at: folder)
+        try FileManager.default.moveItem(at: aside, to: folder)
+        await history.record(.test(at: start, value: 4))
+
+        let live = await history.samples(of: .test, since: now.addingTimeInterval(-Self.recentSpan))
+        #expect(live.map { $0.series[.test] } == [2, 3, 4])
+        await history.close()
+        let afterRelaunch = self.history(keeping: .week)
+        #expect(await afterRelaunch.alerts().count == 1)
+        let saved = await afterRelaunch.samples(of: .test, since: now.addingTimeInterval(-7 * Self.day))
+        #expect(saved.allSatisfy { now.timeIntervalSince($0.date) < Self.day })
+    }
+
+    private func blockFolder() throws {
+        // A plain file where the folder belongs makes opening the database fail.
+        try Data().write(to: folder)
+    }
+
     private func alert(at date: Date) -> RaisedAlert {
         RaisedAlert(.heavyWriting(.editor, bytes: 30e9), under: .standard(.heavyWriting), at: date)
     }
