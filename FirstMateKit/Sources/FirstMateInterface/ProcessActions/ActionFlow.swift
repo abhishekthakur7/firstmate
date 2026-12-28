@@ -112,6 +112,17 @@ public final class ActionFlow {
         prompt = queuedReports.isEmpty ? nil : queuedReports.removeFirst()
     }
 
+    /// A report can arrive with nobody there to see it, and wait until what it says has stopped being true. One that
+    /// offers to force quit would then reach whatever has since been opened in the app's place.
+    func dropOutdatedReports() {
+        queuedReports.removeAll(where: isOutdated)
+        if let prompt, isOutdated(prompt) { closePrompt() }
+    }
+
+    private func isOutdated(_ prompt: Prompt) -> Bool {
+        if case .report(_, let target, .stillRunning) = prompt { actions.hasEnded(target) } else { false }
+    }
+
     private func start(_ action: ProcessAction, on target: ActionTarget) {
         guard underway[target.id] == nil else { return }
         underway[target.id] = action

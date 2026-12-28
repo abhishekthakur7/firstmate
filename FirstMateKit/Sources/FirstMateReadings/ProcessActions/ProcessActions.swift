@@ -35,6 +35,13 @@ public final class ProcessActions {
         return hasPaused && (!target.isWholeApp || pausedApps.contains(target.app))
     }
 
+    /// Whether the target can no longer be said to be running. An app's helpers can linger after it has quit, so
+    /// where there is a main program, only that counts.
+    public func hasEnded(_ target: ActionTarget) -> Bool {
+        let main = target.frontProcesses
+        return (main.isEmpty ? target.processes : main).allSatisfy { control.state(of: $0.id) == .ended }
+    }
+
     /// Has no processes when the app is not running.
     public func target(for app: AppIdentity) async -> ActionTarget {
         ActionTarget(app: app, processes: await census().processes(of: app))

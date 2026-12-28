@@ -64,11 +64,23 @@ struct ActionDialog: View {
 extension View {
     /// Lets the views inside act on apps and processes, and shows the dialogs that go with it.
     func processActionDialogs(for actions: ActionFlow, theme: any Theme) -> some View {
-        environment(actions)
+        modifier(ProcessActionDialogs(actions: actions, theme: theme))
+    }
+}
+
+private struct ProcessActionDialogs: ViewModifier {
+    @Environment(\.isWindowVisible) private var isWindowVisible
+    let actions: ActionFlow
+    let theme: any Theme
+
+    func body(content: Content) -> some View {
+        content
+            .environment(actions)
             .sheet(isPresented: Binding { actions.prompt != nil } set: { if !$0 { actions.closePrompt() } }) {
                 if let prompt = actions.prompt {
                     ActionDialog(prompt: prompt, actions: actions).environment(\.theme, theme)
                 }
             }
+            .onChange(of: isWindowVisible) { if isWindowVisible { actions.dropOutdatedReports() } }
     }
 }
