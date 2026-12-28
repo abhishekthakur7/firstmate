@@ -48,5 +48,6 @@ let package = Package(
             swiftSettings: interfaceSettings
         ),
         .testTarget(name: "FirstMateStorageTests", dependencies: ["FirstMateStorage", "FirstMateReadings"]),
+        .testTarget(name: "FirstMateSystemTests", dependencies: ["FirstMateSystem"]),
     ]
 )

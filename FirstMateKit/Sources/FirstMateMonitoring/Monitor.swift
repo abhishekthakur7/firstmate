@@ -46,9 +46,10 @@ public final class Monitor {
             guard let reading = await probe.read(observation) else { return nil }
             let sample = reading.sample
             if !sample.series.isEmpty { await history.record(sample) }
+            // Not from the reading's date: a held-up probe's is old, and reaching back from it would read from disk.
             let recent = await history.samples(
                 of: Probe.Output.id,
-                since: reading.date.addingTimeInterval(-Self.liveSpan)
+                since: observation.census.date.addingTimeInterval(-Self.liveSpan)
             )
             await alerts.check(reading)
             return { live.update(to: reading, recent: recent) }

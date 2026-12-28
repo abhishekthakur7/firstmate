@@ -6,7 +6,8 @@ public actor DiskProbe: ReadingProbe {
 
     private var ledger = UsageLedger<DiskBytes>()
     private var drives = DriveLedger()
-    private var volumes = MountedVolumes()
+    /// Several times what healthy disks need, so that the first reading has them.
+    private let volumes = LastKnown<MountedVolumes>(patience: .milliseconds(500))
 
     public init() {}
 
@@ -19,6 +20,7 @@ public actor DiskProbe: ReadingProbe {
             coalitions: counters.coalitionTotals(\.disk),
             in: census
         ) else { return nil }
-        return DiskReading(date: census.date, activity: activity, volumes: volumes.current(), apps: apps)
+        let mounted = await volumes.current(MountedVolumes.lookUp)?.list ?? []
+        return DiskReading(date: census.date, activity: activity, volumes: mounted, apps: apps)
     }
 }
