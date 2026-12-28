@@ -22,9 +22,12 @@ public struct MenuBarPicture {
         size = CGSize(width: width.rounded(.up), height: MenuBarSlot.fullHeight)
     }
 
-    /// Nil for the icon, which stands for all readings.
-    public func reading(at x: CGFloat) -> MenuBarReading.ID? {
-        frames.first { $0.frame.minX - spacing / 2 <= x && x < $0.frame.maxX + spacing / 2 }?.slot.id
+    /// The reading that a press at `x` is for. Nil for the icon, which stands for all readings. A reading drawn on
+    /// its own takes every press, even one without the pointer, for which `x` is nil.
+    public func reading(at x: CGFloat?) -> MenuBarReading.ID? {
+        if slots.count == 1 { return slots[0].id }
+        guard let x else { return nil }
+        return frames.first { $0.frame.minX - spacing / 2 <= x && x < $0.frame.maxX + spacing / 2 }?.slot.id
     }
 
     /// A template image while all is well, so that the menu bar picks a colour that suits whatever is behind it.
