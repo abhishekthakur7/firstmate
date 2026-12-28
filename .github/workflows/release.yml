@@ -52,3 +52,4 @@ jobs:
             --title "First Mate ${GITHUB_REF_NAME#v}" --generate-notes
           # The website's Download button names the file of the newest release, so it has to be published again.
           gh workflow run website.yml --ref main
+          gh workflow run homebrew.yml --ref main
