@@ -13,7 +13,15 @@ A system monitor for macOS that counts by app, not by process. It lives in the m
 
 ## Install
 
-Needs macOS 26 on Apple silicon. Either script builds the app and puts it in `/Applications`, replacing the copy there.
+Needs macOS 26 on Apple silicon.
+
+```sh
+brew install --cask abhishekthakur7/tap/first-mate
+```
+
+First Mate is not notarised by Apple yet, so macOS blocks it the first time. Open **System Settings**, go to **Privacy & Security** and choose **Open Anyway**.
+
+Or build it yourself. Either script puts the app in `/Applications`, replacing the copy there.
 
 ```sh
 scripts/install.sh                # with Xcode 26 or later and XcodeGen
