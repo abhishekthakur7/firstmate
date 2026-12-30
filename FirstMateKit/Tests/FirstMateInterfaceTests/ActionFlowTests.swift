@@ -85,13 +85,9 @@ struct ActionFlowTests {
         let servers = Self.servers(processes)
         var working: Set<ProcessIdentity> = []
         let flow = FakeMac(processes).flow()
-        let statuses = servers.map { server in
-            ServerStatus(
-                server: server, projectName: "shop", subfolder: nil, processor: .unavailable(.sourceNotReady),
-                memory: .unavailable(.sourceNotReady), activity: .idle(since: .distantPast, isExact: true)
-            )
-        }
-        let request = StopRequest(scope: .idle(isStillIdle: { !working.contains($0.id) }), servers: statuses)
+        let request = StopRequest(
+            scope: .idle(isStillIdle: { !working.contains($0.id) }), servers: servers.map(Self.idle)
+        )
         flow.request(request)
 
         working = [processes[0].id]
@@ -100,6 +96,29 @@ struct ActionFlowTests {
 
         #expect(servers.map(flow.isStopping) == [false, true])
         await finish(flow)
+    }
+
+    @Test(arguments: [
+        (0..<1, "1 of 3 servers in shop is still running.", "Force stop 1 of 3 servers in shop?"),
+        (0..<2, "2 of 3 servers in shop are still running.", "Force stop 2 of 3 servers in shop?"),
+        (0..<3, "All 3 servers in shop are still running.", "Force stop all 3 servers in shop?"),
+        (0..<0, "All 3 servers in shop have already ended.", nil),
+    ] as [(Range<Int>, String, String?)])
+    func reportOnStoppedProjectCountsServersLeft(left: Range<Int>, headline: String, question: String?) async {
+        let processes = (60..<63).map { Self.process($0, at: "/usr/local/bin/node") }
+        let mac = FakeMac(processes)
+        let flow = mac.flow()
+        flow.carryOut(StopRequest(scope: .project("shop"), servers: Self.servers(processes).map(Self.idle)))
+        mac.processes = Array(processes[left])
+        await finish(flow)
+
+        guard case .report(let action, let target, let outcome) = flow.prompt else {
+            Issue.record("Nothing was reported")
+            return
+        }
+        let wording = ActionWording(voice: .plain)
+        #expect(wording.headline(for: outcome, of: action, on: target) == headline)
+        if let question { #expect(wording.question(for: .forceQuit, on: target) == question) }
     }
 
     @Test func repeatedRequestForOpenFilesOpensOneDialog() async {
@@ -147,6 +166,13 @@ struct ActionFlowTests {
         #expect(flow.prompt?.target?.app == Self.tool)
         flow.closePrompt()
         #expect(flow.prompt == nil)
+    }
+
+    private static func idle(_ server: DevServer) -> ServerStatus {
+        ServerStatus(
+            server: server, projectName: "shop", subfolder: nil, processor: .unavailable(.sourceNotReady),
+            memory: .unavailable(.sourceNotReady), activity: .idle(since: .distantPast, isExact: true)
+        )
     }
 
     private static func servers(_ processes: [ProcessRecord]) -> [DevServer] {

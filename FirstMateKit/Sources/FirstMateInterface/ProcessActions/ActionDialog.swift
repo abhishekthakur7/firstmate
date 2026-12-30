@@ -19,9 +19,10 @@ struct ActionDialog: View {
     private var wording: ActionWording { ActionWording(voice: theme.voice) }
 
     private func confirmation(of action: ProcessAction, on target: ActionTarget) -> some View {
+        let title = wording.title(of: action, on: target)
         var choices = [
             Dialog.Choice("Cancel", role: .cancel) { actions.closePrompt() },
-            Dialog.Choice(action.title, role: action == .forceQuit ? .destructive : .standard) {
+            Dialog.Choice(title, role: action == .forceQuit ? .destructive : .standard) {
                 actions.carryOut(action, on: target)
             },
         ]
@@ -56,7 +57,7 @@ struct ActionDialog: View {
     private func forceQuitChoice(for target: ActionTarget) -> [Dialog.Choice] {
         guard actions.isAllowed(.forceQuit, on: target) else { return [] }
         return [
-            Dialog.Choice(ProcessAction.forceQuit.title + "…", role: .alternative) {
+            Dialog.Choice(wording.title(of: .forceQuit, on: target) + "…", role: .alternative) {
                 actions.request(.forceQuit, on: target)
             },
         ]
