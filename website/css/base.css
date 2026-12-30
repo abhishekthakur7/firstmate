@@ -141,7 +141,13 @@ h3 { font-size: 21px; font-weight: 620; letter-spacing: -.014em; line-height: 1.
 .js [data-reveal].revealed { opacity: 1; transform: none; }
 
 /* Every `animation` shorthand resets the play state, so only !important wins over all of them. */
-.off-screen * { animation-play-state: paused !important; }
+.off-screen *,
+/* The hero's entrance plays once and starts out invisible, so it is left to finish. */
+.motion-paused section:not(.hero) * { animation-play-state: paused !important; }
+
+.motion-paused { scroll-behavior: auto; }
+.motion-paused *, .motion-paused *::before, .motion-paused *::after { transition-duration: .01ms !important; }
+.js.motion-paused [data-reveal] { opacity: 1; transform: none; }
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }

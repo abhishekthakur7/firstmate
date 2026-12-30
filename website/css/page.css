@@ -25,6 +25,25 @@
   padding-block: 8px;
 }
 .site-header nav a:hover { color: var(--ink); }
+.pause-button {
+  flex: none;
+  height: 36px;
+  /* Room for the longer of its two names, so the links beside it stay in place. */
+  min-width: 116px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 18px;
+  background: rgba(150, 186, 214, .16);
+  font-size: 14.5px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background .2s;
+}
+.pause-button:hover { background: rgba(150, 186, 214, .28); }
+/* Nothing moves then, and the page does not offer to overrule the system. */
+@media (prefers-reduced-motion: reduce) {
+  .pause-button { display: none; }
+}
 
 .hero {
   position: relative;
@@ -705,7 +724,8 @@ code { font: 500 15px/1.4 ui-monospace, "SF Mono", Menlo, monospace; }
 @media (max-width: 860px) {
   :root { --bar-height: 60px; }
   body { font-size: 16.5px; }
-  .site-header nav { display: none; }
+  .site-header { gap: 16px; }
+  .site-header nav a:not([href="#install"]) { display: none; }
   .hero { height: auto; padding-bottom: 210px; }
   .hero-text { width: auto; padding: 104px var(--gutter) 0; }
   h1 { font-size: clamp(42px, 12.2vw, 76px); }
@@ -789,8 +809,13 @@ code { font: 500 15px/1.4 ui-monospace, "SF Mono", Menlo, monospace; }
   .note { padding: 26px 22px; }
 }
 
+/* The wordmark, the Install link and the pause button do not fit side by side. */
+@media (max-width: 380px) {
+  .site-brand img + img { display: none; }
+}
+
 /* Without scripts nothing can be drawn or picked, so only the words, the pictures and the links stay. */
-html:not(.js) :is(canvas, .drawn-note, .step-window, .glance-tabs, .glance-stage, .mixer, .servers, .picker, .copy) {
+html:not(.js) :is(canvas, .drawn-note, .step-window, .glance-tabs, .glance-stage, .mixer, .servers, .picker, .copy, .pause-button) {
   display: none;
 }
 html:not(.js) .watch-body {

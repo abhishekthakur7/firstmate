@@ -187,7 +187,8 @@ export const keepLive = host => {
       write(host, n);
       written = n;
     }
-    if (!host.closest('.covered')) host.querySelectorAll('canvas').forEach(canvas => plot(canvas, beats));
+    // While motion is reduced nothing redraws a window when it is uncovered, so its charts are drawn while it is covered.
+    if (isMotionReduced() || !host.closest('.covered')) host.querySelectorAll('canvas').forEach(canvas => plot(canvas, beats));
   }, { rootMargin: '80px' });
   new ResizeObserver(redraw).observe(host);
 };
