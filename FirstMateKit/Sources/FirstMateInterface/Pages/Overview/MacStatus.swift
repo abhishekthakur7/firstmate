@@ -23,7 +23,7 @@ struct MacStatus: View {
                 title: words.title,
                 detail: words.detail,
                 tone: words.tone,
-                mascot: standing.flatMap(mascot),
+                mascot: standing.map { MascotState(for: $0.verdict.concern) } ?? .gathering,
                 details: standing.flatMap(details),
                 remedy: standing.flatMap(remedy)
             )
@@ -42,10 +42,6 @@ struct MacStatus: View {
         )
         if case .gathering = verdict { return nil }
         return Standing(verdict: verdict, memory: memory?.current, startupVolume: disk?.current.startupVolume)
-    }
-
-    private func mascot(for standing: Standing) -> MascotState? {
-        if case .heat = standing.verdict.concern?.cause { .hot } else { nil }
     }
 
     private func details(for standing: Standing) -> TitledAction? {

@@ -35,12 +35,13 @@ struct DiskWording {
         let left = free.map { "\(size($0).text) is free. " } ?? ""
         let activity = verdict.busiest.map { "\($0.name) is reading and writing the most right now." }
             ?? "Little is being read or written right now."
+        let mood = MascotState(for: MacConcern(verdict))
         return switch verdict.space {
-        case .plenty: ("Plenty of storage left.", left + activity, .steady)
-        case .gettingLow: ("Storage is getting low.", left + activity, .steady)
+        case .plenty: ("Plenty of storage left.", left + activity, mood)
+        case .gettingLow: ("Storage is getting low.", left + activity, mood)
         case .nearlyFull:
-            ("Your storage is nearly full.", left + "Clear out something large to keep your Mac running well.", .struggling)
-        case .unknown: ("Here is what your disk is doing.", activity, .steady)
+            ("Your storage is nearly full.", left + "Clear out something large to keep your Mac running well.", mood)
+        case .unknown: ("Here is what your disk is doing.", activity, mood)
         }
     }
 

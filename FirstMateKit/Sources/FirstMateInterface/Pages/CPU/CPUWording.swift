@@ -16,17 +16,18 @@ struct CPUWording {
     var rankingTitle: String { voice.pick(plain: "Most processor", terse: "Most CPU") }
 
     func opening(for verdict: CPUVerdict) -> Opening {
-        switch verdict {
+        let mood = MascotState(for: MacConcern(verdict))
+        return switch verdict {
         case .steady:
-            ("All steady.", "Nothing needs your attention.", .steady)
+            ("All steady.", "Nothing needs your attention.", mood)
         case .appWorkingHard(let app):
-            ("\(app.name) is working hard.", "Your Mac can handle it.", .busy)
+            ("\(app.name) is working hard.", "Your Mac can handle it.", mood)
         case .busy:
-            ("Your Mac is busy.", "Several apps are sharing the work.", .busy)
+            ("Your Mac is busy.", "Several apps are sharing the work.", mood)
         case .overloaded(let app?):
-            ("\(app.name) is working hard.", "Your Mac has little to spare, so other apps may feel slow.", .busy)
+            ("\(app.name) is working hard.", "Your Mac has little to spare, so other apps may feel slow.", mood)
         case .overloaded(nil):
-            ("Your Mac is working flat out.", "Several apps are sharing the work, and some may feel slow.", .busy)
+            ("Your Mac is working flat out.", "Several apps are sharing the work, and some may feel slow.", mood)
         }
     }
 

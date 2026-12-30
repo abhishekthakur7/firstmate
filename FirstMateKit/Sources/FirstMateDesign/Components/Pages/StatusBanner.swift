@@ -12,8 +12,7 @@ public struct StatusBanner: View {
     let title: String
     let detail: String
     let tone: Tone
-    /// Overrides the mascot that goes with the tone.
-    let mascot: MascotState?
+    let mascot: MascotState
     let details: TitledAction?
     let remedy: TitledAction?
 
@@ -21,7 +20,7 @@ public struct StatusBanner: View {
         title: String,
         detail: String,
         tone: Tone,
-        mascot: MascotState? = nil,
+        mascot: MascotState,
         details: TitledAction? = nil,
         remedy: TitledAction? = nil
     ) {

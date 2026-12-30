@@ -30,16 +30,17 @@ struct EnergyWording {
         let leader = verdict.leader.map {
             "\($0.app.name) uses \(portion($0.share)) of the power that apps are using."
         } ?? "No app stands out for the power it uses."
+        let mood = MascotState(for: MacConcern(verdict))
         return switch verdict.situation {
-        case .onBattery(let time?): ("About \(duration(time)) of battery left.", leader, .steady)
-        case .onBattery(nil): ("Running on the battery.", leader, .steady)
-        case .runningLow(let time?): ("Only about \(duration(time)) of battery left.", leader, .struggling)
-        case .runningLow(nil): ("The battery is running low.", leader, .struggling)
-        case .charging(let time?): ("Charging, and full in about \(duration(time)).", leader, .steady)
-        case .charging(nil): ("Plugged in and charging.", leader, .steady)
-        case .full: ("Plugged in, with a full battery.", leader, .steady)
-        case .holding(let charge): ("Plugged in, with the battery at \(charge.wholePercent).", leader, .steady)
-        case .withoutBattery: ("Running on mains power.", leader, .steady)
+        case .onBattery(let time?): ("About \(duration(time)) of battery left.", leader, mood)
+        case .onBattery(nil): ("Running on the battery.", leader, mood)
+        case .runningLow(let time?): ("Only about \(duration(time)) of battery left.", leader, mood)
+        case .runningLow(nil): ("The battery is running low.", leader, mood)
+        case .charging(let time?): ("Charging, and full in about \(duration(time)).", leader, mood)
+        case .charging(nil): ("Plugged in and charging.", leader, mood)
+        case .full: ("Plugged in, with a full battery.", leader, mood)
+        case .holding(let charge): ("Plugged in, with the battery at \(charge.wholePercent).", leader, mood)
+        case .withoutBattery: ("Running on mains power.", leader, mood)
         }
     }
 

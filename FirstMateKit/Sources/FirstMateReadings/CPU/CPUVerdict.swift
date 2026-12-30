@@ -4,19 +4,22 @@ public enum CPUVerdict: Equatable, Sendable {
     case busy
     case overloaded(by: AppIdentity?)
 
-    private static let oneFullCore = 100.0
+    private static let overloadedLoad = HeldLevel(enter: 80, leave: 70)
+    private static let busyLoad = HeldLevel(enter: 40, leave: 30)
+    /// In percent of one core. A single-threaded job averages just under a full core, so the level sits below one.
+    private static let hardWork = HeldLevel(enter: 90, leave: 75)
 
     public init(recent samples: [ReadingSample]) {
-        let samples = samples.latestHalfMinute()
-        let load = SeriesSummary(of: .cpuTotal, in: samples)?.average ?? 0
-        let busiest = AppRanking(of: samples).leader
-        let hardWorker = busiest.flatMap { $0.average >= Self.oneFullCore ? $0.app : nil }
+        let hardWorker = Self.hardWork.leader(in: samples)
 
-        self = switch (load, hardWorker) {
-        case (80..., _): .overloaded(by: hardWorker)
-        case (_, let app?): .appWorkingHard(app)
-        case (40..., nil): .busy
-        default: .steady
+        self = if Self.overloadedLoad.isHeld(by: .cpuTotal, in: samples) {
+            .overloaded(by: hardWorker)
+        } else if let hardWorker {
+            .appWorkingHard(hardWorker)
+        } else if Self.busyLoad.isHeld(by: .cpuTotal, in: samples) {
+            .busy
+        } else {
+            .steady
         }
     }
 
