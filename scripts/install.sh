@@ -1,6 +1,6 @@
 #!/bin/zsh
 # Usage: install.sh [path of a built app]
-# Without a path, the app is first built with Xcode.
+# Without a path, the app is first built with Xcode. It then asks whether to put the app in /Applications.
 set -euo pipefail
 built="${1:+${1:A}}"
 cd "${0:A:h:h}"
@@ -8,6 +8,25 @@ cd "${0:A:h:h}"
 if [[ -z "$built" ]]; then built=$(scripts/build.sh); fi
 installed="/Applications/First Mate.app"
 wasRunning=false
+
+# Input that ends without an answer, as it does when nothing is typed or piped in, counts as no.
+wantsInstalling() {
+    local answer
+    while true; do
+        # zsh shows a prompt of its own only in an interactive shell, which a script is not.
+        print -n -u2 "Put First Mate in /Applications, replacing the copy there? [y/n] "
+        read -r answer || { print -u2; return 1 }
+        case ${answer:l} in
+            y|yes) return 0 ;;
+            n|no) return 1 ;;
+        esac
+    done
+}
+
+if ! wantsInstalling; then
+    print "Not installed. The built app is at $built"
+    exit
+fi
 
 # The new copy is made in full beside the old one, so that the installed app is only ever missing between two renames.
 staging=$(mktemp -d "${installed:h}/.First Mate.XXXXXX")

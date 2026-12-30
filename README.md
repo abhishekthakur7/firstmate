@@ -21,7 +21,7 @@ brew install --cask abhishekthakur7/tap/first-mate
 
 First Mate is not notarised by Apple yet, so macOS blocks it the first time and again after each update. Each time, open **System Settings**, go to **Privacy & Security** and choose **Open Anyway**.
 
-Or build it yourself. Either script puts the app in `/Applications`, replacing the copy there.
+Or build it yourself. Either script builds the app, then asks whether to put it in `/Applications`, replacing the copy there. Answer no and it says where the built app is.
 
 ```sh
 scripts/install.sh                # with Xcode 26 or later and XcodeGen
