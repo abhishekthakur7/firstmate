@@ -6,10 +6,13 @@ public struct SoundMixer: View {
             /// From 0 to 1.
             let level: Binding<Double>
             let isMuted: Binding<Bool>
+            let isEnabled: Bool
 
-            public init(level: Binding<Double>, isMuted: Binding<Bool>) {
+            /// - Parameter isEnabled: False while this one app’s volume cannot be changed.
+            public init(level: Binding<Double>, isMuted: Binding<Bool>, isEnabled: Bool) {
                 self.level = level
                 self.isMuted = isMuted
+                self.isEnabled = isEnabled
             }
 
             var percent: String { level.wrappedValue.formatted(.percent.precision(.fractionLength(0))) }
@@ -22,7 +25,7 @@ public struct SoundMixer: View {
         let isPlaying: Bool
         /// From 0 to 1. Nil when that is not known.
         let loudness: () -> Double?
-        /// Nil while the volume cannot be changed.
+        /// Nil while no volume can be changed.
         let volume: Volume?
 
         public init(

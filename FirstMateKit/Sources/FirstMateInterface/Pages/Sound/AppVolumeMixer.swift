@@ -7,6 +7,7 @@ public final class AppVolumeMixer {
     private static let key = "appVolumes"
 
     private let control: any SoundControl
+    private let permissions: PermissionCenter
     private let defaults: UserDefaults
     /// Applies changes in order while a slider moves, and skips those that a newer one has overtaken.
     private let changes: AsyncStream<[AppIdentity: AppVolume]>.Continuation
@@ -20,11 +21,12 @@ public final class AppVolumeMixer {
     private(set) var apps: [SoundingApp] = []
     private(set) var output: SoundOutput?
     private(set) var levels: [AppIdentity: Double] = [:]
-    private(set) var refused: [AppIdentity: SoundRefusal] = [:]
+    private var refused: [AppIdentity: SoundRefusal] = [:]
     private(set) var hasGivenUp = false
 
     public init(control: any SoundControl, permissions: PermissionCenter, defaults: UserDefaults = .standard) {
         self.control = control
+        self.permissions = permissions
         self.defaults = defaults
         volumes = Self.savedVolumes(in: defaults)
         let (stream, changes) = AsyncStream.makeStream(
@@ -43,8 +45,17 @@ public final class AppVolumeMixer {
         if !volumes.isEmpty { changes.yield(volumes) }
     }
 
-    func volume(of app: AppIdentity) -> AppVolume {
-        volumes[app] ?? .full
+    /// False while every app plays at its own volume, whatever the user has chosen.
+    var isInControl: Bool { permissions.state(of: .audio) == .granted && !hasGivenUp }
+
+    /// Why this one app plays at its own volume although others can be changed.
+    func refusal(of app: AppIdentity) -> SoundRefusal? {
+        isInControl ? refused[app] : nil
+    }
+
+    /// The volume the app really plays at, which is not the chosen one while that cannot be applied.
+    func appliedVolume(of app: AppIdentity) -> AppVolume {
+        isInControl && refused[app] == nil ? chosenVolume(of: app) : .full
     }
 
     func setLevel(_ level: Double, of app: AppIdentity) {
@@ -52,7 +63,7 @@ public final class AppVolumeMixer {
     }
 
     func setMuted(_ isMuted: Bool, of app: AppIdentity) {
-        change(app, to: AppVolume(level: volume(of: app).level, isMuted: isMuted))
+        change(app, to: AppVolume(level: chosenVolume(of: app).level, isMuted: isMuted))
     }
 
     func resetAll() {
@@ -82,6 +93,10 @@ public final class AppVolumeMixer {
     /// Gives every app its own sound back. The app must wait for this before it quits.
     public func close() async {
         await control.close()
+    }
+
+    private func chosenVolume(of app: AppIdentity) -> AppVolume {
+        volumes[app] ?? .full
     }
 
     private func change(_ app: AppIdentity, to volume: AppVolume) {

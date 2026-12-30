@@ -45,6 +45,45 @@ struct AppVolumeMixerTests {
 
         #expect(mixer.apps.map(\.app) == [Self.music])
     }
+
+    @Test(arguments: [
+        (PermissionState.granted, false, nil, true),
+        (.granted, false, .failed, false),
+        (.granted, true, nil, false),
+        (.refused, false, nil, false),
+    ] as [(PermissionState, Bool, SoundRefusal?, Bool)])
+    func mutedAppShowsAsMutedOnlyWhileFirstMateControlsIt(
+        permission: PermissionState, hasGivenUp: Bool, refusal: SoundRefusal?, isMuted: Bool
+    ) async throws {
+        let suite = UUID().uuidString
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let sound = FakeSound()
+        let permissions = PermissionCenter(gates: [FakeAudioPermission(answer: permission)])
+        await permissions.refresh()
+        let mixer = AppVolumeMixer(control: sound, permissions: permissions, defaults: defaults)
+        mixer.setLevel(0.4, of: Self.music)
+        mixer.setMuted(true, of: Self.music)
+
+        var state = SoundState()
+        state.apps = [SoundingApp(app: Self.music, clients: [])]
+        state.refused[Self.music] = refusal
+        state.hasGivenUp = hasGivenUp
+        sound.report.yield(state)
+        // The mixer takes over the rest of a state in the same step as its apps.
+        for await apps in Observations({ mixer.apps }) where !apps.isEmpty { break }
+
+        #expect(mixer.appliedVolume(of: Self.music) == (isMuted ? AppVolume(level: 0.4, isMuted: true) : .full))
+    }
+}
+
+private struct FakeAudioPermission: PermissionGate {
+    let permission = Permission.audio
+    let settingsPane = URL(filePath: "/")
+    let answer: PermissionState
+
+    func state() async -> PermissionState { answer }
+    func request() async -> PermissionState { answer }
 }
 
 private struct FakeSound: SoundControl {

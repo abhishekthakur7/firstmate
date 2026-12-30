@@ -98,13 +98,16 @@ public actor SystemSoundControl: SoundControl {
     private func update() async {
         await refreshApps()
         if !volumes.isEmpty { await refreshPermission() }
+        let permission = cachedPermission?.state ?? .notAsked
         let requests = state.hasGivenUp ? [] : TapRequest.requests(
             for: state.apps,
             volumes: volumes,
             output: state.output,
-            permission: cachedPermission?.state ?? .notAsked
+            permission: permission
         )
         if !Task.isCancelled { await send(requests) }
+        // The interface may not have noticed yet that the permission was taken away.
+        if permission != .granted { refuseAll() }
         publish.yield(state)
     }
 
@@ -159,6 +162,10 @@ public actor SystemSoundControl: SoundControl {
         if !Task.isCancelled { await recordFailure() }
     }
 
+    private func refuseAll() {
+        state.refused = volumes.mapValues { _ in .failed }
+    }
+
     private func disconnect() {
         connection?.end()
         connection = nil
@@ -169,6 +176,7 @@ public actor SystemSoundControl: SoundControl {
         state.hasGivenUp = recentFailures.count > Self.failuresAllowed
         Self.log.error("The audio process ended unexpectedly, \(self.recentFailures.count) times lately")
         needsUpdate = true
+        refuseAll()
         guard !state.hasGivenUp else { return }
         publish.yield(state)
         try? await Task.sleep(for: Self.restartDelay * recentFailures.count, clock: .suspending)
