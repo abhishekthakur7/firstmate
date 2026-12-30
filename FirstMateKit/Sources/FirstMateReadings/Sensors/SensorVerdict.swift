@@ -6,7 +6,6 @@ public enum SensorVerdict: Equatable, Sendable {
     /// First Mate knows of no processor sensor in this Mac.
     case unknown
 
-    /// An estimate may include a safety margin of several degrees, so it never counts as `hot`.
     public init(isOverheating: Bool, isEstimate: Bool, recent samples: [ReadingSample]) {
         if isOverheating {
             self = .overheating
@@ -17,10 +16,10 @@ public enum SensorVerdict: Equatable, Sendable {
             self = .unknown
             return
         }
-        self = switch HeatLevel(celsius: summary.average) {
+        self = switch HeatLevel(celsius: summary.average, isEstimate: isEstimate) {
         case .cool: .cool
         case .warm, .working: .warm
-        case .hot: isEstimate ? .warm : .hot
+        case .hot: .hot
         }
     }
 

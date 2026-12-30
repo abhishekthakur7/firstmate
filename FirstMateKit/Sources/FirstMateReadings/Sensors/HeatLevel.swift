@@ -8,12 +8,13 @@ public enum HeatLevel: Equatable, Sendable {
     /// Degrees Celsius. Above this, a chip soon slows itself down.
     public static let highestNormal = 95.0
 
-    public init(celsius: Double) {
+    /// An estimate may include a safety margin of several degrees, so it never counts as `hot`.
+    public init(celsius: Double, isEstimate: Bool) {
         self = switch celsius {
         case ..<50: .cool
         case ..<70: .warm
         case ..<Self.highestNormal: .working
-        default: .hot
+        default: isEstimate ? .working : .hot
         }
     }
 }

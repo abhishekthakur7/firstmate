@@ -26,7 +26,7 @@ struct SensorCards: View {
     private var temperatures: some View {
         Card("Temperatures", detail: wording.temperaturesNote(for: verdict, in: reading)) {
             TemperatureList(reading.temperatures.map { sensor in
-                let level = HeatLevel(celsius: sensor.celsius)
+                let level = HeatLevel(celsius: sensor.celsius, isEstimate: sensor.isEstimate)
                 return .init(
                     name: wording.name(of: sensor),
                     value: wording.temperature(sensor),
