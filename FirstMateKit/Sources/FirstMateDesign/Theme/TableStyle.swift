@@ -8,6 +8,12 @@ public struct TableStyle: Sendable {
         case relativeToLargest
     }
 
+    static let columnSpacing: CGFloat = 12
+    static let rowInset: CGFloat = 10
+    static let countWidth: CGFloat = 74
+    /// Fits most app names, "Visual Studio Code" among them.
+    private static let narrowestName: CGFloat = 120
+
     public let rowHeight: CGFloat
     public let iconSize: CGFloat
     public let nameFont: Font
@@ -26,4 +32,12 @@ public struct TableStyle: Sendable {
     public let ascendingSymbol: String
     public let descendingSymbol: String
     public let chevronSize: CGFloat
+
+    /// Whether an app's name keeps a readable width next to the bars.
+    func hasRoomForShareBar(besideColumns widths: [CGFloat], in tableWidth: CGFloat) -> Bool {
+        let cells = widths + [shareWidth, Self.countWidth] + [quickCommandWidth].compactMap(\.self)
+        let name = chevronSize + iconSize + 16 + Self.narrowestName
+        let needed = cells.reduce(name) { $0 + Self.columnSpacing + $1 } + 2 * Self.rowInset
+        return tableWidth >= needed
+    }
 }

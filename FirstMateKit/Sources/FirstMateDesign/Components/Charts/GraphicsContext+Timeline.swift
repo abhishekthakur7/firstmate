@@ -6,13 +6,16 @@ extension GraphicsContext {
         in plot: TimelinePlot,
         color: Color,
         isFilled: Bool,
+        isDashed: Bool = false,
         lineWidth: CGFloat,
         endDotRadius: CGFloat,
         style: ChartStyle
     ) {
         let runs = points.unbrokenRuns.map { $0.map(plot.position) }
         for run in runs {
-            drawRun(run, in: plot.frame, color: color, isFilled: isFilled, lineWidth: lineWidth, style: style)
+            drawRun(
+                run, in: plot.frame, color: color, isFilled: isFilled, isDashed: isDashed, lineWidth: lineWidth, style: style
+            )
         }
         if let last = runs.last?.last { fill(.dot(at: last, radius: endDotRadius), with: .color(color)) }
     }
@@ -22,6 +25,7 @@ extension GraphicsContext {
         in frame: CGRect,
         color: Color,
         isFilled: Bool,
+        isDashed: Bool,
         lineWidth: CGFloat,
         style: ChartStyle
     ) {
@@ -43,6 +47,10 @@ extension GraphicsContext {
                 endPoint: CGPoint(x: 0, y: frame.maxY)
             ))
         }
-        stroke(line, with: .color(color), style: StrokeStyle(lineWidth: lineWidth, lineCap: .round, lineJoin: .round))
+        // The round caps take one line width out of every gap.
+        let dash = isDashed ? [lineWidth * 2.5, lineWidth * 3] : []
+        stroke(line, with: .color(color), style: StrokeStyle(
+            lineWidth: lineWidth, lineCap: .round, lineJoin: .round, dash: dash
+        ))
     }
 }
