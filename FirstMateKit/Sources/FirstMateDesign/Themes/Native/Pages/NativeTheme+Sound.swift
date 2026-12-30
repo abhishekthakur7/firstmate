@@ -9,10 +9,10 @@ extension NativeTheme {
                         Text(content.title).font(typography.cardTitle).foregroundStyle(palette.secondaryInk)
                         Spacer()
                         if content.isAdjustable {
-                            Button("Reset All") { content.reset?() }
+                            Button(content.reset.title, action: content.reset.perform)
                                 .buttonStyle(PillButtonStyle())
-                                .disabled(content.reset == nil)
-                                .opacity(content.reset == nil ? 0.5 : 1)
+                                .disabled(!content.canReset)
+                                .opacity(content.canReset ? 1 : 0.5)
                         }
                     }
                     .frame(height: 42)

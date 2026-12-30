@@ -58,6 +58,8 @@ public struct TimelineChart: View {
 
     @Environment(\.theme) private var theme
     @Environment(\.contentScale) private var scale
+    @Environment(\.accessibilityDifferentiateWithoutColor) private var differentiatesWithoutColor
+    @Environment(\.chartTitle) private var title
     @State private var axisLabelWidth: CGFloat = 0
     private let series: [Series]
     private let span: TimeInterval
@@ -121,6 +123,7 @@ public struct TimelineChart: View {
                             in: plot,
                             color: series.color,
                             isFilled: index == 0 || theme.chart.fillsSecondSeries,
+                            isDashed: index > 0 && differentiatesWithoutColor,
                             lineWidth: theme.chart.lineWidth,
                             endDotRadius: dotRadius,
                             style: theme.chart
@@ -143,7 +146,12 @@ public struct TimelineChart: View {
             }
             .frame(height: scale == .full ? theme.chart.height : 104)
             .background { axisLabelMeasure }
-            .accessibilityHidden(true)
+            .accessibilityElement()
+            .accessibilityLabel(spokenTitle)
+            .accessibilityValue(latestValues)
+            .accessibilityChartDescriptor(TimelineChartDescriptor(
+                title: spokenTitle, series: series, span: span, ceiling: ceiling, valueLabel: valueLabel
+            ))
             .overlay {
                 if !marks.isEmpty {
                     GeometryReader { TimelineMarks(marks: marks, plot: plot(in: $0.size)) }
@@ -152,22 +160,53 @@ public struct TimelineChart: View {
         }
     }
 
+    private var spokenTitle: String { title ?? series.map(\.name).formatted(.list(type: .and)) }
+
+    private var latestValues: String {
+        series.compactMap { series in
+            series.points.last.map { "\(series.name) \((series.valueLabel ?? valueLabel)($0.value))" }
+        }
+        .joined(separator: ", ")
+    }
+
     private var dotRadius: CGFloat { theme.chart.lineWidth * 1.8 }
 
+    /// One line whatever the figures, so that the chart below stays in place.
     private var legend: some View {
+        ViewThatFits(in: .horizontal) {
+            if scale == .full { legend(showsRemarks: true) }
+            legend(showsRemarks: false)
+        }
+        .lineLimit(1)
+        .font(scale == .full ? theme.typography.label : theme.typography.caption)
+    }
+
+    private func legend(showsRemarks: Bool) -> some View {
         HStack(spacing: 14) {
-            ForEach(series) { series in
+            ForEach(Array(series.enumerated()), id: \.element.id) { index, series in
                 HStack(spacing: 6) {
-                    Circle().fill(series.color).frame(width: 8, height: 8)
+                    key(of: series, isDashed: index > 0)
                     Text(series.name).font(theme.typography.labelValue)
-                    if scale == .full {
+                    if showsRemarks {
                         Text(series.remark).foregroundStyle(theme.palette.secondaryInk)
                     }
                 }
-                .accessibilityElement(children: .combine)
+                .accessibilityElement()
+                .accessibilityLabel(series.name)
+                .accessibilityValue(series.remark)
             }
         }
-        .font(scale == .full ? theme.typography.label : theme.typography.caption)
+    }
+
+    /// A piece of the series' own line when lines are told apart by their dashes, and a dot otherwise.
+    @ViewBuilder private func key(of series: Series, isDashed: Bool) -> some View {
+        if differentiatesWithoutColor, self.series.count > 1 {
+            Path.line(from: CGPoint(x: 1, y: 4), to: CGPoint(x: 17, y: 4))
+                .stroke(series.color, style: StrokeStyle(lineWidth: 2, lineCap: .round, dash: isDashed ? [3, 4] : []))
+                .frame(width: 18, height: 8)
+        } else {
+            Circle().fill(series.color).frame(width: 8, height: 8)
+        }
     }
 
     private var gridFractions: [Double] {

@@ -25,7 +25,7 @@ extension NativeTheme {
                         Text(rule.note).font(typography.caption).foregroundStyle(palette.secondaryInk)
                     }
                     Spacer()
-                    ValueMenu(value: rule.limit) { choiceMenuLabel(rule.limit.title) }
+                    ValueMenu(value: rule.limit, secondValue: rule.window) { choiceMenuLabel(rule.limit.title) }
                         .opacity(rule.isOn.wrappedValue ? 1 : 0.45)
                     Toggle(rule.title, isOn: rule.isOn)
                         .toggleStyle(.switch)

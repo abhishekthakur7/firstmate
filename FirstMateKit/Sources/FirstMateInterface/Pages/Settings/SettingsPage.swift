@@ -39,8 +39,8 @@ struct SettingsPage: View {
             SettingsColumns {
                 GeneralSettings(loginItem: loginItem)
                 LookSettings(look: look)
-                MenuBarSettings(preferences: menuBar, readingPages: readingPages)
                 PresenceSettings(preferences: menuBar)
+                MenuBarSettings(preferences: menuBar, readingPages: readingPages)
             } trailing: {
                 AlertSettings()
                 HistorySettings()

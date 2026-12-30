@@ -3,12 +3,19 @@ import SwiftUI
 public struct SearchContent {
     let prompt: String
     let text: Binding<String>
-    /// Goes up each time the keyboard shortcut asks for the field.
-    let focusRequests: Int
+    /// Whether the user has asked for the field and it has not taken the focus yet.
+    let isFocusRequested: Bool
+    let focusAnswered: () -> Void
 
-    public init(prompt: String, text: Binding<String>, focusRequests: Int) {
+    public init(
+        prompt: String,
+        text: Binding<String>,
+        isFocusRequested: Bool,
+        focusAnswered: @escaping () -> Void
+    ) {
         self.prompt = prompt
         self.text = text
-        self.focusRequests = focusRequests
+        self.isFocusRequested = isFocusRequested
+        self.focusAnswered = focusAnswered
     }
 }

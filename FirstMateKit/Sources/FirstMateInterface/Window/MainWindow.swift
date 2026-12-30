@@ -15,6 +15,8 @@ public struct MainWindow: View {
     private let permissions: PermissionCenter
     private let sharing: PictureSharing
     @Bindable private var navigation: Navigation
+    /// A request can come before there is a field to answer it, from another page or with the window closed.
+    @State private var answeredFocusRequests = 0
 
     public init(
         pages: [Page],
@@ -68,7 +70,12 @@ public struct MainWindow: View {
     }
 
     private var search: SearchContent {
-        SearchContent(prompt: "Search apps", text: $navigation.searchText, focusRequests: navigation.searchFocusRequests)
+        SearchContent(
+            prompt: "Search apps",
+            text: $navigation.searchText,
+            isFocusRequested: navigation.searchFocusRequests != answeredFocusRequests,
+            focusAnswered: { answeredFocusRequests = navigation.searchFocusRequests }
+        )
     }
 
     private var sections: [SidebarSection] {

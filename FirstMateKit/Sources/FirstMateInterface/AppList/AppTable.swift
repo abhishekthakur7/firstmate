@@ -29,6 +29,14 @@ struct AppTable<Figures: Summable>: View {
         let processes: Set<ProcessIdentity>?
     }
 
+    /// Identifies the row that stands for the processes of an app that are not shown yet.
+    private struct OtherProcesses: Hashable {
+        let app: AppIdentity
+    }
+
+    private static var fewestProcesses: Int { 6 }
+    private static var processesPerStep: Int { 50 }
+
     @Environment(\.theme) private var theme
     @Environment(\.searchQuery) private var searchQuery
     @Environment(ActionFlow.self) private var actions
@@ -38,7 +46,7 @@ struct AppTable<Figures: Summable>: View {
     /// Each page's list has figures of its own, so their type tells the pages apart.
     @AppStorage("appSort.\(Figures.self)") private var sort = AppSort.largestFirst
     @State private var heldOrder: RowOrder?
-    @State private var region = PointerRegion.Reference()
+    @State private var processLimits: [AppIdentity: Int] = [:]
     let apps: [AppUsage<Figures>]
     let ranking: RankingColumn
     let details: [Column]
@@ -79,9 +87,18 @@ struct AppTable<Figures: Summable>: View {
                 } ?? []
             }
         )
-        .background { PointerRegion(region) }
-        .onHover { heldOrder = $0 ? rowOrder(sortedBy: sort) : nil }
+        .holdsRowOrder($heldOrder) { rowOrder(sortedBy: sort) }
+        // A row that has joined keeps its place from then on, instead of being dealt a new one with every sample.
+        .onChange(of: heldProcesses) {
+            if let heldOrder { self.heldOrder = rowOrder(sortedBy: sort, keeping: heldOrder) }
+        }
+        .onChange(of: searchQuery) { processLimits = [:] }
         .containerValue(\.answersSearch, true)
+    }
+
+    /// Empty while no order is held, when nobody needs to know who has come or gone.
+    private var heldProcesses: Set<ProcessIdentity> {
+        heldOrder == nil ? [] : Set(apps.flatMap { $0.processes.map(\.id) })
     }
 
     private func header(_ title: String, of column: AppSort.Column) -> ColumnHeader {
@@ -114,13 +131,14 @@ struct AppTable<Figures: Summable>: View {
     }
 
     /// A search looks through macOS as well, so nothing that is running seems to be missing.
-    private var listedApps: [AppUsage<Figures>] {
+    private func listed(_ apps: [AppUsage<Figures>]) -> [AppUsage<Figures>] {
         listsMacOS || !searchQuery.isEmpty ? apps : apps.filter { $0.app != .macOS }
     }
 
     private var matches: [Match] {
-        let sorted = sorted(listedApps, by: sort)
-        let ordered = orderUnderPointer?.sorted(sorted) ?? sorted
+        let sorted = sorted(apps, by: sort)
+        // Before any app is left out, because the held order gives the place of a missing one to a newcomer.
+        let ordered = listed(heldOrder?.sorted(sorted) ?? sorted)
         guard let search = AppSearch(searchQuery) else { return ordered.map { Match(usage: $0, processes: nil) } }
         return ordered.compactMap { usage in
             switch search.match(usage.app, processes: usage.processes.map(\.process)) {
@@ -129,11 +147,6 @@ struct AppTable<Figures: Summable>: View {
             case nil: nil
             }
         }
-    }
-
-    private var orderUnderPointer: RowOrder? {
-        guard let heldOrder, region.containsPointer else { return nil }
-        return heldOrder
     }
 
     private func item(withID id: AnyHashable?) -> (target: ActionTarget, figures: MeasuredValue<Figures>)? {
@@ -156,7 +169,7 @@ struct AppTable<Figures: Summable>: View {
             return "\(matches.count) \(matches.count == 1 ? "app" : "apps"), "
                 + "\(matching.formatted()) matching \(matching == 1 ? "process" : "processes")"
         }
-        let apps = listedApps
+        let apps = listed(apps)
         let processes = apps.reduce(0) { $0 + $1.processes.count }.formatted()
         let others = apps.count { $0.app != .macOS }
         return theme.voice.pick(
@@ -165,8 +178,13 @@ struct AppTable<Figures: Summable>: View {
         )
     }
 
-    private func rowOrder(sortedBy sort: AppSort) -> RowOrder {
-        RowOrder(of: sorted(apps, by: sort)) { sortedProcesses(of: $0, by: sort) }
+    /// - Parameter held: The order the rows are shown in now, for those it knows.
+    private func rowOrder(sortedBy sort: AppSort, keeping held: RowOrder? = nil) -> RowOrder {
+        let sorted = sorted(apps, by: sort)
+        return RowOrder(of: held?.sorted(sorted) ?? sorted) { app in
+            let processes = sortedProcesses(of: app, by: sort)
+            return held?.sorted(processes) ?? processes
+        }
     }
 
     private func sorted(_ apps: [AppUsage<Figures>], by sort: AppSort) -> [AppUsage<Figures>] {
@@ -180,9 +198,9 @@ struct AppTable<Figures: Summable>: View {
     /// A single process has no count of processes, so under that sort the largest come first.
     private func sortedProcesses(of app: AppUsage<Figures>, by sort: AppSort) -> [ProcessUsage<Figures>] {
         let sort = sort.column == .processCount ? .largestFirst : sort
-        let processorPercents = sort.column == .processor ? processor?.percents(in: app.app) : nil
+        let processorFigures = sort.column == .processor ? processor?.processes(of: app.app) : nil
         return sort.sorted(app.processes, name: \.process.name) { usage in
-            if let processorPercents { return processorPercents[usage.id] }
+            if let processorFigures { return processorFigures[usage.id]?.value?.percent }
             return figure(in: sort.column, of: usage.figures)
         }
     }
@@ -195,7 +213,7 @@ struct AppTable<Figures: Summable>: View {
 
     private var largestShare: Double {
         let grandTotal = grandTotal
-        return listedApps.map { share(of: $0.total.value, in: grandTotal) }.max() ?? 0
+        return listed(apps).map { share(of: $0.total.value, in: grandTotal) }.max() ?? 0
     }
 
     private var grandTotal: Double {
@@ -227,15 +245,16 @@ struct AppTable<Figures: Summable>: View {
         let app = match.usage
         return UsageTable.Row(
             id: app.id,
-            icon: app.app.icon,
+            icon: { app.app.icon },
             name: app.app.name,
             note: app.app == .macOS && theme.voice == .plain ? "the system itself" : nil,
-            badge: badge(for: ActionTarget(app)),
+            badge: { badge(for: ActionTarget(app)) },
             figures: { texts(of: app.total, processor: processor?.figures(of: app.app)) },
             share: share(of: app.total.value, in: grandTotal),
             count: app.processes.count.formatted(),
             processes: { processRows(of: app, matching: match.processes, grandTotal: grandTotal) },
-            opensForSearch: match.processes != nil
+            opensForSearch: match.processes != nil,
+            onClose: { processLimits[app.app] = nil }
         )
     }
 
@@ -249,10 +268,11 @@ struct AppTable<Figures: Summable>: View {
         matching: Set<ProcessIdentity>?,
         grandTotal: Double
     ) -> [UsageTable.ProcessRow] {
-        let mostShown = 6
+        let mostShown = processLimits[app.app] ?? Self.fewestProcesses
         var sorted = sortedProcesses(of: app, by: sort)
-        if let orderUnderPointer { sorted = orderUnderPointer.sorted(sorted) }
+        if let heldOrder { sorted = heldOrder.sorted(sorted) }
         if let matching { sorted.removeAll { !matching.contains($0.id) } }
+        let processorFigures = processor?.processes(of: app.app)
         var rows = sorted.prefix(mostShown).map { usage in
             UsageTable.ProcessRow(
                 id: usage.id,
@@ -262,7 +282,7 @@ struct AppTable<Figures: Summable>: View {
                 badge: badge(for: ActionTarget(process: usage.process, of: app.app)),
                 figures: texts(
                     of: usage.figures,
-                    processor: processor?.figures(of: CollectionOfOne(usage.id), in: app.app)
+                    processor: processorFigures.map { $0[usage.id] ?? .unavailable(.sourceNotReady) }
                 ),
                 share: share(of: usage.figures.value, in: grandTotal),
                 isSelectable: true
@@ -271,13 +291,21 @@ struct AppTable<Figures: Summable>: View {
         let others = sorted.dropFirst(mostShown)
         if !others.isEmpty {
             let total = MeasuredValue.total(of: others.map(\.figures))
+            let processorTotal = processorFigures.map { figures in
+                let known = others.compactMap { figures[$0.id] }
+                return known.isEmpty ? .unavailable(.sourceNotReady) : ProcessorUse.Figures.total(of: known)
+            }
+            let next = min(others.count, Self.processesPerStep)
+            let count = next < others.count ? "\(next) of \(others.count.formatted())" : "\(next)"
             rows.append(UsageTable.ProcessRow(
-                id: "others",
-                name: matching == nil ? "\(others.count) more" : "\(others.count) more matching",
+                id: OtherProcesses(app: app.app),
+                name: "Show \(count) more" + (matching == nil ? "" : " matching"),
                 number: nil,
                 note: nil,
-                figures: texts(of: total, processor: processor?.figures(of: others.map(\.id), in: app.app)),
-                share: share(of: total.value, in: grandTotal)
+                figures: texts(of: total, processor: processorTotal),
+                share: share(of: total.value, in: grandTotal),
+                isSelectable: true,
+                showMore: { processLimits[app.app] = mostShown + Self.processesPerStep }
             ))
         }
         if matching != nil { return rows }

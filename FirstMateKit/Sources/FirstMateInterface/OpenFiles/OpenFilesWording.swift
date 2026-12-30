@@ -9,6 +9,13 @@ struct OpenFilesWording {
 
     // MARK: Dialog
 
+    func lookingTitle(for target: ActionTarget) -> String {
+        voice.pick(
+            plain: "Looking at what \(target.name) has open…",
+            terse: "Looking up open files and ports of \(target.name)…"
+        )
+    }
+
     func title(for report: OpenFilesReport, on target: ActionTarget) -> String {
         if report.hasEnded { return "\(target.name) has already ended." }
         if report.entries.isEmpty { return "First Mate can’t see what \(target.name) has open." }

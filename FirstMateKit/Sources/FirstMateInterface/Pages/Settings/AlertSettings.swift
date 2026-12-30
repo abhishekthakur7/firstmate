@@ -35,7 +35,8 @@ struct AlertSettings: View {
             .words(words.opening),
             .value(limit(of: rule) { wording.limit($0.limit, for: $0.kind) }),
         ]
-        if let middle = words.middle { sentence += [.words(middle), .value(window(of: rule))] }
+        let window = words.middle == nil ? nil : window(of: rule)
+        if let middle = words.middle, let window { sentence += [.words(middle), .value(window)] }
         return AlertRuleList.Rule(
             title: wording.ruleTitle(rule.kind),
             symbol: rule.kind.look.symbol,
@@ -43,6 +44,7 @@ struct AlertSettings: View {
             note: wording.ruleNote(rule),
             sentence: sentence,
             limit: limit(of: rule, title: wording.limitLabel),
+            window: window,
             isOn: Binding { rule.isOn } set: { isOn in
                 var changed = rule
                 changed.isOn = isOn

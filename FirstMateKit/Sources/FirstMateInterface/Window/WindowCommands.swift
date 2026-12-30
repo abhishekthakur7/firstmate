@@ -29,11 +29,15 @@ public struct WindowCommands: Commands {
             .keyboardShortcut("e")
         }
         CommandGroup(after: .pasteboard) {
-            Button("Copy Overview as Picture") { Task { await sharing.copyOverview() } }
-                .keyboardShortcut("c", modifiers: [.command, .shift])
+            Button("Copy Overview as Picture") {
+                // The window shows that the picture was copied.
+                openWindow(id: MainWindow.id)
+                Task { await sharing.copyOverview() }
+            }
+            .keyboardShortcut("c", modifiers: [.command, .shift])
         }
         CommandGroup(after: .textEditing) {
-            Button("Find App or Process") { navigation.focusSearch() }.keyboardShortcut("f")
+            Button("Find App or Process", action: find).keyboardShortcut("f")
         }
         CommandGroup(replacing: .sidebar) {
             Button("Main Window") { openWindow(id: MainWindow.id) }.keyboardShortcut("0")
@@ -53,5 +57,13 @@ public struct WindowCommands: Commands {
     private func show(_ page: Page.ID) {
         navigation.show(page)
         openWindow(id: MainWindow.id)
+    }
+
+    /// Goes to the first page with a search field when the current one has none.
+    private func find() {
+        let searchable = pages.filter(\.listsApps)
+        guard let first = searchable.first else { return }
+        show(searchable.contains { $0.id == navigation.selection } ? navigation.selection : first.id)
+        navigation.focusSearch()
     }
 }

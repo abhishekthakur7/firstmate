@@ -3,8 +3,6 @@ import FirstMateReadings
 import SwiftUI
 
 struct SensorCards: View {
-    private static let mostAccessories = 4
-
     @Environment(\.theme) private var theme
     let reading: SensorReading
     let verdict: SensorVerdict
@@ -65,7 +63,8 @@ struct SensorCards: View {
 
     private var accessories: some View {
         Card("Accessories") {
-            AccessoryList(reading.accessories.prefix(Self.mostAccessories).map { accessory in
+            let lowestFirst = reading.accessories.sorted { ($0.charge, $0.name) < ($1.charge, $1.name) }
+            AccessoryList(lowestFirst.map { accessory in
                 .init(
                     id: accessory.id,
                     name: accessory.name,

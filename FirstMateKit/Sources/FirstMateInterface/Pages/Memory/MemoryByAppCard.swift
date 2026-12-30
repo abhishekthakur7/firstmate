@@ -33,7 +33,7 @@ struct MemoryByAppCard: View {
                 label: others.count == 1 ? "1 other" : "\(others.count) others",
                 value: wording.amount(rest).text,
                 fraction: rest / max(sum, 1),
-                color: theme.palette.track
+                color: theme.palette.ink
             ))
         }
         return Card(wording.byAppTitle, detail: wording.byAppDetail(sum: sum)) { Breakdown(parts, size: .page) }

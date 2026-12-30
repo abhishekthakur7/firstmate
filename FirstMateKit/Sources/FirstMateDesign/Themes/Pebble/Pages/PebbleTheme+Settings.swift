@@ -89,7 +89,7 @@ extension PebbleTheme {
     }
 
     func pictureChoice(_ content: PictureChoice) -> some View {
-        ChoiceMenu(selection: content.selection, options: content.options.map { ($0.id, $0.title) })
+        ChoiceMenu(content.name, selection: content.selection, options: content.options.map { ($0.id, $0.title) })
     }
 
     func choiceMenuLabel(_ title: String) -> some View {

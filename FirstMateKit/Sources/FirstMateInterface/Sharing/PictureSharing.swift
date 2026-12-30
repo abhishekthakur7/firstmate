@@ -21,6 +21,9 @@ public final class PictureSharing {
     private let history: HistoryLibrary
     private let alerts: AlertCenter
     private(set) var card: ShareCard?
+    /// True for a moment after a picture was copied.
+    private(set) var hasJustCopied = false
+    private var endOfNotice: Task<Void, Never>?
 
     public init(
         readings: OverviewReadings,
@@ -45,7 +48,9 @@ public final class PictureSharing {
             MacStatus(readings: readings)
             ReadingCards(readings: readings, gpuHistory: gpuHistory)
         }
-        guard let light = Picture(of: page, in: .light), let dark = Picture(of: page, in: .dark) else { return }
+        guard let light = Picture(of: page, in: .light), let dark = Picture(of: page, in: .dark) else {
+            return reportFailedDrawing()
+        }
         card = ShareCard(light: light, dark: dark, date: date)
     }
 
@@ -61,7 +66,29 @@ public final class PictureSharing {
         let page = page(width: Self.overviewWidth, at: .now) {
             OverviewCards(readings: readings, gpuHistory: gpuHistory, topApps: topApps)
         }
-        Picture(of: page, in: isDark ? .dark : .light)?.copy()
+        guard let picture = Picture(of: page, in: isDark ? .dark : .light) else { return reportFailedDrawing() }
+        copy(picture)
+    }
+
+    func copy(_ picture: Picture) {
+        picture.copy()
+        hasJustCopied = true
+        endOfNotice?.cancel()
+        endOfNotice = Task {
+            try? await Task.sleep(for: .seconds(2))
+            if !Task.isCancelled { hasJustCopied = false }
+        }
+        // Otherwise the closing dialog, whose focus VoiceOver reads out, would cut it short.
+        var announcement = AttributedString("Copied")
+        announcement.accessibilitySpeechAnnouncementPriority = .high
+        AccessibilityNotification.Announcement(announcement).post()
+    }
+
+    private func reportFailedDrawing() {
+        let alert = NSAlert()
+        alert.messageText = "First Mate can’t draw the picture."
+        alert.informativeText = "Try again in a moment."
+        alert.runModal()
     }
 
     private func gpuHistory(at date: Date) async -> [HistoryPeriod: PeriodSummary] {

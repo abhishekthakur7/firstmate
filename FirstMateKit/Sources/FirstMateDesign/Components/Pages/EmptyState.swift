@@ -6,11 +6,13 @@ public struct EmptyState: View {
     private let mascot: MascotState
     private let title: String
     private let detail: String?
+    private let action: TitledAction?
 
-    public init(mascot: MascotState, title: String, detail: String? = nil) {
+    public init(mascot: MascotState, title: String, detail: String? = nil, action: TitledAction? = nil) {
         self.mascot = mascot
         self.title = title
         self.detail = detail
+        self.action = action
     }
 
     public var body: some View {
@@ -26,6 +28,9 @@ public struct EmptyState: View {
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: 420)
+            }
+            if let action {
+                Button(action.title, action: action.perform).buttonStyle(PillButtonStyle()).padding(.top, 4)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)

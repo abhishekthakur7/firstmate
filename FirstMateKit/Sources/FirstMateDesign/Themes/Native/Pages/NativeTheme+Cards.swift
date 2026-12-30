@@ -8,7 +8,11 @@ extension NativeTheme {
     func card(_ content: CardContent) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
-                if let switcher = content.switcher { switcher } else { TermText(content.title).font(typography.cardTitle) }
+                if let switcher = content.switcher {
+                    switcher
+                } else {
+                    TermText(content.title).font(typography.cardTitle).accessibilityAddTraits(.isHeader)
+                }
                 Spacer()
                 if let detail = content.detail { Text(detail).font(typography.caption) }
                 content.accessory?.foregroundStyle(palette.ink)
@@ -95,7 +99,7 @@ extension NativeTheme {
                         entry.icon.resizable().frame(width: 16, height: 16)
                         VStack(spacing: 3) {
                             HStack {
-                                Text(entry.name).lineLimit(1)
+                                Text(entry.name).lineLimit(1).help(entry.name)
                                 Spacer(minLength: 4)
                                 Text(entry.value)
                             }

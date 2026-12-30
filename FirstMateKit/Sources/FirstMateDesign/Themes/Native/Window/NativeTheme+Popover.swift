@@ -14,7 +14,7 @@ extension NativeTheme {
                 Button(action: content.openSettings) { Image(systemName: "gearshape") }
                     .accessibilityLabel("Settings")
                     .help("Settings")
-                Button("Quit", action: content.quit)
+                Button("Quit First Mate", action: content.quit)
             }
             .buttonStyle(PillButtonStyle())
             .padding(EdgeInsets(top: 2, leading: 4, bottom: 2, trailing: 4))
@@ -43,14 +43,22 @@ extension NativeTheme {
                 .foregroundStyle(palette.hue(of: content.subject))
                 .frame(width: 20)
             Text(content.name).frame(minWidth: 58, alignment: .leading).fixedSize()
-            Text("""
-            \(Text(content.value).fontWeight(.semibold)) \
-            \(Text(content.remark).font(typography.caption).foregroundStyle(palette.secondaryInk))
-            """)
+            HStack(spacing: 4) {
+                if content.isProblem { Image(systemName: "exclamationmark.triangle.fill").imageScale(.small) }
+                Text("""
+                \(Text(content.value).fontWeight(.semibold)) \
+                \(Text(content.remark).font(typography.caption).foregroundStyle(palette.secondaryInk))
+                """)
+                .minimumScaleFactor(0.8)
+            }
             .foregroundStyle(content.isProblem ? palette.problem : palette.ink)
-            .minimumScaleFactor(0.8)
             .frame(maxWidth: .infinity, alignment: .leading)
-            content.trend.withoutEndMark
+            HStack(spacing: 6) {
+                content.trend.withoutEndMark
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 10, weight: .semibold))
+                    .foregroundStyle(palette.tertiaryInk)
+            }
         }
         .lineLimit(1)
         .frame(height: 34)
@@ -90,7 +98,7 @@ extension NativeTheme {
     }
 
     func leadingApp(_ content: LeadingAppContent) -> some View {
-        let ink = content.status.isSelected ? palette.actionInk : palette.ink
+        let ink = content.status.isSelected ? palette.selectedRowInk : palette.ink
         return HStack(spacing: 8) {
             content.app.icon.resizable().frame(width: 20, height: 20)
             Text(content.app.name)
