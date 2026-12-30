@@ -35,7 +35,7 @@ public final class Navigation {
         revealChart()
     }
 
-    /// Has no effect on pages without a search field.
+    /// The request waits until a page with a search field is shown.
     func focusSearch() {
         searchFocusRequests += 1
     }

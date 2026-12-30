@@ -20,11 +20,14 @@ extension Glance {
                 isProblem: EnergyVerdict(snapshot).situation.isProblem
             )
         } row: { snapshot, voice in
-            Figure(
-                value: snapshot.current.battery?.charge.wholePercent
+            let battery = snapshot.current.battery
+            return Figure(
+                value: battery?.charge.wholePercent
                     ?? snapshot.current.powerDraw.map(EnergyWording(voice: voice).watts) ?? "–",
-                remark: snapshot.current.battery.map { remark(on: $0.activity) } ?? "",
-                trend: snapshot.trend(of: [.powerDraw], least: EnergyChart.lowestCeiling),
+                remark: battery.map { remark(on: $0.activity) } ?? "",
+                trend: battery == nil
+                    ? snapshot.trend(of: [.powerDraw], least: EnergyChart.lowestCeiling)
+                    : snapshot.trend(of: [.batteryLevel], least: 100),
                 isProblem: EnergyVerdict(snapshot).situation.isProblem
             )
         } tab: {
