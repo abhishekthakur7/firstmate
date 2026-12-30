@@ -1,3 +1,4 @@
+import FirstMateReadings
 import Foundation
 
 /// The column a list of apps is sorted by, and which way.
@@ -26,24 +27,42 @@ struct AppSort: Equatable {
         return AppSort(column: chosen, order: isReversed ? .reverse : .forward)
     }
 
-    /// Whichever way the figures go, equal ones are in order of name and elements without one come last.
+    /// Apps of the same name go by path, because the order they are given in changes with their usage.
+    func sorted<Figures>(
+        _ apps: [AppUsage<Figures>],
+        name: (AppUsage<Figures>) -> String,
+        figure: (AppUsage<Figures>) -> Double?
+    ) -> [AppUsage<Figures>] {
+        sorted(apps, name: name, path: \.app.path, figure: figure)
+    }
+
+    /// Whichever way the figures go, equal ones are in order of name and path, and elements without one come last.
+    /// Elements that are still equal keep the order they are given in.
     ///
     /// - Parameter figure: The element's figure in `column`. Not used when sorting by name.
     func sorted<Element>(
         _ elements: [Element],
         name: (Element) -> String,
+        path: (Element) -> String = { _ in "" },
         figure: (Element) -> Double?
     ) -> [Element] {
         if column == .name {
             let comparator = String.StandardComparator(.localizedStandard, order: order)
-            return elements.map { (element: $0, name: name($0)) }
-                .sorted { comparator.compare($0.name, $1.name) == .orderedAscending }
+            return elements.enumerated().map { (position: $0, element: $1, name: name($1), path: path($1)) }
+                .sorted { first, second in
+                    let order = comparator.compare(first.name, second.name)
+                    guard order == .orderedSame else { return order == .orderedAscending }
+                    return (first.path, first.position) < (second.path, second.position)
+                }
                 .map(\.element)
         }
         // Many elements tie at zero and are compared by name, which an app has to extract from its path.
-        return elements.map { (element: $0, name: name($0), figure: figure($0)) }
+        return elements.enumerated()
+            .map { (position: $0, element: $1, name: name($1), path: path($1), figure: figure($1)) }
             .sorted { first, second in
-                if first.figure == second.figure { return first.name < second.name }
+                if first.figure == second.figure {
+                    return (first.name, first.path, first.position) < (second.name, second.path, second.position)
+                }
                 guard let figure = first.figure, let other = second.figure else { return first.figure != nil }
                 return order == .forward ? figure < other : figure > other
             }

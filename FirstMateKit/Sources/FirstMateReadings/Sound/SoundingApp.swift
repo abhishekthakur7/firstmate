@@ -22,6 +22,9 @@ public struct SoundingApp: Hashable, Sendable, Identifiable {
         return Dictionary(grouping: owned, by: \.app)
             .filter { $0.key != .macOS }
             .map { SoundingApp(app: $0.key, clients: $0.value.map(\.client)) }
-            .sorted { $0.app.name.localizedStandardCompare($1.app.name) == .orderedAscending }
+            .sorted { first, second in
+                let order = first.app.name.localizedStandardCompare(second.app.name)
+                return order == .orderedSame ? first.app.path < second.app.path : order == .orderedAscending
+            }
     }
 }

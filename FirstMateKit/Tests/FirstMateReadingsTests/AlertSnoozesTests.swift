@@ -8,15 +8,14 @@ struct AlertSnoozesTests {
 
     /// The snooze is set two hours before midnight.
     @Test(arguments: [
-        (AlertKind.busyProcessor, Optional(editor), -1.0, true),
+        (AlertKind.busyProcessor, editor, -1.0, true),
         (.busyProcessor, editor, 0, false),
         (.growingMemory, editor, -7200, false),
         (.busyProcessor, browser, -7200, false),
-        (.busyProcessor, nil, -7200, false),
     ])
     func snoozeSilencesOneKindForOneAppUntilTomorrow(
         kind: AlertKind,
-        app: AppIdentity?,
+        app: AppIdentity,
         secondsAfterMidnight: TimeInterval,
         isSilenced: Bool
     ) throws {
@@ -28,6 +27,6 @@ struct AlertSnoozesTests {
         snoozes.add(.busyProcessor, for: Self.editor, at: evening, calendar: calendar)
 
         let date = midnight.addingTimeInterval(secondsAfterMidnight)
-        #expect(snoozes.isSilenced(kind, for: app, at: date) == isSilenced)
+        #expect(snoozes.end(of: kind, for: app, at: date) == (isSilenced ? midnight : nil))
     }
 }

@@ -47,6 +47,11 @@ public final class PermissionCenter {
         for gate in gates { states[gate.permission] = await gate.state() }
     }
 
+    func refresh(_ permission: Permission) async {
+        guard let gate = gate(of: permission) else { return }
+        states[permission] = await gate.state()
+    }
+
     private func gate(of permission: Permission) -> (any PermissionGate)? {
         gates.first { $0.permission == permission }
     }

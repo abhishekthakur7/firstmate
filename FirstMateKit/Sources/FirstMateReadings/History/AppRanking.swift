@@ -20,6 +20,9 @@ public struct AppRanking: Sendable {
         let count = samples.reduce(0) { $0 + $1.count }
         entries = totals.filter { $0.value > 0 }
             .map { Entry(app: $0.key, average: $0.value / Double(count)) }
-            .sorted { $0.average != $1.average ? $0.average > $1.average : $0.app.name < $1.app.name }
+            .sorted { first, second in
+                if first.average != second.average { return first.average > second.average }
+                return (first.app.name, first.app.path) < (second.app.name, second.app.path)
+            }
     }
 }

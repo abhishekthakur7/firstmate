@@ -51,6 +51,7 @@ struct CPULedgerTests {
         unreadable: [ProcessRecord] = []
     ) throws -> [String: AppUsage<CPUFigures>] {
         var ledger = CPULedger()
+        let start = ContinuousClock.now
         func observe(
             _ times: [ProcessRecord: (TimeInterval, TimeInterval)],
             _ coalitions: [UInt64: TimeInterval],
@@ -58,6 +59,7 @@ struct CPULedgerTests {
         ) -> [AppUsage<CPUFigures>]? {
             let census = AppCensus(
                 date: Date(timeIntervalSinceReferenceDate: time),
+                instant: start + .seconds(time),
                 processes: Array(times.keys) + unreadable
             )
             let counters = CPUCounters(

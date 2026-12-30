@@ -6,7 +6,9 @@ struct AppAlertWatch: Sendable {
     /// hovers around the limit would raise one alert after another.
     private static let recoveryShare = 0.8
 
-    private(set) var rule: AlertRule
+    var rule: AlertRule {
+        didSet { usage.span = rule.window }
+    }
     private var usage: UsageWindow
     private var raised: Set<AppIdentity> = []
 
@@ -15,9 +17,17 @@ struct AppAlertWatch: Sendable {
         usage = UsageWindow(span: rule.window)
     }
 
-    /// Keeps the usage collected so far, unless the window changes.
-    mutating func apply(_ rule: AlertRule) {
-        if rule.window == self.rule.window { self.rule = rule } else { self = AppAlertWatch(rule: rule) }
+    /// Takes over saved usage if it covers more time than what was collected here. It is judged with the next
+    /// reading, because a problem under a new window has not been reported yet.
+    mutating func refill(from samples: [ReadingSample], longestStep: TimeInterval) {
+        var saved = UsageWindow(span: rule.window)
+        for sample in samples { _ = saved.add(sample.figuresByApp, at: sample.date, longestStep: longestStep) }
+        if saved.covered > usage.covered { usage = saved }
+    }
+
+    /// Lets an app that is still over the limit be reported again.
+    mutating func forget(_ app: AppIdentity) {
+        raised.remove(app)
     }
 
     mutating func observe(_ figures: [AppIdentity: Double], at date: Date, longestStep: TimeInterval) -> [RaisedAlert] {

@@ -20,6 +20,12 @@ struct AppRollupTests {
         #expect(appNames(of: [terminal, shell, git]) == [10: "Terminal", 11: "Terminal", 12: "Terminal"])
     }
 
+    @Test func toolIsNotCountedTowardAppThatReusedItsTerminalsNumber() {
+        let tool = process(11, at: "/opt/tool", responsible: 10, startedAt: 5)
+        let app = process(10, at: "/Applications/Notes.app/Contents/MacOS/Notes", startedAt: 100)
+        #expect(appNames(of: [tool, app]) == [10: "Notes", 11: "tool"])
+    }
+
     @Test func otherUsersProcessesFollowCoalitionThenParent() {
         let terminal = process(10, at: "/Applications/Terminal.app/Contents/MacOS/Terminal", coalition: 1)
         let orphan = process(11, at: "/usr/bin/login", coalition: 1)

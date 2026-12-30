@@ -1,12 +1,14 @@
 extension Array {
-    /// Largest first, then by name. Apps without a figure come last.
+    /// Largest first, then by name and path. Apps without a figure come last.
     func ranked<Figures>(by value: (Figures) -> Double) -> Self where Element == AppUsage<Figures> {
         // Most apps tie at zero and are compared by name, so each name is extracted from its path only once.
         let entries = map { usage in
             (usage: usage, figure: usage.total.value.map(value) ?? -1, name: usage.app.name)
         }
         let ranked = entries.sorted { first, second in
-            first.figure != second.figure ? first.figure > second.figure : first.name < second.name
+            if first.figure != second.figure { return first.figure > second.figure }
+            if first.name != second.name { return first.name < second.name }
+            return first.usage.app.path < second.usage.app.path
         }
         return ranked.map(\.usage)
     }

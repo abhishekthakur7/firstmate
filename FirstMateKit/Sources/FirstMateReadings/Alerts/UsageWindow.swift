@@ -16,7 +16,8 @@ struct UsageWindow: Sendable {
     /// it opens.
     private static let settlingShare = 1.0 / 12
 
-    let span: TimeInterval
+    /// A change keeps the slots collected so far.
+    var span: TimeInterval
     private var finished: [Slot] = []
     private var current: Slot?
     private var latest: Date?
@@ -63,6 +64,9 @@ struct UsageWindow: Sendable {
             .filter { slot.totals[$0.key] != nil }
     }
 
+    /// How much time the finished slots account for.
+    var covered: TimeInterval { finished.reduce(0) { $0 + $1.covered } }
+
     /// Figures added up over time, so that bytes per second become bytes.
     var sums: [AppIdentity: Double] {
         finished.reduce(into: [:]) { $0.merge($1.totals, uniquingKeysWith: +) }
@@ -92,7 +96,7 @@ struct UsageWindow: Sendable {
     private var slotLength: TimeInterval { span / Self.slotCount }
 
     private var fullCoverage: TimeInterval? {
-        let covered = finished.reduce(0) { $0 + $1.covered }
+        let covered = covered
         return covered >= span * Self.minimumCoverage ? covered : nil
     }
 }

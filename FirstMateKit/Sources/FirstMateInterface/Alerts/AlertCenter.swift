@@ -86,9 +86,12 @@ public final class AlertCenter {
     /// only a button the user presses does.
     private func announce(_ alert: RaisedAlert) {
         revision += 1
-        if snoozes.isSilenced(alert.kind, for: alert.app, at: .now) { return }
+        if let app = alert.app, let end = snoozes.end(of: alert.kind, for: app, at: .now) {
+            Task { await monitor.snooze(alert.kind, for: app, until: end) }
+            return
+        }
         Task {
-            await permissions.refresh()
+            await permissions.refresh(.notifications)
             guard permissions.state(of: .notifications) == .granted else { return }
             await notifier.deliver(AlertNotice(alert, theme: look.theme))
         }

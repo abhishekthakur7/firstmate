@@ -3,6 +3,7 @@ import Testing
 @testable import FirstMateReadings
 
 struct UsageLedgerTests {
+    private let start = ContinuousClock.now
     private let app = process(10, at: "/Applications/App.app/Contents/MacOS/App", coalition: 1)
     private let guest = process(12, at: "/Users/me/Guest.app/Contents/MacOS/Guest", responsible: 12, coalition: 1)
 
@@ -70,6 +71,10 @@ struct UsageLedgerTests {
     }
 
     private func census(_ processes: [ProcessRecord], at time: TimeInterval) -> AppCensus {
-        AppCensus(date: Date(timeIntervalSinceReferenceDate: time), processes: processes)
+        AppCensus(
+            date: Date(timeIntervalSinceReferenceDate: time),
+            instant: start + .seconds(time),
+            processes: processes
+        )
     }
 }
