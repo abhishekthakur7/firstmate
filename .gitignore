@@ -2,6 +2,9 @@
 /mockups/
 /brand/
 
+# Build output of a local experiment
+/rust/target/
+
 # macOS
 .DS_Store
 

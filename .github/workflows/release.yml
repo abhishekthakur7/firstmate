@@ -11,7 +11,11 @@ permissions:
   actions: write
 
 jobs:
+  check:
+    uses: ./.github/workflows/check.yml
+
   release:
+    needs: check
     runs-on: macos-26
     steps:
       - uses: actions/checkout@v7
@@ -33,6 +37,14 @@ jobs:
         run: |
           built=$(scripts/build.sh)
           codesign --verify --deep --strict "$built"
+          # With this entitlement, any other process of the user could read and change the app's memory.
+          for code in "$built" "$built/Contents/Helpers/FirstMateSound"; do
+            entitlements=$(codesign -d --entitlements - "$code")
+            if [[ "$entitlements" == *com.apple.security.get-task-allow* ]]; then
+              echo "::error::$code has the entitlement com.apple.security.get-task-allow."
+              exit 1
+            fi
+          done
           image="firstmate-$(plutil -extract CFBundleShortVersionString raw App/Info.plist).dmg"
           scripts/disk-image.sh "$built" "$image"
           echo "image=$image" >> "$GITHUB_OUTPUT"
@@ -41,6 +53,8 @@ jobs:
         with:
           name: firstmate
           path: ${{ steps.build.outputs.image }}
+          # A second attempt of the same run uploads under the same name.
+          overwrite: true
 
       - name: Publish the release
         if: github.ref_type == 'tag'
@@ -48,8 +62,29 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           IMAGE: ${{ steps.build.outputs.image }}
         run: |
+          # An interrupted upload leaves a draft, and creating the release again would add a second one beside it.
+          # Listing succeeds with nothing to show when there is no release, so a failure here is a real one and stops.
+          isDraft=$(gh release list --json tagName,isDraft \
+            --jq ".[] | select(.tagName == \"$GITHUB_REF_NAME\") | .isDraft")
+          case "$isDraft" in
+            false)
+              echo "$GITHUB_REF_NAME is already published."
+              exit 0
+              ;;
+            true) gh release delete "$GITHUB_REF_NAME" --yes ;;
+          esac
           gh release create "$GITHUB_REF_NAME" "$IMAGE" \
             --title "First Mate ${GITHUB_REF_NAME#v}" --generate-notes
-          # The website's Download button names the file of the newest release, so it has to be published again.
-          gh workflow run website.yml --ref main
-          gh workflow run homebrew.yml --ref main
+
+      # The Download button names the file of the newest release, so the website has to be published again.
+      - name: Update the website
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run website.yml --ref main
+
+      - name: Update the Homebrew cask
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run homebrew.yml --ref main
