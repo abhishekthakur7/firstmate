@@ -6,10 +6,9 @@ scripts/check-layers.sh
 
 # Both install routes promise the macOS 26 SDK, and install-without-xcode.sh promises tools that cannot expand
 # SwiftUI's macros. Building with exactly those, when they are installed, is what holds the code to both.
-# GitHub's runners carry Command Line Tools without Swift Testing, which cannot build the tests, so there the
-# selected Xcode builds instead.
+# A caller that has chosen its tools, as the Check workflow does, keeps them.
 tools=/Library/Developer/CommandLineTools
-if [[ -d "$tools/SDKs/MacOSX26.sdk" && -d "$tools/Library/Developer/Frameworks/Testing.framework" ]]; then
+if [[ -z ${DEVELOPER_DIR:-} && -d "$tools/SDKs/MacOSX26.sdk" ]]; then
     export DEVELOPER_DIR=$tools SDKROOT="$tools/SDKs/MacOSX26.sdk"
 fi
 
