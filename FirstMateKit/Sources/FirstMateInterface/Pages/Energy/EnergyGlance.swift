@@ -5,15 +5,24 @@ import SwiftUI
 
 extension Glance {
     static func energy(_ live: LiveReading<EnergyReading>) -> Glance {
-        Glance(live, label: Label(short: "BATT", name: "Battery")) { snapshot, _ in
-            Figure(
-                value: snapshot.current.battery?.charge.wholePercent ?? "–",
+        Glance(live, label: label(for: live.snapshot?.current)) { snapshot, _ in
+            guard let battery = snapshot.current.battery else {
+                let watts = snapshot.current.powerDraw.map(EnergyWording.wholeWatts)
+                return Figure(
+                    value: watts ?? "–",
+                    spokenValue: watts?.replacing(" W", with: watts == "1 W" ? " watt" : " watts"),
+                    trend: snapshot.trend(of: [.powerDraw], least: EnergyChart.lowestCeiling)
+                )
+            }
+            return Figure(
+                value: battery.charge.wholePercent,
                 trend: snapshot.trend(of: [.batteryLevel], least: 100),
                 isProblem: EnergyVerdict(snapshot).situation.isProblem
             )
-        } row: { snapshot, _ in
+        } row: { snapshot, voice in
             Figure(
-                value: snapshot.current.battery?.charge.wholePercent ?? "–",
+                value: snapshot.current.battery?.charge.wholePercent
+                    ?? snapshot.current.powerDraw.map(EnergyWording(voice: voice).watts) ?? "–",
                 remark: snapshot.current.battery.map { remark(on: $0.activity) } ?? "",
                 trend: snapshot.trend(of: [.powerDraw], least: EnergyChart.lowestCeiling),
                 isProblem: EnergyVerdict(snapshot).situation.isProblem
@@ -21,6 +30,12 @@ extension Glance {
         } tab: {
             EnergyTab(snapshot: $0)
         }
+    }
+
+    /// It is about the battery until a reading says that there is none.
+    private static func label(for reading: EnergyReading?) -> Label {
+        guard let reading, reading.battery == nil else { return Label(short: "BATT", name: "Battery") }
+        return Label(short: "PWR", name: "Power", widestValue: "888 W", widestCompactValue: "888 W")
     }
 
     private static func remark(on activity: BatteryState.Activity) -> String {

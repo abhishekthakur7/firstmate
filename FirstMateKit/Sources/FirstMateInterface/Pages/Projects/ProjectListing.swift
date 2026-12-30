@@ -8,6 +8,7 @@ struct ProjectListing: View {
     @Environment(\.contentScale) private var scale
     @Environment(ActionFlow.self) private var actions
     let projects: [ProjectStatus]
+    let board: ProjectBoard
 
     private var wording: ProjectWording { ProjectWording(voice: theme.voice) }
 
@@ -18,7 +19,10 @@ struct ProjectListing: View {
                 title: wording.idleTitle(idle, scale: scale),
                 detail: wording.idleDetail(idle, scale: scale),
                 tone: .idle,
-                remedy: .init(title: "Stop Idle…") { actions.request(StopRequest(scope: .idle, servers: idle)) }
+                mascot: .asleep,
+                remedy: .init(title: "Stop Idle…") {
+                    actions.request(StopRequest(scope: .idle(isStillIdle: board.isIdle), servers: idle))
+                }
             )
         } else if scale == .full {
             PageOpening(wording.opening(for: projects))
@@ -53,11 +57,11 @@ struct ProjectListing: View {
             name: server.name,
             detail: scale == .full ? wording.detail(of: status, now: .now) : wording.shortDetail(of: status, now: .now),
             note: "\(server.command.text)\n\(server.folder.abbreviatingHome)",
-            ports: server.ports.map(entry),
+            ports: server.ports.map { entry(for: $0, of: server) },
             value: wording.memory(status.memory),
             stop: stop([status], title: "Stop…", scope: .server),
             menuItems: server.ports.map { port in
-                TableMenuItem("Port " + String(port), items: menuItems(for: port))
+                TableMenuItem("Port " + String(port), items: menuItems(for: port, of: server))
             } + [
                 TableMenuItem("Show Folder in Finder") { reveal(server.folder) },
                 TableMenuItem("Copy", items: [
@@ -69,22 +73,32 @@ struct ProjectListing: View {
         )
     }
 
-    private func entry(for port: UInt16) -> ProjectList.Port {
-        ProjectList.Port(port, address: address(of: port), open: { open(port) }, menuItems: menuItems(for: port))
+    private func entry(for port: UInt16, of server: DevServer) -> ProjectList.Port {
+        let address = address(of: port, on: server)
+        let isDatabase = server.isDatabase
+        return ProjectList.Port(
+            port,
+            label: (isDatabase ? "Copy address of port " : "Open port ") + String(port),
+            note: (isDatabase ? "Copy " : "Open ") + address,
+            perform: { if isDatabase { NSPasteboard.copy(address) } else { open(address) } },
+            menuItems: menuItems(for: port, of: server)
+        )
     }
 
-    private func menuItems(for port: UInt16) -> [TableMenuItem] {
-        [
-            TableMenuItem("Open in Browser") { open(port) },
-            TableMenuItem("Copy Address") { NSPasteboard.copy(address(of: port)) },
+    private func menuItems(for port: UInt16, of server: DevServer) -> [TableMenuItem] {
+        let address = address(of: port, on: server)
+        return (server.isDatabase ? [] : [TableMenuItem("Open in Browser") { open(address) }]) + [
+            TableMenuItem("Copy Address") { NSPasteboard.copy(address) },
             TableMenuItem("Copy Port") { NSPasteboard.copy(String(port)) },
         ]
     }
 
-    private func address(of port: UInt16) -> String { "http://localhost:" + String(port) }
+    private func address(of port: UInt16, on server: DevServer) -> String {
+        (server.isDatabase ? "" : "http://") + "localhost:" + String(port)
+    }
 
-    private func open(_ port: UInt16) {
-        if let url = URL(string: address(of: port)) { NSWorkspace.shared.open(url) }
+    private func open(_ address: String) {
+        if let url = URL(string: address) { NSWorkspace.shared.open(url) }
     }
 
     private func stop(_ servers: [ServerStatus], title: String, scope: StopRequest.Scope) -> ProjectList.Stop {

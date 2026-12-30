@@ -11,10 +11,10 @@ struct PortButtons: View {
     var body: some View {
         HStack(spacing: 4) {
             ForEach(ports.prefix(limit)) { port in
-                Button(action: port.open) { label(port.title) }
+                Button(action: port.perform) { label(port.title) }
                     .buttonStyle(.plain)
-                    .help("Open \(port.address)")
-                    .accessibilityLabel("Open port \(String(port.id))")
+                    .help(port.note)
+                    .accessibilityLabel(port.label)
                     .contextMenu { TableMenuItems(items: port.menuItems) }
             }
             if ports.count > limit {

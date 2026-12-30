@@ -7,13 +7,14 @@ extension Glance {
     static func network(_ live: LiveReading<NetworkReading>) -> Glance {
         let label = Label(
             short: "NET", name: "Network",
-            isShownBesideValue: false, widestValue: "↓ 88.8 MB ↑ 888 KB", widestCompactValue: "↓888K"
+            isShownBesideValue: false, widestValue: "↓ 88.8 MB ↑ 88.8 MB", widestCompactValue: "↓88.8M"
         )
         return Glance(live, label: label) { snapshot, _ in
             let down = ByteText.rate(snapshot.current.speed.down), up = ByteText.rate(snapshot.current.speed.up)
             return Figure(
                 value: "↓ \(down.amount) ↑ \(up.amount)",
                 compactValue: "↓\(down.compact)",
+                spokenValue: "\(down.spoken) per second down, \(up.spoken) up",
                 trend: trend(in: snapshot)
             )
         } row: { snapshot, voice in

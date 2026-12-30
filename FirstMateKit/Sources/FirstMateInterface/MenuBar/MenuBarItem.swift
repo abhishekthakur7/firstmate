@@ -10,11 +10,13 @@ final class MenuBarItem: NSObject {
         let spacing: Double
         let themeID: String
 
-        /// The icon shows no figures, only whether any of them is a problem.
         fileprivate func looksLike(_ other: Contents) -> Bool {
-            if self == other { return true }
-            return display == .icon && other.display == .icon && spacing == other.spacing && themeID == other.themeID
-                && readings.contains(where: \.isProblem) == other.readings.contains(where: \.isProblem)
+            guard display == other.display, spacing == other.spacing, themeID == other.themeID else { return false }
+            // The icon stands for all readings together, however many there are.
+            if display == .icon {
+                return readings.contains(where: \.isProblem) == other.readings.contains(where: \.isProblem)
+            }
+            return readings.elementsEqual(other.readings) { $0.looksLike($1, in: display) }
         }
     }
 
@@ -40,7 +42,8 @@ final class MenuBarItem: NSObject {
         guard contents != self.contents else { return }
         let looksTheSame = self.contents.map(contents.looksLike) ?? false
         self.contents = contents
-        item.button?.setAccessibilityLabel(Self.accessibilityLabel(for: contents.readings))
+        let label = Self.accessibilityLabel(for: contents.readings)
+        if label != item.button?.accessibilityLabel() { item.button?.setAccessibilityLabel(label) }
         if looksTheSame { return }
         let picture = MenuBarPicture(
             readings: contents.readings, display: contents.display, spacing: contents.spacing, style: style
@@ -78,7 +81,7 @@ final class MenuBarItem: NSObject {
     }
 
     private static func accessibilityLabel(for readings: [MenuBarReading]) -> String {
-        let phrases = readings.map { "\($0.label) \($0.value)\($0.isProblem ? ", under pressure" : "")" }
+        let phrases = readings.map { $0.spokenText + ($0.isProblem ? ", needs attention" : "") }
         return "First Mate. " + phrases.joined(separator: ". ")
     }
 }

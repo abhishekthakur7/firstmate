@@ -9,7 +9,7 @@ extension Page {
             look: PageLook(title: "Projects", symbol: "folder", subject: .projects),
             subtitle: { ProjectWording(voice: $0).subtitle },
             placement: .thisMac,
-            value: { board.projects.map { String($0.count) } },
+            value: { board.serverCount.map { String($0) } },
             popoverTab: .init(title: "Dev servers") { ProjectsTab(board: board) },
             listsApps: false,
             takesNumberKey: false
@@ -27,7 +27,7 @@ struct ProjectsPage: View {
         HeldWhileHidden { board.projects } content: { projects in
             if let projects, !projects.isEmpty {
                 PageLayout {
-                    ProjectListing(projects: projects)
+                    ProjectListing(projects: projects, board: board)
                     Text(ProjectWording(voice: theme.voice).summary(of: projects))
                         .font(theme.typography.caption)
                         .foregroundStyle(theme.palette.tertiaryInk)

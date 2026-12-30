@@ -7,16 +7,15 @@ import Observation
 public final class MenuBar {
     private struct Contents: Sendable {
         let theme: any Theme
-        /// Those of each item, from left to right.
-        let items: [[MenuBarReading]]
+        /// From left to right.
+        let items: [(name: MenuBarReading.ID?, readings: [MenuBarReading])]
         let display: MenuBarDisplay
         let spacing: Double
     }
 
     private let popover: MenuBarPopover
-    /// The readings of each item in `items`.
-    private var arrangement: [[MenuBarReading.ID]] = []
-    private var items: [MenuBarItem] = []
+    /// By name.
+    private var items: [MenuBarReading.ID?: MenuBarItem] = [:]
 
     /// - Parameter actions: The popover's own, so that its dialogs appear in it and not in the main window.
     public init(
@@ -49,20 +48,19 @@ public final class MenuBar {
     ) -> Contents {
         let theme = look.theme
         let readings = pages.menuBarReadings(chosenIn: preferences, voice: theme.voice)
-        let staysTogether = preferences.arrangement == .together || preferences.display == .icon || readings.isEmpty
         return Contents(
             theme: theme,
-            items: !preferences.presence.showsMenuBarItem ? [] : staysTogether ? [readings] : readings.map { [$0] },
+            items: preferences.presence.showsMenuBarItem
+                ? preferences.arrangement.items(for: readings, display: preferences.display) : [],
             display: preferences.display,
             spacing: preferences.spacing
         )
     }
 
     private func show(_ contents: Contents) {
-        let arrangement = contents.items.map { $0.map(\.id) }
-        if arrangement != self.arrangement { arrange(arrangement) }
-        for (item, readings) in zip(items, contents.items) {
-            item.show(
+        arrange(contents.items.map(\.name))
+        for (name, readings) in contents.items {
+            items[name]?.show(
                 .init(
                     readings: readings, display: contents.display, spacing: contents.spacing, themeID: contents.theme.id
                 ),
@@ -71,19 +69,17 @@ public final class MenuBar {
         }
     }
 
-    /// A single item is kept when only its readings change, so that it does not lose its place.
-    private func arrange(_ arrangement: [[MenuBarReading.ID]]) {
-        let keepsSingleItem = arrangement.count == 1 && self.arrangement.count == 1
-        self.arrangement = arrangement
-        if keepsSingleItem { return }
+    /// Leaves alone the items that stay, because macOS forgets where the user dragged an item once it is removed.
+    private func arrange(_ names: [MenuBarReading.ID?]) {
+        guard Set(names) != Set(items.keys) else { return }
         popover.close()
-        items.forEach { $0.remove() }
-        // macOS puts each new item to the left of the ones before it.
-        items = arrangement.reversed().map { readings in
-            MenuBarItem(name: arrangement.count > 1 ? readings.first : nil) { [popover] item, reading in
-                popover.toggle(reading, below: item)
-            }
+        for (name, item) in items where !names.contains(name) {
+            item.remove()
+            items.removeValue(forKey: name)
         }
-        .reversed()
+        // macOS puts each new item to the left of the ones before it.
+        for name in names.reversed() where items[name] == nil {
+            items[name] = MenuBarItem(name: name) { [popover] item, reading in popover.toggle(reading, below: item) }
+        }
     }
 }

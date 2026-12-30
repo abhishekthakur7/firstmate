@@ -3,15 +3,17 @@ import FirstMateDesign
 extension Page {
     func menuBarReading(in voice: Voice) -> MenuBarReading? {
         guard let glance else { return nil }
-        let figure = glance.menuBar(voice)
+        let label = glance.label, figure = glance.menuBar(voice)
+        let missing = "–", value = figure?.value ?? missing
         return MenuBarReading(
             id: id,
-            label: glance.label.short,
-            value: figure?.value ?? "–",
-            showsLabelBesideValue: glance.label.isShownBesideValue || figure == nil,
+            label: label.short,
+            spokenText: "\(label.name) \(value == missing ? "not available" : figure?.spokenValue ?? value)",
+            value: value,
+            showsLabelBesideValue: label.isShownBesideValue || figure == nil,
             compactValue: figure?.compactValue,
-            widestValue: glance.label.widestValue,
-            widestCompactValue: glance.label.widestCompactValue,
+            widestValue: label.widestValue,
+            widestCompactValue: label.widestCompactValue,
             levels: figure?.trend.levels.suffix(8) ?? [],
             isProblem: figure?.isProblem ?? false
         )

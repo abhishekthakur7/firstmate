@@ -5,16 +5,23 @@ import SwiftUI
 
 extension Glance {
     static func sensors(_ live: LiveReading<SensorReading>) -> Glance {
-        let label = Label(short: "TEMP", name: "CPU temperature", widestValue: "100°", widestCompactValue: "100°")
-        return Glance(live, label: label) { snapshot, voice in
-            Figure(
-                value: snapshot.current.processor.map(SensorWording(voice: voice).temperature) ?? "–",
+        Glance(live, label: label(isEstimate: live.snapshot?.current.processor?.isEstimate ?? false)) {
+            snapshot, voice in
+            let processor = snapshot.current.processor
+            return Figure(
+                value: processor.map(SensorWording(voice: voice).temperature) ?? "–",
+                spokenValue: processor.map { ($0.isEstimate ? "about " : "") + $0.celsius.temperatureText },
                 trend: snapshot.trend(of: [.processorTemperature], least: 100),
                 isProblem: SensorVerdict(snapshot).isProblem
             )
         } tab: {
             SensorTab(snapshot: $0)
         }
+    }
+
+    private static func label(isEstimate: Bool) -> Label {
+        let widest = isEstimate ? "~100°" : "100°"
+        return Label(short: "TEMP", name: "CPU temperature", widestValue: widest, widestCompactValue: widest)
     }
 }
 

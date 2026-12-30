@@ -17,7 +17,6 @@ struct NetworkWording {
     var downLabel: String { "Down" }
     var upLabel: String { "Up" }
     var detailsTitle: String { voice.pick(plain: "Details", terse: "Details…") }
-    var missingNetworkName: String { "Needs Location" }
     var offlineRemark: String { voice.pick(plain: "This Mac is not connected to anything.", terse: "Not connected") }
 
     func opening(for verdict: NetworkVerdict) -> Opening {
@@ -41,6 +40,10 @@ struct NetworkWording {
         case 1: "\(apps[0].name) accounts for the largest part."
         default: "\(apps[0].name) and \(apps[1].name) account for the largest part."
         }
+    }
+
+    func missingNetworkName(permission: PermissionState) -> String {
+        permission == .granted ? "Name not available" : "Needs Location"
     }
 
     func name(of strength: WiFiLink.Strength) -> String {

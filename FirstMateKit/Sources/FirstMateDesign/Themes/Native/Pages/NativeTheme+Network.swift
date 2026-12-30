@@ -17,6 +17,11 @@ extension NativeTheme {
                 ForEach([content.interface, content.network, content.address].compactMap(\.self)) {
                     LabeledFigure($0.label, value: $0.value)
                 }
+                if let action = content.networkAction {
+                    Button(action.title, action: action.perform)
+                        .controlSize(.small)
+                        .frame(maxWidth: .infinity, alignment: .trailing)
+                }
                 Spacer(minLength: 4)
                 HStack {
                     if let signal = content.signal {

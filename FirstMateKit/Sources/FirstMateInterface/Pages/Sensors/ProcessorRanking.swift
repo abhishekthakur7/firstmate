@@ -4,36 +4,37 @@ import FirstMateReadings
 import SwiftUI
 
 struct ProcessorRanking: View {
-    private struct Request: Hashable {
-        let range: HistoryRange
-        let end: Date
-    }
-
     @Environment(\.theme) private var theme
-    @Environment(HistoryLibrary.self) private var library
     let period: ChartPeriod
     let processor: LiveReading<CPUReading>
-    /// Owned by the chart, because this view is recreated whenever the pointer enters or leaves it.
-    @Binding var history: [ReadingSample]
+    /// The processor's samples for a period other than the live one. Nil until they have been read.
+    let history: [ReadingSample]?
 
     var body: some View {
-        HeldWhileHidden { processor.snapshot?.recent } content: { recent in
+        if period.range == .live {
+            HeldWhileHidden { processor.snapshot?.recent } content: { ranking(of: $0 ?? []) }
+        } else if let history {
+            ranking(of: history)
+        } else {
             Ranking(
-                title: CPUWording(voice: theme.voice).rankingTitle,
-                period: ChartPeriod(
-                    range: period.range,
-                    end: period.end,
-                    samples: period.range == .live ? recent ?? [] : history,
-                    pointedAge: period.pointedAge
-                ),
-                voice: theme.voice,
-                color: theme.palette.hue(of: .cpu)
-            ) { $0.percent(decimals: theme.metrics.figureDecimals) }
+                title: title,
+                subtitle: period.subtitle(in: theme.voice),
+                entries: [],
+                color: color,
+                emptyText: "Reading history…"
+            )
         }
-        .task(id: period.range == .live ? nil : Request(range: period.range, end: period.end)) {
-            guard let span = period.range.span else { return }
-            let samples = await library.samples(of: CPUReading.id, over: span, endingAt: period.end)
-            if !Task.isCancelled { history = samples }
-        }
+    }
+
+    private var title: String { CPUWording(voice: theme.voice).rankingTitle }
+    private var color: Color { theme.palette.hue(of: .cpu) }
+
+    private func ranking(of samples: [ReadingSample]) -> Ranking {
+        Ranking(
+            title: title,
+            period: ChartPeriod(range: period.range, end: period.end, samples: samples, pointedAge: period.pointedAge),
+            voice: theme.voice,
+            color: color
+        ) { $0.percent(decimals: theme.metrics.figureDecimals) }
     }
 }

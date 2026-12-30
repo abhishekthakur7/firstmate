@@ -4,7 +4,11 @@ import FirstMateReadings
 import SwiftUI
 
 struct NetworkCards: View {
+    /// Bytes per second. Nearly every app exchanges a little now and then, and quitting one for that gains nothing.
+    private static let leastNotableTraffic = 1_000.0
+
     @Environment(\.theme) private var theme
+    @Environment(PermissionCenter.self) private var permissions
     let snapshot: ReadingSnapshot<NetworkReading>
     let wording: NetworkWording
 
@@ -15,7 +19,7 @@ struct NetworkCards: View {
             now
             transferred
             connection
-            if let app = reading.apps.leader(), app.total.value != nil { topApp(app) }
+            topApp
         }
     }
 
@@ -76,8 +80,13 @@ struct NetworkCards: View {
                 symbol: connection.wiFi == nil ? "network" : "wifi",
                 interface: .init(label: "Interface", value: connection.interfaceName),
                 network: connection.wiFi.map {
-                    .init(label: "Network", value: $0.networkName.value ?? wording.missingNetworkName)
+                    .init(
+                        label: "Network",
+                        value: $0.networkName.value
+                            ?? wording.missingNetworkName(permission: permissions.state(of: .location))
+                    )
                 },
+                networkAction: connection.wiFi.flatMap { $0.networkName.value == nil ? networkNameAction : nil },
                 signal: connection.wiFi.map { wording.name(of: $0.strength) },
                 address: .init(label: "Address", value: connection.localAddress ?? "–"),
                 details: .init(
@@ -95,11 +104,28 @@ struct NetworkCards: View {
         }
     }
 
-    private func topApp(_ usage: AppUsage<NetworkFigures>) -> some View {
-        TopAppCard(
-            usage: usage,
-            value: usage.total.text { ByteText.rate($0.total).text },
-            remark: wording.direction(of: usage.total.value ?? .zero)
-        )
+    private var networkNameAction: TitledAction? {
+        if permissions.isWaiting(for: .location) { return nil }
+        return switch permissions.state(of: .location) {
+        case .notAsked: .init(title: "Allow Location…") { permissions.ask(for: .location) }
+        case .refused: .init(title: "Open Settings…") { permissions.openSettings(for: .location) }
+        case .granted: nil
+        }
+    }
+
+    @ViewBuilder private var topApp: some View {
+        if let usage = reading.apps.leader(), let figures = usage.total.value, figures.total >= Self.leastNotableTraffic {
+            TopAppCard(
+                usage: usage,
+                value: usage.total.text { ByteText.rate($0.total).text },
+                remark: wording.direction(of: figures)
+            )
+        } else {
+            Card(theme.voice.topAppTitle) {
+                Text("No app stands out right now.")
+                    .font(theme.typography.label)
+                    .foregroundStyle(theme.palette.secondaryInk)
+            }
+        }
     }
 }

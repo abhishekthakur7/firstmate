@@ -1,4 +1,9 @@
 public struct DevServer: Sendable, Identifiable {
+    /// Programs that no browser can talk to.
+    private static let databases: Set = [
+        "postgres", "mysqld", "mariadbd", "redis-server", "valkey-server", "mongod", "memcached",
+    ]
+
     /// The listening process and everything it started, except other servers.
     public let processes: [ProcessRecord]
     public let runtime: ServerRuntime?
@@ -13,6 +18,8 @@ public struct DevServer: Sendable, Identifiable {
     public var name: String { command.title(in: runtime) ?? main.name }
 
     public var kind: String { runtime?.rawValue ?? main.name }
+
+    public var isDatabase: Bool { Self.databases.contains(main.executablePath.fileName) }
 
     init(_ listening: ListeningProcess, processes: [ProcessRecord]) {
         self.processes = processes

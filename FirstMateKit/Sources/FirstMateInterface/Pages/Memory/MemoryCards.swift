@@ -33,9 +33,9 @@ struct MemoryCards: View {
                 status: wording.name(of: reading.pressure),
                 isProblem: reading.pressure == .high || reading.pressure == .critical
             )
-            HistorySummaryReader(over: .kept, of: snapshot) { summary in
-                let kept = summary(.kept), used = kept.series[.memoryUsed]
-                CaptionedLines(kept.coverage.title(in: wording.voice)) {
+            HistorySummaryReader(over: .today, of: snapshot) { summary in
+                let today = summary(.today), used = today.series[.memoryUsed]
+                CaptionedLines(today.coverage.title(in: wording.voice)) {
                     LabeledFigure("Average", value: used?.average.wholePercent ?? "–")
                     LabeledFigure("Peak", value: used?.peak.wholePercent ?? "–")
                 }

@@ -9,8 +9,22 @@ struct StopDialog: View {
 
     var body: some View {
         let wording = ProjectWording(voice: theme.voice)
+        let icon = Image(nsImage: NSWorkspace.shared.icon(for: .folder))
+        if request.servers.isEmpty {
+            Dialog(
+                icon: icon,
+                title: wording.nothingIdleTitle,
+                message: wording.nothingIdleDetail,
+                choices: [Dialog.Choice("OK", role: .standard) { actions.closePrompt() }]
+            )
+        } else {
+            question(wording, icon: icon)
+        }
+    }
+
+    private func question(_ wording: ProjectWording, icon: Image) -> some View {
         Dialog(
-            icon: Image(nsImage: NSWorkspace.shared.icon(for: .folder)),
+            icon: icon,
             title: wording.question(request),
             items: request.servers.map { status in
                 Dialog.Item(

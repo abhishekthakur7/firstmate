@@ -4,6 +4,8 @@ import FirstMateReadings
 import SwiftUI
 
 struct GPUCards: View {
+    private static let leastNotablePercent = 1.0
+
     @Environment(\.theme) private var theme
     let snapshot: ReadingSnapshot<GPUReading>
     let wording: GPUWording
@@ -15,7 +17,7 @@ struct GPUCards: View {
             now
             memory
             TodayCard(snapshot: snapshot, series: .gpuLoad, valueLabel: \.wholePercent)
-            if let app = reading.apps.leader() { topApp(app) }
+            topApp
         }
     }
 
@@ -42,12 +44,21 @@ struct GPUCards: View {
         }
     }
 
-    private func topApp(_ usage: AppUsage<GPUFigures>) -> some View {
-        TopAppCard(
-            usage: usage,
-            value: usage.total.text { $0.percent.percent(decimals: theme.metrics.figureDecimals) },
-            remark: wording.topAppRemark,
-            concern: MacConcern(GPUVerdict(snapshot))
-        )
+    @ViewBuilder private var topApp: some View {
+        if let usage = reading.apps.leader(), let figures = usage.total.value,
+           figures.percent >= Self.leastNotablePercent {
+            TopAppCard(
+                usage: usage,
+                value: usage.total.text { $0.percent.percent(decimals: theme.metrics.figureDecimals) },
+                remark: wording.topAppRemark,
+                concern: MacConcern(GPUVerdict(snapshot))
+            )
+        } else {
+            Card(theme.voice.topAppTitle) {
+                Text("No app stands out right now.")
+                    .font(theme.typography.label)
+                    .foregroundStyle(theme.palette.secondaryInk)
+            }
+        }
     }
 }

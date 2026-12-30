@@ -27,6 +27,15 @@ public final class ProjectBoard {
         }
     }
 
+    /// Nil until the first reading is in. Does without the figures, which change more often than the servers do.
+    var serverCount: Int? {
+        discovery.snapshot?.current.projects.reduce(0) { $0 + $1.servers.count }
+    }
+
+    func isIdle(_ server: DevServer) -> Bool {
+        if case .idle = activityWatch.activity(of: server.id) { true } else { false }
+    }
+
     /// Nil until the first reading is in.
     var projects: [ProjectStatus]? {
         guard let reading = discovery.snapshot?.current else { return nil }
