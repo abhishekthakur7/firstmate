@@ -11,7 +11,7 @@ const countServers = list => list.reduce((sum, { servers }) => sum + servers.len
 
 const summary = () => {
   const count = countServers(running);
-  if (!count) return ['No dev servers running.', 'Start one from a terminal or your editor and it will show up here, sorted by project folder.'];
+  if (!count) return ['No dev servers running.', 'Start one from a terminal or your editor and it will show up here, sorted by project folder. Servers inside containers are not listed.'];
   const sentence = `${NUMBERS[count - 1]} dev ${count === 1 ? 'server is' : 'servers are'} running.`;
   if (running.length > 1) return [sentence, `They belong to ${running.length} projects.`];
   return [sentence, `${count === 1 ? 'It belongs' : 'They all belong'} to ${running[0].name}.`];
