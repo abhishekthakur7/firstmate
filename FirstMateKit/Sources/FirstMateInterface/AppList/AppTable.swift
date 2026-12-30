@@ -40,6 +40,7 @@ struct AppTable<Figures: Summable>: View {
     @Environment(\.theme) private var theme
     @Environment(\.searchQuery) private var searchQuery
     @Environment(ActionFlow.self) private var actions
+    @Environment(Navigation.self) private var navigation
     @Environment(LiveReading<ResponsivenessReading>.self) private var responsiveness
     @AppStorage(MacOSListing.key) private var listsMacOS = MacOSListing.isOnAtFirst
     /// Each page's list has figures of its own, so their type tells the pages apart.
@@ -77,7 +78,10 @@ struct AppTable<Figures: Summable>: View {
             },
             menuItems: { id in
                 item(withID: id).map { item in
-                    item.target.menuItems(figure: rankingText(of: item.figures)) {
+                    item.target.menuItems(
+                        figure: rankingText(of: item.figures),
+                        showOnChart: { navigation.showOnChart(item.target.app) }
+                    ) {
                         actions.showOpenFiles(of: item.target)
                     }
                 } ?? []

@@ -61,6 +61,7 @@ public struct MainWindow: View {
             .environment(history)
             .environment(responsiveness)
             .environment(navigation)
+            .environment(\.revealRequests, navigation.revealRequests)
             .environment(alerts)
             .environment(permissions)
             .tracksWindowVisibility()

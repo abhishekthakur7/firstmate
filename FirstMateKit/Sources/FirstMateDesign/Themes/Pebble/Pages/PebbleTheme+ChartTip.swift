@@ -6,7 +6,8 @@ extension PebbleTheme {
         VStack(alignment: .leading, spacing: 3) {
             Text(content.title).fontWeight(.semibold)
             ForEach(content.figures) { figure in
-                Text("\(figure.name): \(Text(figure.value).fontWeight(.semibold))")
+                let peak = figure.peak.map { " · peak \($0)" } ?? ""
+                Text("\(figure.name): \(Text(figure.value).fontWeight(.semibold))\(peak)")
             }
         }
         .font(typography.label)

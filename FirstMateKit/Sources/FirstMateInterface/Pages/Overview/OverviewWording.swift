@@ -11,6 +11,56 @@ struct OverviewWording {
         voice.pick(plain: "100% is one processor core, fully busy", terse: "Percent of one core")
     }
 
+    var topAppsDetail: String {
+        voice.pick(plain: "Amounts of data are estimated from average rates", terse: "Data amounts are estimates")
+    }
+
+    func topAppsTitle(over coverage: HistoryCoverage) -> String {
+        let period: HistoryCoverage = coverage == .sinceLaunch ? .today : coverage
+        return "Top apps " + period.title(in: voice).lowercasedFirst
+    }
+
+    func noTopApps(over coverage: HistoryCoverage) -> String {
+        coverage == .sinceLaunch
+            ? "There is no record of the day while history is off. You can turn it on in Settings."
+            : "No app has stood out today."
+    }
+
+    func name(of measure: TopAppsToday.Measure) -> String {
+        switch measure {
+        case .processor: voice.pick(plain: "Processor", terse: PageLook.cpu.title)
+        case .energy: PageLook.energy.title
+        case .network: PageLook.network.title
+        case .disk: PageLook.disk.title
+        }
+    }
+
+    func figure(of entry: TopAppsToday.Entry, percentDecimals: Int) -> String {
+        switch entry.measure {
+        case .processor:
+            let percent = entry.average.percent(decimals: percentDecimals)
+            return voice.pick(plain: "averaged \(percent) of a core", terse: "\(percent) avg")
+        case .energy:
+            let energy = EnergyWording(voice: voice)
+            return voice.pick(
+                plain: "about \(energy.watts(entry.average)) on average",
+                terse: "\(energy.estimatedWatts(entry.average)) avg"
+            )
+        case .network:
+            return amount(of: entry) { voice.pick(plain: "about \($0) moved", terse: "~\($0)") }
+        case .disk:
+            return amount(of: entry) {
+                voice.pick(plain: "about \($0) read and written", terse: "~\($0) read + written")
+            }
+        }
+    }
+
+    private func amount(of entry: TopAppsToday.Entry, words: (String) -> String) -> String {
+        if let total = entry.estimatedTotal { return words(ByteText.storage(total, decimals: 1).text) }
+        let rate = ByteText.rate(entry.average).text
+        return voice.pick(plain: "averaged \(rate)", terse: "\(rate) avg")
+    }
+
     func status(
         for verdict: MacVerdict,
         freeStorage: Double?

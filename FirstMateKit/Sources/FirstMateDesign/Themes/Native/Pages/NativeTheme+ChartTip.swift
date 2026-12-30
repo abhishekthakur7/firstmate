@@ -9,7 +9,7 @@ extension NativeTheme {
                     Circle().fill(figure.color).frame(width: 7, height: 7)
                     Text(figure.name)
                     Spacer(minLength: 16)
-                    Text(figure.value).fontWeight(.semibold)
+                    Text("\(Text(figure.value).fontWeight(.semibold))\(figure.peak.map { " · peak \($0)" } ?? "")")
                 }
             }
         }

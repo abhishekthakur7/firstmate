@@ -6,6 +6,8 @@ public struct ChartStyle: Sendable {
     public let lineWidth: CGFloat
     /// Opacity of the area below the first series.
     public let fill: (top: Double, bottom: Double)
+    /// Opacity of the area between a line and its peaks.
+    public let peakOpacity: Double
     public let fillsSecondSeries: Bool
     /// Fractions of the full height that get a horizontal line and a label.
     public let gridFractions: [Double]

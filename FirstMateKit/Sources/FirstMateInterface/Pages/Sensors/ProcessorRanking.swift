@@ -3,38 +3,50 @@ import FirstMateMonitoring
 import FirstMateReadings
 import SwiftUI
 
+/// The apps that kept the processor busy while it had the temperatures of a chart. Choosing one shows its line on
+/// the CPU page.
 struct ProcessorRanking: View {
+    private struct Request: Hashable {
+        let range: HistoryRange
+        let end: Date
+    }
+
     @Environment(\.theme) private var theme
+    @Environment(HistoryLibrary.self) private var library
+    @Environment(Navigation.self) private var navigation
+    @State private var loaded: PeriodApps?
     let period: ChartPeriod
     let processor: LiveReading<CPUReading>
-    /// The processor's samples for a period other than the live one. Nil until they have been read.
-    let history: [ReadingSample]?
+    let pointer: ChartPointer
+    let restingAge: TimeInterval?
 
     var body: some View {
-        if period.range == .live {
-            HeldWhileHidden { processor.snapshot?.recent } content: { ranking(of: $0 ?? []) }
-        } else if let history {
-            ranking(of: history)
-        } else {
-            Ranking(
-                title: title,
-                subtitle: period.subtitle(in: theme.voice),
-                entries: [],
-                color: color,
-                emptyText: "Reading history…"
-            )
+        HeldWhileHidden { processor.snapshot?.recent } content: { recent in
+            PeriodRanking(
+                apps: shown(recent: recent ?? []),
+                figure: CPUChart.appFigure(in: theme),
+                pointer: pointer,
+                restingAge: restingAge,
+                chosen: nil
+            ) { [navigation] app in
+                navigation.showPage(of: CPUReading.id)
+                navigation.showOnChart(app)
+            }
+        }
+        .task(id: period.range == .live ? nil : Request(range: period.range, end: period.end)) {
+            guard let span = period.range.span else { return loaded = nil }
+            let samples = await library.samples(of: CPUReading.id, over: span, endingAt: period.end)
+            if !Task.isCancelled { loaded = apps(over: samples) }
         }
     }
 
-    private var title: String { CPUWording(voice: theme.voice).rankingTitle }
-    private var color: Color { theme.palette.hue(of: .cpu) }
+    /// Until a newly chosen range has been read, the previous one stays, with its own label.
+    private func shown(recent: [ReadingSample]) -> PeriodApps {
+        if period.range != .live, let loaded { return loaded }
+        return PeriodApps(in: ChartPeriod(range: .live, end: period.end, samples: recent), following: nil)
+    }
 
-    private func ranking(of samples: [ReadingSample]) -> Ranking {
-        Ranking(
-            title: title,
-            period: ChartPeriod(range: period.range, end: period.end, samples: samples, pointedAge: period.pointedAge),
-            voice: theme.voice,
-            color: color
-        ) { $0.percent(decimals: theme.metrics.figureDecimals) }
+    private func apps(over samples: [ReadingSample]) -> PeriodApps {
+        PeriodApps(in: ChartPeriod(range: period.range, end: period.end, samples: samples), following: nil)
     }
 }

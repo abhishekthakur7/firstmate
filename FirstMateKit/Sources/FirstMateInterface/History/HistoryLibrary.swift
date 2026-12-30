@@ -50,6 +50,12 @@ public final class HistoryLibrary {
         await archive.samples(of: reading, since: end.addingTimeInterval(-span))
     }
 
+    /// Empty when history is off.
+    func samples(of reading: ReadingID, over period: HistoryPeriod, endingAt end: Date) async -> [ReadingSample] {
+        guard retention != .off else { return [] }
+        return await archive.samples(of: reading, since: period.start(at: end, keeping: retention, calendar: .current))
+    }
+
     /// Each period is read by itself, so that a short one gets the finest detail that is kept for it.
     func summaries(
         of reading: ReadingID,

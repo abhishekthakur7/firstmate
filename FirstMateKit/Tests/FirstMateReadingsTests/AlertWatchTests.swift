@@ -123,6 +123,34 @@ struct AlertWatchTests {
         #expect(run(&watch, minutes: 40..<42) { cpu($0, [editor: 150]) }.count == 1)
     }
 
+    @Test func lowDiskSpaceIsReportedOnceItLastsAndAgainOnlyAfterRecovering() {
+        var watch = AlertWatch(rules: [AlertRule(.lowDiskSpace, limit: 10e9, window: 120)])
+        #expect(run(&watch, minutes: 0..<3) { disk($0, free: nil) }.isEmpty)
+        #expect(run(&watch, minutes: 3..<6) { disk($0, free: 10e9) }.isEmpty)
+        // Two spells of low space that are each too short.
+        #expect(run(&watch, minutes: 6..<7) { disk($0, free: 9e9) }.isEmpty)
+        #expect(run(&watch, minutes: 7..<8) { disk($0, free: 10e9) }.isEmpty)
+        #expect(run(&watch, minutes: 8..<10) { disk($0, free: 9e9) }.isEmpty)
+        let alerts = run(&watch, minutes: 10..<15) { disk($0, free: 9e9) }
+        #expect(alerts.map(\.cause) == [.lowDiskSpace(free: 9e9, total: 500e9)])
+        // Above the limit, but not by the fifth that counts as recovered, and then recovered for too short a time.
+        #expect(run(&watch, minutes: 15..<19) { disk($0, free: 11e9) }.isEmpty)
+        #expect(run(&watch, minutes: 19..<20) { disk($0, free: 12e9) }.isEmpty)
+        #expect(run(&watch, minutes: 20..<24) { disk($0, free: 9e9) }.isEmpty)
+        #expect(run(&watch, minutes: 24..<27) { disk($0, free: 12e9) }.isEmpty)
+        #expect(run(&watch, minutes: 27..<31) { disk($0, free: 8e9) }.count == 1)
+    }
+
+    @Test func newDiskSpaceLimitIsReportedUnlessAlreadyCrossed() {
+        func rule(_ limit: Double) -> AlertRule { AlertRule(.lowDiskSpace, limit: limit, window: 120) }
+        var watch = AlertWatch(rules: [rule(50e9)])
+        #expect(run(&watch, minutes: 0..<4) { disk($0, free: 26e9) }.count == 1)
+        watch.apply([rule(25e9)])
+        #expect(run(&watch, minutes: 4..<8) { disk($0, free: 24e9) }.count == 1)
+        watch.apply([rule(50e9)])
+        #expect(run(&watch, minutes: 8..<12) { disk($0, free: 24e9) }.isEmpty)
+    }
+
     @Test func whatAnEarlierRunReportedIsNotReportedAgain() throws {
         var watch = AlertWatch(rules: [AlertRule(.busyProcessor, limit: 100, window: 600)])
         let span = try #require(watch.spansToResume[.busyProcessor])
@@ -184,5 +212,12 @@ struct AlertWatchTests {
             swap: nil,
             apps: [usage(app ?? editor, MemoryFigures(footprint: gigabytes * gigabyte))]
         )
+    }
+
+    /// `free` is on the startup disk. The other disk is always full.
+    private func disk(_ time: Double, free: Double?) -> DiskReading {
+        let startup = free.map { Volume(id: "/", name: "", total: 500e9, free: $0, purgeable: 0) }
+        let backup = Volume(id: "/Volumes/Backup", name: "", total: 500e9, free: 0, purgeable: 0)
+        return DiskReading(date: date(time), activity: nil, volumes: [startup, backup].compactMap(\.self), apps: [])
     }
 }

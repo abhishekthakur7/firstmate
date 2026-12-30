@@ -2,30 +2,34 @@ import SwiftUI
 
 public struct AlertList: View {
     public struct Entry: Identifiable {
-        public let id: UUID
+        public let id: AnyHashable
         /// Nil when no single app is responsible.
         let icon: Image?
         let symbol: String
         let subject: Subject
         let text: String
         let time: String
-        let open: () -> Void
+        let action: TitledAction?
+        /// Nil when the row leads nowhere.
+        let open: (() -> Void)?
 
         public init(
-            id: UUID,
+            id: some Hashable,
             icon: Image?,
             symbol: String,
             subject: Subject,
             text: String,
             time: String,
-            open: @escaping () -> Void
+            action: TitledAction? = nil,
+            open: (() -> Void)? = nil
         ) {
-            self.id = id
+            self.id = AnyHashable(id)
             self.icon = icon
             self.symbol = symbol
             self.subject = subject
             self.text = text
             self.time = time
+            self.action = action
             self.open = open
         }
     }

@@ -14,6 +14,7 @@ struct DiskWording {
     var purgeableLabel: String { voice.pick(plain: "Clears itself", terse: "Purgeable") }
     var topAppRemark: String { voice.pick(plain: "on average, over 4 minutes", terse: "Average, last 4 minutes") }
     var chartTitle: String { voice.pick(plain: "Reading and writing", terse: "Disk activity") }
+    var chartUnavailable: String { "macOS does not report disk activity on this Mac." }
     var rankingTitle: String { voice.pick(plain: "Most disk", terse: "Most disk activity") }
     var readingLabel: String { voice.pick(plain: "Reading", terse: "Read") }
     var writingLabel: String { voice.pick(plain: "Writing", terse: "Write") }

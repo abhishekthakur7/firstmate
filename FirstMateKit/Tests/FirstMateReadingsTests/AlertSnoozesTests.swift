@@ -19,14 +19,37 @@ struct AlertSnoozesTests {
         secondsAfterMidnight: TimeInterval,
         isSilenced: Bool
     ) throws {
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = try #require(TimeZone(identifier: "Asia/Kolkata"))
-        let evening = try #require(calendar.date(from: DateComponents(year: 2026, month: 12, day: 25, hour: 22)))
-        let midnight = evening.addingTimeInterval(2 * 3600)
-        var snoozes = AlertSnoozes()
-        snoozes.add(.busyProcessor, for: Self.editor, at: evening, calendar: calendar)
-
+        let (snoozes, midnight) = try editorSnoozedBeforeMidnight()
         let date = midnight.addingTimeInterval(secondsAfterMidnight)
         #expect(snoozes.end(of: kind, for: app, at: date) == (isSilenced ? midnight : nil))
+    }
+
+    @Test func snoozeIsListedOnceUntilMidnight() throws {
+        var (snoozes, midnight) = try editorSnoozedBeforeMidnight()
+        snoozes.add(.busyProcessor, for: Self.editor, at: midnight - 60, calendar: try calendar())
+        #expect(snoozes.inForce(at: midnight - 1).map(\.app) == [Self.editor])
+        #expect(snoozes.inForce(at: midnight).isEmpty)
+    }
+
+    @Test func removedSnoozeNoLongerSilences() throws {
+        var (snoozes, midnight) = try editorSnoozedBeforeMidnight()
+        snoozes.add(.growingMemory, for: Self.editor, at: midnight - 60, calendar: try calendar())
+        snoozes.remove(try #require(snoozes.inForce(at: midnight - 1).first))
+        #expect(snoozes.end(of: .busyProcessor, for: Self.editor, at: midnight - 1) == nil)
+        #expect(snoozes.end(of: .growingMemory, for: Self.editor, at: midnight - 1) == midnight)
+    }
+
+    private func editorSnoozedBeforeMidnight() throws -> (snoozes: AlertSnoozes, midnight: Date) {
+        let calendar = try calendar()
+        let evening = try #require(calendar.date(from: DateComponents(year: 2026, month: 12, day: 25, hour: 22)))
+        var snoozes = AlertSnoozes()
+        snoozes.add(.busyProcessor, for: Self.editor, at: evening, calendar: calendar)
+        return (snoozes, evening.addingTimeInterval(2 * 3600))
+    }
+
+    private func calendar() throws -> Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try #require(TimeZone(identifier: "Asia/Kolkata"))
+        return calendar
     }
 }

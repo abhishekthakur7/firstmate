@@ -1,7 +1,7 @@
 import Foundation
 
 public enum HistoryRange: CaseIterable, Sendable {
-    case live, twelveHours, day, twoDays, week
+    case live, twelveHours, day, twoDays, threeDays, week
 
     /// `nil` for the live range, which shows whatever is in memory.
     public var span: TimeInterval? {
@@ -10,6 +10,7 @@ public enum HistoryRange: CaseIterable, Sendable {
         case .twelveHours: 12 * 3600
         case .day: 86_400
         case .twoDays: 2 * 86_400
+        case .threeDays: 3 * 86_400
         case .week: 7 * 86_400
         }
     }

@@ -61,9 +61,10 @@ public final class PictureSharing {
     func copyOverview() async {
         await alerts.refreshRecent()
         let gpuHistory = await gpuHistory(at: .now)
+        let topApps = await TopAppsToday(from: history, at: .now)
         let isDark = NSApplication.shared.effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
         let page = page(width: Self.overviewWidth, at: .now) {
-            OverviewCards(readings: readings, gpuHistory: gpuHistory)
+            OverviewCards(readings: readings, gpuHistory: gpuHistory, topApps: topApps)
         }
         guard let picture = Picture(of: page, in: isDark ? .dark : .light) else { return reportFailedDrawing() }
         copy(picture)

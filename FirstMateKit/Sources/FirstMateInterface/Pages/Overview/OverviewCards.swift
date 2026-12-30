@@ -6,8 +6,9 @@ import SwiftUI
 struct OverviewCards: View {
     @Environment(\.theme) private var theme
     let readings: OverviewReadings
-    /// Read in advance for a picture, which is drawn before a view could load it.
+    /// These two are read in advance for a picture, which is drawn before a view could load them.
     var gpuHistory: [HistoryPeriod: PeriodSummary] = [:]
+    var topApps: TopAppsToday?
     /// Nil in a picture, where nothing can be clicked.
     var show: ((ReadingID) -> Void)?
 
@@ -19,7 +20,8 @@ struct OverviewCards: View {
         ReadingCards(readings: readings, gpuHistory: gpuHistory, show: show)
         CardRow {
             BusiestAppsCard(cpu: readings.cpu)
-            RecentAlertsCard()
+            TopAppsTodayCard(cpu: readings.cpu, loaded: topApps)
         }
+        RecentAlertsCard()
     }
 }

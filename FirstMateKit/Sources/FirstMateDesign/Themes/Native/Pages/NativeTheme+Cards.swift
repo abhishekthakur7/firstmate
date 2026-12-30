@@ -94,16 +94,18 @@ extension NativeTheme {
                 Text(content.emptyText).font(typography.label).foregroundStyle(palette.secondaryInk)
             }
             ForEach(content.entries) { entry in
-                HStack(alignment: .top, spacing: 7) {
-                    entry.icon.resizable().frame(width: 16, height: 16)
-                    VStack(spacing: 3) {
-                        HStack {
-                            Text(entry.name).lineLimit(1).help(entry.name)
-                            Spacer(minLength: 4)
-                            Text(entry.value)
+                RankingRow(entry: entry) {
+                    HStack(alignment: .top, spacing: 7) {
+                        entry.icon.resizable().frame(width: 16, height: 16)
+                        VStack(spacing: 3) {
+                            HStack {
+                                Text(entry.name).lineLimit(1).help(entry.name)
+                                Spacer(minLength: 4)
+                                Text(entry.value)
+                            }
+                            .font(typography.label)
+                            MeterBar(fraction: entry.fraction, color: content.color, height: 5)
                         }
-                        .font(typography.label)
-                        MeterBar(fraction: entry.fraction, color: content.color, height: 5)
                     }
                 }
             }
