@@ -7,6 +7,8 @@ struct EnergyWording {
 
     var subtitle: String { voice.pick(plain: "Where the power goes", terse: "What uses your power") }
     var powerTitle: String { "Power draw" }
+    var batteryTitle: String { "Battery level" }
+    var chartUnavailable: String { "This Mac does not report its power use." }
     var healthTitle: String { "Battery health" }
     var cyclesLabel: String { voice.pick(plain: "Charge cycles", terse: "Cycles") }
     var rankingTitle: String { "Most power" }

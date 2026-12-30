@@ -13,8 +13,19 @@ struct DiskChart: View {
 
     var body: some View {
         let voice = wording.voice, color = theme.palette.hue(of: .disk)
-        HistoryChartCard(wording.chartTitle, snapshot: snapshot) { period in
-            TimelineChart(
+        HistoryChartCard(
+            wording.chartTitle,
+            snapshot: snapshot,
+            apps: AppFigure(
+                rankingTitle: wording.rankingTitle,
+                color: color,
+                format: ByteText.rateText,
+                axisLabel: ByteText.axisRate,
+                ceiling: { ChartPeriod.rateCeiling(above: $0, least: Self.lowestCeiling) }
+            ),
+            unavailable: wording.chartUnavailable
+        ) { period in
+            ChartFigures(
                 series: [
                     period.series(
                         wording.readingLabel, .diskReading, color: color, voice: voice, format: ByteText.rateText
@@ -24,18 +35,8 @@ struct DiskChart: View {
                         color: theme.palette.secondSeries, voice: voice, format: ByteText.rateText
                     ),
                 ],
-                period: period,
                 ceiling: period.rateCeiling(over: [.diskReading, .diskWriting], least: Self.lowestCeiling),
-                voice: voice,
                 valueLabel: ByteText.axisRate
-            )
-        } side: { period in
-            Ranking(
-                title: wording.rankingTitle,
-                period: period,
-                voice: voice,
-                color: color,
-                format: ByteText.rateText
             )
         }
     }

@@ -10,6 +10,7 @@ struct SensorWording {
     }
     var chartTitle: String { "CPU temperature" }
     var seriesName: String { "Hottest spot" }
+    var chartUnavailable: String { "This Mac does not report its processor's temperature." }
     var powerTitle: String { voice.pick(plain: "Electricity", terse: "Electrical") }
 
     // MARK: Verdict

@@ -12,7 +12,7 @@ public final class AlertCenter {
     private let permissions: PermissionCenter
     private let look: LookPreferences
     private let defaults: UserDefaults
-    private let show: (ReadingID) -> Void
+    private let show: (ChartDestination) -> Void
     private let quit: (AppIdentity) -> Void
     private var snoozes: AlertSnoozes
 
@@ -24,7 +24,9 @@ public final class AlertCenter {
     /// When the user last pressed Not Today on a notification.
     private(set) var dismissalDate: Date?
 
-    /// - Parameter quit: Asks the user to confirm before it quits the app.
+    /// - Parameters:
+    ///   - show: Brings up the window with the chart that shows what an alert was about.
+    ///   - quit: Asks the user to confirm before it quits the app.
     public init(
         monitor: AlertMonitor,
         log: any AlertLog,
@@ -32,7 +34,7 @@ public final class AlertCenter {
         permissions: PermissionCenter,
         look: LookPreferences,
         defaults: UserDefaults = .standard,
-        show: @escaping (ReadingID) -> Void,
+        show: @escaping (ChartDestination) -> Void,
         quit: @escaping (AppIdentity) -> Void
     ) {
         self.monitor = monitor
@@ -49,7 +51,7 @@ public final class AlertCenter {
             for await alert in monitor.raised { self?.announce(alert) }
         }
         Task { [weak self] in
-            for await response in notifier.responses { self?.act(on: response) }
+            for await response in notifier.responses { await self?.act(on: response) }
         }
     }
 
@@ -60,25 +62,41 @@ public final class AlertCenter {
         Task { await monitor.apply(rules) }
     }
 
+    var snoozesInForce: [AlertSnoozes.Snooze] { snoozes.inForce(at: .now) }
+
+    func undo(_ snooze: AlertSnoozes.Snooze) {
+        snoozes.remove(snooze)
+        snoozes.save(in: defaults)
+    }
+
     func refreshRecent() async {
         recent = await log.alerts()
     }
 
     func open(_ alert: RaisedAlert) {
-        show(alert.kind.reading)
+        show(ChartDestination(reading: alert.kind.reading, app: alert.app, moment: alert.date))
     }
 
-    private func act(on response: AlertResponse) {
+    private func act(on response: AlertResponse) async {
         switch (response.choice, response.app) {
         case (.notToday, let app?):
             snoozes.add(response.kind, for: app, at: .now)
             snoozes.save(in: defaults)
             dismissalDate = .now
         case (.quit, let app?):
-            show(response.kind.reading)
+            await showCause(of: response)
             quit(app)
         case (.show, _), (_, nil):
-            show(response.kind.reading)
+            await showCause(of: response)
+        }
+    }
+
+    /// A response does not say when its alert was raised, so the newest one like it is taken.
+    private func showCause(of response: AlertResponse) async {
+        if let alert = await log.alerts().first(where: { $0.kind == response.kind && $0.app == response.app }) {
+            open(alert)
+        } else {
+            show(ChartDestination(reading: response.kind.reading, app: response.app))
         }
     }
 

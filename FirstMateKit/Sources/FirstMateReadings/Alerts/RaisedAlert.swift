@@ -8,6 +8,8 @@ public struct RaisedAlert: Sendable, Codable, Identifiable {
         case memoryPressure(MemoryPressure, holder: AppIdentity?, footprint: Double)
         case heavyWriting(AppIdentity, bytes: Double)
         case heavyTraffic(AppIdentity, bytes: Double)
+        /// Bytes on the startup disk.
+        case lowDiskSpace(free: Double, total: Double)
     }
 
     public let id: UUID
@@ -32,6 +34,7 @@ public struct RaisedAlert: Sendable, Codable, Identifiable {
         case .memoryPressure: .memoryPressure
         case .heavyWriting: .heavyWriting
         case .heavyTraffic: .heavyTraffic
+        case .lowDiskSpace: .lowDiskSpace
         }
     }
 
@@ -40,6 +43,7 @@ public struct RaisedAlert: Sendable, Codable, Identifiable {
         case .busyProcessor(let app, _), .growingMemory(let app, _, _),
              .heavyWriting(let app, _), .heavyTraffic(let app, _): app
         case .memoryPressure(_, let holder, _): holder
+        case .lowDiskSpace: nil
         }
     }
 }

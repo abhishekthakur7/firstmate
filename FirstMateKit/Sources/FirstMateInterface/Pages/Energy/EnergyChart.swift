@@ -12,60 +12,79 @@ struct EnergyChart: View {
     }
 
     @Environment(\.theme) private var theme
-    @State private var quantity = Quantity.power
+    @Environment(Navigation.self) private var navigation
+    @State private var choice = Quantity.power
     let snapshot: ReadingSnapshot<EnergyReading>
     let wording: EnergyWording
 
     var body: some View {
-        HistoryChartCard(wording.powerTitle, switcher: switcher, snapshot: snapshot) { period in
+        let quantity = quantity
+        HistoryChartCard(
+            title(of: quantity),
+            switcher: switcher,
+            snapshot: snapshot,
+            apps: AppFigure(
+                rankingTitle: wording.rankingTitle,
+                color: color,
+                format: wording.estimatedWatts,
+                axisLabel: EnergyWording.wholeWatts,
+                ceiling: Self.powerCeiling
+            ),
+            unavailable: wording.chartUnavailable
+        ) { period in
             switch quantity {
             case .power: power(over: period)
             case .battery: battery(over: period)
             }
-        } side: { period in
-            Ranking(
-                title: wording.rankingTitle,
-                period: period,
-                voice: wording.voice,
-                color: color,
-                format: wording.estimatedWatts
-            )
         }
     }
 
     private var color: Color { theme.palette.hue(of: .energy) }
 
-    private var batteryTitle: String { "Battery level" }
+    /// Those the Mac has reported since First Mate opened, so that one missing figure does not take a choice away.
+    private var reported: [Quantity] {
+        [(Quantity.power, SeriesID.powerDraw), (.battery, .batteryLevel)]
+            .filter { snapshot.summaries[$0.1] != nil }
+            .map(\.0)
+    }
+
+    /// An app's own line is always of its power.
+    private var quantity: Quantity {
+        if navigation.chart.app != nil { return .power }
+        return reported.contains(choice) ? choice : reported.first ?? .power
+    }
 
     private var switcher: AnyView? {
-        guard snapshot.current.battery != nil else { return nil }
+        guard navigation.chart.app == nil, reported.count > 1 else { return nil }
         return AnyView(SegmentedChoice(
-            selection: $quantity,
-            options: [.init(.power, title: wording.powerTitle), .init(.battery, title: batteryTitle)]
+            selection: $choice,
+            options: reported.map { .init($0, title: title(of: $0)) }
         ))
     }
 
-    private func power(over period: ChartPeriod) -> some View {
-        TimelineChart(
+    private func title(of quantity: Quantity) -> String {
+        switch quantity {
+        case .power: wording.powerTitle
+        case .battery: wording.batteryTitle
+        }
+    }
+
+    private func power(over period: ChartPeriod) -> ChartFigures {
+        ChartFigures(
             series: [period.series("Power", .powerDraw, color: color, voice: wording.voice, format: wording.watts)],
-            period: period,
             ceiling: Self.powerCeiling(above: period.highestValue(of: [.powerDraw])),
-            voice: wording.voice,
             valueLabel: EnergyWording.wholeWatts
         )
     }
 
-    private func battery(over period: ChartPeriod) -> some View {
-        TimelineChart(
+    private func battery(over period: ChartPeriod) -> ChartFigures {
+        ChartFigures(
             series: [
                 period.series("Charge", .batteryLevel, color: color, voice: wording.voice, format: \.wholePercent),
             ],
-            period: period,
             ceiling: 100,
-            voice: wording.voice,
             valueLabel: \.wholePercent
         )
-        .environment(\.chartTitle, batteryTitle)
     }
 
     /// Every ceiling is divisible by four, so the grid lines fall on whole watts.

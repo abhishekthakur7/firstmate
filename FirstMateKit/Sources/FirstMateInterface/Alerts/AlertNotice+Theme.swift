@@ -5,10 +5,7 @@ import SwiftUI
 extension AlertNotice {
     init(_ alert: RaisedAlert, theme: any Theme) {
         let wording = AlertWording(voice: theme.voice)
-        let picture = theme.alertPicture(
-            mascot: alert.kind == .busyProcessor ? .busy : .struggling,
-            app: alert.app?.largeIcon
-        )
+        let picture = theme.alertPicture(mascot: alert.kind.mascot, app: alert.app?.largeIcon)
         self.init(
             id: alert.id,
             title: wording.title(of: alert),

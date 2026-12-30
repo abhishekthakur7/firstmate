@@ -6,6 +6,7 @@ struct HistoryRangeTests {
     @Test(arguments: [
         (.off, [.live]),
         (.twoDays, [.live, .twelveHours, .day, .twoDays]),
+        (.threeDays, [.live, .twelveHours, .day, .twoDays, .threeDays]),
         (.week, HistoryRange.allCases),
     ] as [(HistoryRetention, [HistoryRange])])
     func rangesLongerThanRetentionAreUnavailable(retention: HistoryRetention, expected: [HistoryRange]) {

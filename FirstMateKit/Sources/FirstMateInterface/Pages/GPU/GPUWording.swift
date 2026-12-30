@@ -10,6 +10,7 @@ struct GPUWording {
     }
 
     var chartTitle: String { voice.pick(plain: "How busy the graphics chip has been", terse: "GPU load") }
+    var chartUnavailable: String { "macOS does not report how busy the graphics chip is on this Mac." }
     var rankingTitle: String { voice.pick(plain: "Most graphics", terse: "Most GPU") }
     var graphicsColumn: String { voice.pick(plain: "Graphics", terse: "% GPU") }
     var topAppRemark: String { voice.pick(plain: "of the graphics chip's time", terse: "of GPU time") }

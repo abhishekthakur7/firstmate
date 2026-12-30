@@ -11,6 +11,7 @@ public struct AlertWatch: Sendable {
 
     private var appWatches: [AlertKind: AppAlertWatch] = [:]
     private var pressureWatch: MemoryPressureWatch?
+    private var spaceWatch: DiskSpaceWatch?
 
     public init(rules: [AlertRule]) {
         apply(rules)
@@ -19,14 +20,19 @@ public struct AlertWatch: Sendable {
     /// A rule that is turned off loses what it has collected and starts from scratch when it is turned on.
     public mutating func apply(_ rules: [AlertRule]) {
         for rule in rules {
-            if rule.kind == .memoryPressure {
-                var watch = pressureWatch ?? MemoryPressureWatch(rule: rule)
-                watch.rule = rule
-                pressureWatch = rule.isOn ? watch : nil
-            } else {
+            switch rule.kind {
+            case .busyProcessor, .growingMemory, .heavyWriting, .heavyTraffic:
                 var watch = appWatches[rule.kind] ?? AppAlertWatch(rule: rule)
                 watch.apply(rule)
                 appWatches[rule.kind] = rule.isOn ? watch : nil
+            case .memoryPressure:
+                var watch = pressureWatch ?? MemoryPressureWatch(rule: rule)
+                watch.rule = rule
+                pressureWatch = rule.isOn ? watch : nil
+            case .lowDiskSpace:
+                var watch = spaceWatch ?? DiskSpaceWatch(rule: rule)
+                watch.apply(rule)
+                spaceWatch = rule.isOn ? watch : nil
             }
         }
     }
@@ -38,6 +44,8 @@ public struct AlertWatch: Sendable {
             alerts += appWatches[kind]?.observe(figures, at: reading.date, longestStep: Self.longestStep.live) ?? []
         }
         if let memory = reading as? MemoryReading, let alert = pressureWatch?.observe(memory) { alerts.append(alert) }
+        if let disk = reading as? DiskReading,
+           let alert = spaceWatch?.observe(disk, longestStep: Self.longestStep.live) { alerts.append(alert) }
         return alerts
     }
 
@@ -67,7 +75,7 @@ extension AlertKind {
         case .growingMemory: (reading as? MemoryReading)?.figuresByApp
         case .heavyWriting: (reading as? DiskReading)?.apps.figuresByApp(\.writing)
         case .heavyTraffic: (reading as? NetworkReading)?.figuresByApp
-        case .memoryPressure: nil
+        case .memoryPressure, .lowDiskSpace: nil
         }
     }
 }

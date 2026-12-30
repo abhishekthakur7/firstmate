@@ -91,7 +91,7 @@ final class Composition {
             .energy(energy),
             .sensors(sensors, processor: cpu),
         ]
-        pages = [.overview(readings)] + readingPages + [
+        pages = [.overview(readings), .alerts()] + readingPages + [
             .sound(volumeMixer),
             .projects(projects),
             .settings(
@@ -108,8 +108,8 @@ final class Composition {
             notifier: NotificationCenterNotifier(),
             permissions: permissions,
             look: look,
-            show: { [navigation] reading in
-                navigation.showPage(of: reading)
+            show: { [navigation] destination in
+                navigation.show(destination)
                 MainWindow.open()
             },
             quit: { [windowActions] app in Task { await windowActions.requestQuit(of: app) } }

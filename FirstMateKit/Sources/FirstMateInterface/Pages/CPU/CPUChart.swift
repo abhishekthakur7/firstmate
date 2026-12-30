@@ -9,8 +9,8 @@ struct CPUChart: View {
     let wording: CPUWording
 
     var body: some View {
-        HistoryChartCard(wording.chartTitle, snapshot: snapshot) { period in
-            TimelineChart(
+        HistoryChartCard(wording.chartTitle, snapshot: snapshot, apps: Self.appFigure(in: theme)) { period in
+            ChartFigures(
                 series: [
                     period.series(
                         "Total", .cpuTotal,
@@ -21,18 +21,20 @@ struct CPUChart: View {
                         color: theme.palette.secondSeries, voice: wording.voice, format: \.wholePercent
                     ),
                 ],
-                period: period,
                 ceiling: 100,
-                voice: wording.voice,
                 valueLabel: \.wholePercent
             )
-        } side: { period in
-            Ranking(
-                title: wording.rankingTitle,
-                period: period,
-                voice: wording.voice,
-                color: theme.palette.hue(of: .cpu)
-            ) { $0.percent(decimals: theme.metrics.figureDecimals) }
         }
+    }
+
+    /// In percent of one core, so an app that keeps several busy goes beyond 100.
+    static func appFigure(in theme: any Theme) -> AppFigure {
+        AppFigure(
+            rankingTitle: CPUWording(voice: theme.voice).rankingTitle,
+            color: theme.palette.hue(of: .cpu),
+            format: { $0.percent(decimals: theme.metrics.figureDecimals) },
+            axisLabel: \.wholePercent,
+            ceiling: { max(($0 / 100).rounded(.up), 1) * 100 }
+        )
     }
 }

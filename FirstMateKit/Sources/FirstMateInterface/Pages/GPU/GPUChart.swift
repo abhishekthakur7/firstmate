@@ -10,23 +10,25 @@ struct GPUChart: View {
 
     var body: some View {
         let color = theme.palette.hue(of: .gpu)
-        HistoryChartCard(wording.chartTitle, snapshot: snapshot) { period in
-            TimelineChart(
+        HistoryChartCard(
+            wording.chartTitle,
+            snapshot: snapshot,
+            apps: AppFigure(
+                rankingTitle: wording.rankingTitle,
+                color: color,
+                format: { $0.percent(decimals: theme.metrics.figureDecimals) },
+                axisLabel: \.wholePercent,
+                ceiling: { _ in 100 }
+            ),
+            unavailable: wording.chartUnavailable
+        ) { period in
+            ChartFigures(
                 series: [
                     period.series("Load", .gpuLoad, color: color, voice: wording.voice, format: \.wholePercent),
                 ],
-                period: period,
                 ceiling: 100,
-                voice: wording.voice,
                 valueLabel: \.wholePercent
             )
-        } side: { period in
-            Ranking(
-                title: wording.rankingTitle,
-                period: period,
-                voice: wording.voice,
-                color: color
-            ) { $0.percent(decimals: theme.metrics.figureDecimals) }
         }
     }
 }

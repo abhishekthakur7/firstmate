@@ -72,6 +72,7 @@ struct PebbleTheme: Theme {
         isSmooth: true,
         lineWidth: 2.4,
         fill: (top: 0.3, bottom: 0.02),
+        peakOpacity: 0.18,
         fillsSecondSeries: true,
         gridFractions: [0, 0.5, 1],
         gridDash: [1, 6],
