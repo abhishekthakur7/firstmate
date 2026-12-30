@@ -75,16 +75,26 @@ public struct ProjectList: View {
 
     public struct Port: Identifiable {
         public let id: UInt16
-        let address: String
-        let open: () -> Void
+        /// What a click does, for VoiceOver.
+        let label: String
+        /// The tooltip.
+        let note: String
+        let perform: () -> Void
         let menuItems: [TableMenuItem]
 
         var title: String { ":" + String(id) }
 
-        public init(_ number: UInt16, address: String, open: @escaping () -> Void, menuItems: [TableMenuItem]) {
+        public init(
+            _ number: UInt16,
+            label: String,
+            note: String,
+            perform: @escaping () -> Void,
+            menuItems: [TableMenuItem]
+        ) {
             id = number
-            self.address = address
-            self.open = open
+            self.label = label
+            self.note = note
+            self.perform = perform
             self.menuItems = menuItems
         }
     }

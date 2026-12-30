@@ -18,16 +18,27 @@ public actor AlertMonitor {
         watch = AlertWatch(rules: rules)
     }
 
-    public func apply(_ rules: [AlertRule]) {
+    public func apply(_ rules: [AlertRule]) async {
+        let earlier = watch.spansToResume
         watch.apply(rules)
+        for (kind, span) in watch.spansToResume where earlier[kind] != nil && earlier[kind] != span {
+            let samples = await history.samples(of: kind.reading, since: .now.addingTimeInterval(-span))
+            // The rule may have changed again meanwhile.
+            if watch.spansToResume[kind] == span { watch.refill(kind, from: samples) }
+        }
+    }
+
+    public func snooze(_ kind: AlertKind, for app: AppIdentity, until end: Date) {
+        watch.snooze(kind, for: app, until: end)
     }
 
     func check<Value: Reading>(_ reading: Value) async {
         if resumedReadings.insert(Value.id).inserted {
-            for (kind, span) in watch.spansToResume(from: Value.id) {
+            for (kind, span) in watch.spansToResume where kind.reading == Value.id {
                 let samples = await history.samples(of: Value.id, since: reading.date.addingTimeInterval(-span))
                 watch.resume(kind, from: samples)
             }
+            if Value.id == MemoryReading.id { watch.resume(from: await log.alerts(), at: reading.date) }
         }
         for alert in watch.observe(reading) {
             await log.record(alert)

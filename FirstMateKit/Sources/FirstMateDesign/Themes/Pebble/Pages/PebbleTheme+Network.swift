@@ -38,6 +38,12 @@ extension PebbleTheme {
                 }
                 .lineLimit(1)
             }
+            if let action = content.networkAction {
+                Button(action: action.perform) {
+                    Text(action.title).frame(maxWidth: .infinity)
+                }
+                .buttonStyle(PebbleButtonStyle(theme: self, kind: .quiet, height: 28))
+            }
             LabeledFigure(content.address.label, value: content.address.value)
             ConnectionDetailsButton(details: content.details) {
                 Text(content.details.title)

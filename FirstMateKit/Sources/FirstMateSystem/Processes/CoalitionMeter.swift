@@ -38,7 +38,7 @@ struct CoalitionMeter: Sendable {
                 activeTime: MachTime.seconds(words[Word.activeTime]),
                 cpuTime: MachTime.seconds(words[Word.cpuTime]),
                 gpuTime: Double(words[Word.gpuTime]) / 1_000_000_000,
-                joules: Double(words[Word.cpuEnergy] + words[Word.gpuEnergy]) / 1_000_000_000,
+                joules: (Double(words[Word.cpuEnergy]) + Double(words[Word.gpuEnergy])) / 1_000_000_000,
                 // Zero means this version of macOS does not fill the field in.
                 footprint: words[Word.footprint] == 0 ? nil : words[Word.footprint],
                 disk: DiskBytes(read: words[Word.bytesRead], written: words[Word.bytesWritten])
@@ -59,18 +59,24 @@ struct CoalitionMeter: Sendable {
     }
 
     /// A coalition must have used at least as much CPU time as any one member, and no more than all cores
-    /// could have provided. The busiest process gives the tightest lower bound.
+    /// could have provided. The busiest process gives the tightest lower bound. The coalition must also cover that
+    /// process's disk bytes and memory. Only half the memory, because it may shrink between the two calls.
     private static func agreesWithPublicFigures(_ function: Function) -> Bool {
         var pids = [Int32](repeating: 0, count: 8192)
         let count = proc_listallpids(&pids, Int32(pids.count * MemoryLayout<Int32>.stride))
         let times = pids.prefix(Int(max(0, count))).map { (pid: $0, time: cpuTicks(of: $0)) }
         guard
             let busiest = times.max(by: { $0.time < $1.time }),
-            let coalition = CoalitionID(ofProcess: busiest.pid),
-            let ticks = withUsage(of: coalition, from: function, { $0[Word.cpuTime] })
+            let member = ProcessCounters(ofProcess: busiest.pid),
+            let coalition = CoalitionID(ofProcess: busiest.pid)
         else { return false }
-        let most = mach_absolute_time() * UInt64(sysconf(_SC_NPROCESSORS_ONLN))
-        return ticks >= busiest.time && ticks <= most
+        return withUsage(of: coalition, from: function) { words in
+            let most = mach_absolute_time() * UInt64(sysconf(_SC_NPROCESSORS_ONLN))
+            return words[Word.cpuTime] >= busiest.time && words[Word.cpuTime] <= most
+                && words[Word.bytesRead] >= member.disk.read
+                && words[Word.bytesWritten] >= member.disk.written
+                && (words[Word.footprint] == 0 || words[Word.footprint] >= member.footprint / 2)
+        } ?? false
     }
 
     private static func cpuTicks(of pid: Int32) -> UInt64 {

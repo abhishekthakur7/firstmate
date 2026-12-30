@@ -80,6 +80,28 @@ struct ActionFlowTests {
         #expect(flow.prompt?.target?.app == Self.tool)
     }
 
+    @Test func serverThatWorksAgainIsNotStoppedWithIdleOnes() async {
+        let processes = [Self.process(60, at: "/usr/local/bin/node"), Self.process(61, at: "/usr/local/bin/node")]
+        let servers = Self.servers(processes)
+        var working: Set<ProcessIdentity> = []
+        let flow = FakeMac(processes).flow()
+        let statuses = servers.map { server in
+            ServerStatus(
+                server: server, projectName: "shop", subfolder: nil, processor: .unavailable(.sourceNotReady),
+                memory: .unavailable(.sourceNotReady), activity: .idle(since: .distantPast, isExact: true)
+            )
+        }
+        let request = StopRequest(scope: .idle(isStillIdle: { !working.contains($0.id) }), servers: statuses)
+        flow.request(request)
+
+        working = [processes[0].id]
+        #expect(request.servers.map(\.id) == [processes[1].id])
+        flow.carryOut(request)
+
+        #expect(servers.map(flow.isStopping) == [false, true])
+        await finish(flow)
+    }
+
     @Test func repeatedRequestForOpenFilesOpensOneDialog() async {
         let notes = ActionTarget(app: Self.notes, processes: [Self.main])
         let flow = FakeMac(notes.processes).flow()
@@ -125,6 +147,17 @@ struct ActionFlowTests {
         #expect(flow.prompt?.target?.app == Self.tool)
         flow.closePrompt()
         #expect(flow.prompt == nil)
+    }
+
+    private static func servers(_ processes: [ProcessRecord]) -> [DevServer] {
+        let listening = processes.map { process in
+            ListeningProcess(
+                process: process, ports: [UInt16(3000 + process.id.pid)], folder: "/Users/me/shop",
+                command: ServerCommand(arguments: [])
+            )
+        }
+        return ProjectSurvey(home: "/Users/me") { _ in false }.projects(of: listening, among: processes)
+            .flatMap(\.servers)
     }
 
     private func hasReport(_ flow: ActionFlow) -> Bool {

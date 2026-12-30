@@ -19,7 +19,7 @@ Needs macOS 26 on Apple silicon.
 brew install --cask abhishekthakur7/tap/first-mate
 ```
 
-First Mate is not notarised by Apple yet, so macOS blocks it the first time. Open **System Settings**, go to **Privacy & Security** and choose **Open Anyway**.
+First Mate is not notarised by Apple yet, so macOS blocks it the first time and again after each update. Each time, open **System Settings**, go to **Privacy & Security** and choose **Open Anyway**.
 
 Or build it yourself. Either script puts the app in `/Applications`, replacing the copy there.
 
@@ -32,7 +32,7 @@ scripts/install-without-xcode.sh  # with only the Command Line Tools, 26 or late
 
 ```sh
 open "$(scripts/build.sh)"  # build and open, without installing
-scripts/check.sh            # build, run the tests, fail on any warning
+scripts/check.sh            # check the imports, build, run the tests, fail on any warning
 scripts/release.sh 0.2.0    # set the version, tag it and publish the release
 ```
 

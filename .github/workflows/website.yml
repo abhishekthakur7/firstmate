@@ -30,7 +30,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if file=$(gh release view --json tagName,assets --jq '"\(.tagName)/\(.assets[0].name)"'); then
+          file=$(gh release view --json tagName,assets --jq '.tagName as $tag | .assets[]
+            | select(.name == "firstmate-\($tag | ltrimstr("v")).dmg") | "\($tag)/\(.name)"') || true
+          if [[ -n "$file" ]]; then
             sed -i "s|/releases/latest\"|/releases/download/$file\"|g" website/index.html
           fi
 

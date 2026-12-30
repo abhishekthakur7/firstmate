@@ -5,12 +5,13 @@ import SwiftUI
 
 extension Glance {
     static func disk(_ live: LiveReading<DiskReading>) -> Glance {
-        let label = Label(short: "DISK", name: "Disk", widestValue: "888 GB", widestCompactValue: "888G")
+        let label = Label(short: "DISK", name: "Disk", widestValue: "8.88 TB", widestCompactValue: "8.88T")
         return Glance(live, label: label) { snapshot, _ in
             let free = snapshot.current.startupVolume.map { ByteText.storage($0.free) }
             return Figure(
                 value: free?.text ?? "–",
                 compactValue: free?.compact,
+                spokenValue: free.map { "\($0.spoken) free" },
                 trend: trend(in: snapshot),
                 isProblem: DiskVerdict(snapshot).space.isProblem
             )

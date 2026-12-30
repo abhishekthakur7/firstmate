@@ -31,6 +31,8 @@ public struct ConnectionCard: View {
     let interface: Row
     /// The network's name, or why it is missing. Nil for interfaces that have none, such as Ethernet.
     let network: Row?
+    /// What would reveal a missing name.
+    let networkAction: TitledAction?
     let signal: String?
     let address: Row
     let details: Details
@@ -40,6 +42,7 @@ public struct ConnectionCard: View {
         symbol: String,
         interface: Row,
         network: Row?,
+        networkAction: TitledAction?,
         signal: String?,
         address: Row,
         details: Details
@@ -48,6 +51,7 @@ public struct ConnectionCard: View {
         self.symbol = symbol
         self.interface = interface
         self.network = network
+        self.networkAction = networkAction
         self.signal = signal
         self.address = address
         self.details = details

@@ -95,12 +95,13 @@ struct SoundPage: View {
     private func channel(for sounding: SoundingApp) -> SoundMixer.Channel {
         let app = sounding.app
         let volume = mixer.volume(of: app)
-        let isRefused = mixer.refused.contains(app)
         return SoundMixer.Channel(
             id: app,
             icon: app.icon,
             name: app.name,
-            status: wording.status(isPlaying: sounding.isPlaying, isMuted: volume.isMuted, isRefused: isRefused),
+            status: wording.status(
+                isPlaying: sounding.isPlaying, isMuted: volume.isMuted, refusal: mixer.refused[app]
+            ),
             isPlaying: sounding.isPlaying && !volume.isMuted,
             loudness: { mixer.levels[app] },
             volume: permission == .granted && !mixer.hasGivenUp ? .init(

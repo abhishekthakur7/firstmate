@@ -1,23 +1,24 @@
-import Foundation
-
 public struct InterfaceLedger: Sendable {
-    private var previous: (date: Date, counters: [String: NetworkBytes])?
+    private var previous: (instant: ContinuousClock.Instant, counters: [String: NetworkBytes])?
 
     public init() {}
 
     /// Returns `nil` for the first observation, which has nothing to compare with.
     ///
     /// - Parameter counters: Keyed by interface name.
-    public mutating func activity(of counters: [String: NetworkBytes], at date: Date) -> InterfaceActivity? {
-        defer { previous = (date, counters) }
-        guard let previous, date > previous.date else { return nil }
+    public mutating func activity(
+        of counters: [String: NetworkBytes],
+        at instant: ContinuousClock.Instant
+    ) -> InterfaceActivity? {
+        defer { previous = (instant, counters) }
+        guard let previous, instant > previous.instant else { return nil }
         var moved = NetworkBytes.zero
         for (interface, counter) in counters {
             guard let baseline = previous.counters[interface] else { continue }
             moved.received += Self.increase(from: baseline.received, to: counter.received)
             moved.sent += Self.increase(from: baseline.sent, to: counter.sent)
         }
-        let elapsed = date.timeIntervalSince(previous.date)
+        let elapsed = (instant - previous.instant) / .seconds(1)
         return InterfaceActivity(
             speed: NetworkFigures(down: Double(moved.received) / elapsed, up: Double(moved.sent) / elapsed),
             moved: moved

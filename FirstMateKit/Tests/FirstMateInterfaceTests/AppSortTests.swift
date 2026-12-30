@@ -1,10 +1,11 @@
 import Foundation
 import Testing
+@testable import FirstMateReadings
 @testable import FirstMateInterface
 
 struct AppSortTests {
-    private let rows: [(name: String, figure: Double?)] = [
-        ("Notes", nil), ("mail", 2), ("Zed", 0), ("Chess", 0), ("Books", nil), ("Music", 7),
+    private let figures: KeyValuePairs<String, Double?> = [
+        "Notes": nil, "mail": 2, "b/node": 0, "Zed": 0, "Chess": 0, "a/node": 0, "Books": nil, "Music": 7,
     ]
 
     @Test(arguments: await [
@@ -23,19 +24,22 @@ struct AppSortTests {
     }
 
     @Test(arguments: await [
-        (.largestFirst, ["Music", "mail", "Chess", "Zed", "Books", "Notes"]),
-        (AppSort(column: .ranking, order: .forward), ["Chess", "Zed", "mail", "Music", "Books", "Notes"]),
+        (.largestFirst, ["Music", "mail", "Chess", "Zed", "a/node", "b/node", "Books", "Notes"]),
+        (
+            AppSort(column: .ranking, order: .forward),
+            ["Chess", "Zed", "a/node", "b/node", "mail", "Music", "Books", "Notes"]
+        ),
     ] as [(AppSort, [String])])
-    func tiesGoByNameAndMissingFiguresComeLastEitherWay(sort: AppSort, expected: [String]) {
-        #expect(names(sortedBy: sort) == expected)
+    func tiesGoByNameAndPathAndMissingFiguresComeLastEitherWay(sort: AppSort, expected: [String]) {
+        #expect(paths(sortedBy: sort) == expected)
     }
 
     @Test(arguments: [
-        (.forward, ["Books", "Chess", "mail", "Music", "Notes", "Zed"]),
-        (.reverse, ["Zed", "Notes", "Music", "mail", "Chess", "Books"]),
+        (.forward, ["Books", "Chess", "mail", "Music", "a/node", "b/node", "Notes", "Zed"]),
+        (.reverse, ["Zed", "Notes", "a/node", "b/node", "Music", "mail", "Chess", "Books"]),
     ] as [(SortOrder, [String])])
     func namesSortWithoutRegardToCaseOrFigures(order: SortOrder, expected: [String]) {
-        #expect(names(sortedBy: AppSort(column: .name, order: order)) == expected)
+        #expect(paths(sortedBy: AppSort(column: .name, order: order)) == expected)
     }
 
     @Test(arguments: await [AppSort.largestFirst, AppSort(column: "threads", order: .forward)])
@@ -43,7 +47,15 @@ struct AppSortTests {
         #expect(AppSort(rawValue: sort.rawValue) == sort)
     }
 
-    private func names(sortedBy sort: AppSort) -> [String] {
-        sort.sorted(rows, name: \.name, figure: \.figure).map(\.name)
+    private func paths(sortedBy sort: AppSort) -> [String] {
+        let apps = figures.map { path, percent in
+            AppUsage(
+                app: .tool(executablePath: path),
+                processes: [],
+                total: percent.map { .measured(CPUFigures(percent: $0, time: 0, threads: nil)) }
+                    ?? .unavailable(.sourceNotReady)
+            )
+        }
+        return sort.sorted(apps, name: \.app.name) { $0.total.value?.percent }.map(\.app.path)
     }
 }

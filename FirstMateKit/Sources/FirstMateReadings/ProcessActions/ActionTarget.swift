@@ -34,7 +34,15 @@ public struct ActionTarget: Sendable {
     }
 
     public var isWholeApp: Bool { id == .app(app) }
-    public var isServer: Bool { serversName != nil }
+    var isServer: Bool { serversName != nil }
+
+    /// Whether an app's main program is among the processes. Quit asks that program, which can offer to save first,
+    /// unless macOS does not run it as an app that can be asked. Then, and without a main program, Quit ends every
+    /// process.
+    public var hasMainProgram: Bool {
+        guard case .application(let bundlePath) = app else { return false }
+        return processes.contains { $0.isMainProgram(ofBundle: bundlePath) }
+    }
 
     public var name: String {
         isWholeApp ? app.name : serversName ?? processes.first?.name ?? app.name

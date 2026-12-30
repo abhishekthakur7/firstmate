@@ -146,6 +146,10 @@ struct ProjectWording {
         }
     }
 
+    /// For when every server has gone back to work or ended while the question was open.
+    var nothingIdleTitle: String { "No server is idle any more" }
+    var nothingIdleDetail: String { "They are working again or have ended, so there is nothing to stop." }
+
     func stopTitle(_ request: StopRequest) -> String {
         request.servers.count == 1
             ? "Stop Server"

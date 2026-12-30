@@ -1,33 +1,25 @@
 import FirstMateReadings
 import Foundation
 
-/// Writable volumes that Finder shows.
+/// The writable volumes among some mount points.
 struct MountedVolumes: Sendable {
     /// Asking for the purgeable space takes hundreds of times longer than every other call here.
     private static let purgeableLifetime = Duration.seconds(60)
 
-    /// The startup disk first.
     private(set) var list: [Volume] = []
     private var purgeable: [String: (bytes: Double, readAt: ContinuousClock.Instant)] = [:]
 
     /// Blocks for as long as a network drive takes to answer, which can be for ever.
-    static func lookUp(after previous: MountedVolumes?) -> MountedVolumes {
+    static func lookUp(at mounts: [MountPoint], after previous: MountedVolumes?) -> MountedVolumes {
         var mounted = previous ?? MountedVolumes()
-        mounted.refresh()
+        mounted.refresh(at: mounts)
         return mounted
     }
 
-    private mutating func refresh() {
-        let urls = FileManager.default.mountedVolumeURLs(
-            includingResourceValuesForKeys: nil,
-            options: .skipHiddenVolumes
-        )
-        let volumes = (urls ?? []).compactMap { volume(at: $0) }
-        let mounted = Set(volumes.map(\.id))
+    private mutating func refresh(at mounts: [MountPoint]) {
+        list = mounts.compactMap { volume(at: URL(filePath: $0.path, directoryHint: .isDirectory)) }
+        let mounted = Set(list.map(\.id))
         purgeable = purgeable.filter { mounted.contains($0.key) }
-        list = volumes.sorted {
-            $0.isStartup != $1.isStartup ? $0.isStartup : $0.name.localizedStandardCompare($1.name) == .orderedAscending
-        }
     }
 
     private mutating func volume(at url: URL) -> Volume? {

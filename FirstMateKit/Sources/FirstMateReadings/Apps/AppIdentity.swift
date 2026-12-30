@@ -12,6 +12,14 @@ public enum AppIdentity: Hashable, Codable, Sendable {
         }
     }
 
+    /// Tells apart apps of the same name. Empty for macOS.
+    public var path: String {
+        switch self {
+        case .macOS: ""
+        case .application(let path), .tool(let path): path
+        }
+    }
+
     init(executablePath path: String) {
         if let bundlePath = Self.outermostApp(in: path) {
             self = .application(bundlePath: bundlePath)

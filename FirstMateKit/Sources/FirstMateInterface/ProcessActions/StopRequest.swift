@@ -4,11 +4,22 @@ struct StopRequest {
     enum Scope {
         case server
         case project(String)
-        case idle
+        /// - Parameter isStillIdle: Asked for as long as the dialog is open, because a server may start working again.
+        case idle(isStillIdle: (DevServer) -> Bool)
     }
 
     let scope: Scope
-    let servers: [ServerStatus]
+    private let requested: [ServerStatus]
+
+    init(scope: Scope, servers: [ServerStatus]) {
+        self.scope = scope
+        requested = servers
+    }
+
+    /// Those that confirming would stop now.
+    var servers: [ServerStatus] {
+        if case .idle(let isStillIdle) = scope { requested.filter { isStillIdle($0.server) } } else { requested }
+    }
 
     /// Idle servers are unrelated to each other, so each is stopped and reported on its own.
     var targets: [ActionTarget] {

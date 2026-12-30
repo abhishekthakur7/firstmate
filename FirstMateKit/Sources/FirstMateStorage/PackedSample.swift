@@ -62,4 +62,19 @@ enum PackedSample {
             peaks: peaks
         )
     }
+
+    static func collectNameIDs(in buffer: UnsafeRawBufferPointer, into ids: inout Set<Int>) {
+        var bytes = PackedBytes.Reader(buffer)
+        guard let count = bytes.integer(), bytes.float() != nil, let seriesCount = bytes.integer() else { return }
+        for _ in 0..<seriesCount {
+            guard let id = bytes.integer() else { return }
+            ids.insert(id)
+            // The value, then its peak and the peak's offset.
+            for _ in 0..<(count > 1 ? 3 : 1) { _ = bytes.float() }
+        }
+        while !bytes.isAtEnd {
+            guard let id = bytes.integer(), bytes.float() != nil else { return }
+            ids.insert(id)
+        }
+    }
 }

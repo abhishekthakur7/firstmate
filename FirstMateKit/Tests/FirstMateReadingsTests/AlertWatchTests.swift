@@ -63,9 +63,73 @@ struct AlertWatchTests {
         // Pressure has stayed low once it has been below the limit for a minute.
         #expect(alerts(0..<10, .high).map(\.cause) == [.memoryPressure(.high, holder: editor, footprint: 4 * gigabyte)])
         #expect(alerts(10..<40, .normal).isEmpty)
-        #expect(alerts(40..<50, .critical).isEmpty)
+        #expect(alerts(40..<50, .high).isEmpty)
         #expect(alerts(50..<120, .normal).isEmpty)
         #expect(alerts(120..<130, .critical).count == 1)
+    }
+
+    @Test func risingPressureIsReportedAgain() {
+        var watch = AlertWatch(rules: [AlertRule(.memoryPressure, limit: 1, window: 0)])
+        let pressures: [MemoryPressure] = [.high, .critical, .high, .critical]
+        let reported = pressures.enumerated().map { !watch.observe(memory(Double($0) * 2, 4, $1)).isEmpty }
+        #expect(reported == [true, true, false, false])
+    }
+
+    @Test(arguments: [(600.0, 0), (86_400, 1), (-86_400, 1)])
+    func onlyRecentPressureOfAnEarlierRunCountsAsReported(secondsSince: Double, expected: Int) {
+        let rule = AlertRule(.memoryPressure, limit: 1, window: 0)
+        var earlier = AlertWatch(rules: [rule])
+        let logged = earlier.observe(memory(0, 4, .high))
+        var watch = AlertWatch(rules: [rule])
+        watch.resume(from: logged, at: date(secondsSince))
+        #expect(watch.observe(memory(secondsSince, 4, .high)).count == expected)
+    }
+
+    @Test func problemThatOutlastsItsSnoozeIsReportedOnceMore() {
+        var watch = AlertWatch(rules: [
+            AlertRule(.busyProcessor, limit: 100, window: 600), AlertRule(.memoryPressure, limit: 1, window: 0),
+        ])
+        #expect(run(&watch, minutes: 0..<20) { cpu($0, [editor: 150]) }.count == 1)
+        #expect(run(&watch, minutes: 0..<20) { memory($0, 4, .high) }.count == 1)
+        watch.snooze(.busyProcessor, for: editor, until: date(1800))
+        watch.snooze(.memoryPressure, for: editor, until: date(1800))
+        #expect(run(&watch, minutes: 20..<30) { cpu($0, [editor: 150]) }.isEmpty)
+        #expect(run(&watch, minutes: 20..<30) { memory($0, 4, .high) }.isEmpty)
+        #expect(run(&watch, minutes: 30..<50) { cpu($0, [editor: 150]) }.count == 1)
+        #expect(run(&watch, minutes: 30..<50) { memory($0, 4, .high) }.count == 1)
+    }
+
+    @Test func snoozeCutShortEndsOnlyOnce() {
+        var watch = AlertWatch(rules: [AlertRule(.busyProcessor, limit: 100, window: 600)])
+        #expect(run(&watch, minutes: 0..<20) { cpu($0, [editor: 150]) }.count == 1)
+        watch.snooze(.busyProcessor, for: editor, until: date(3600))
+        watch.snooze(.busyProcessor, for: editor, until: date(1200))
+        #expect(run(&watch, minutes: 20..<40) { cpu($0, [editor: 150]) }.count == 1)
+        #expect(run(&watch, minutes: 40..<80) { cpu($0, [editor: 150]) }.isEmpty)
+    }
+
+    @Test func endOfSnoozeDoesNotRepeatPressureBlamedOnAnotherApp() {
+        let browser = AppIdentity.application(bundlePath: "/Applications/Browser.app")
+        var watch = AlertWatch(rules: [AlertRule(.memoryPressure, limit: 1, window: 0)])
+        #expect(watch.observe(memory(0, 4, .high)).map(\.app) == [editor])
+        watch.snooze(.memoryPressure, for: editor, until: date(60))
+        #expect(watch.observe(memory(30, 4, .critical, of: browser)).map(\.app) == [browser])
+        #expect(watch.observe(memory(60, 4, .critical, of: browser)).isEmpty)
+    }
+
+    @Test func changedWindowKeepsWhatWasReported() {
+        var watch = AlertWatch(rules: [AlertRule(.busyProcessor, limit: 100, window: 1800)])
+        #expect(run(&watch, minutes: 0..<40) { cpu($0, [editor: 150]) }.count == 1)
+        watch.apply([AlertRule(.busyProcessor, limit: 100, window: 600)])
+        #expect(run(&watch, minutes: 40..<60) { cpu($0, [editor: 150]) }.isEmpty)
+    }
+
+    @Test func longerWindowIsJudgedFromHistoryAtOnce() {
+        var watch = AlertWatch(rules: [AlertRule(.busyProcessor, limit: 200, window: 600)])
+        #expect(run(&watch, minutes: 0..<40) { cpu($0, [editor: 150]) }.isEmpty)
+        watch.apply([AlertRule(.busyProcessor, limit: 100, window: 1800)])
+        watch.refill(.busyProcessor, from: stride(from: 0, to: 2400, by: 2).map { cpu($0, [editor: 150]).sample })
+        #expect(run(&watch, minutes: 40..<42) { cpu($0, [editor: 150]) }.count == 1)
     }
 
     @Test func lowDiskSpaceIsReportedOnceItLastsAndAgainOnlyAfterRecovering() {
@@ -98,7 +162,7 @@ struct AlertWatchTests {
 
     @Test func whatAnEarlierRunReportedIsNotReportedAgain() throws {
         var watch = AlertWatch(rules: [AlertRule(.busyProcessor, limit: 100, window: 600)])
-        let span = try #require(watch.spansToResume(from: CPUReading.id)[.busyProcessor])
+        let span = try #require(watch.spansToResume[.busyProcessor])
         // First Mate quit after 25 minutes and was opened again five minutes later.
         let saved = stride(from: 1800 - span, to: 1500, by: 2).map { cpu($0, [editor: 150]).sample }
         watch.resume(.busyProcessor, from: saved)
@@ -145,7 +209,9 @@ struct AlertWatchTests {
         )
     }
 
-    private func memory(_ time: Double, _ gigabytes: Double, _ pressure: MemoryPressure = .normal) -> MemoryReading {
+    private func memory(
+        _ time: Double, _ gigabytes: Double, _ pressure: MemoryPressure = .normal, of app: AppIdentity? = nil
+    ) -> MemoryReading {
         MemoryReading(
             date: date(time),
             composition: MemoryComposition(
@@ -153,7 +219,7 @@ struct AlertWatchTests {
             ),
             pressure: pressure,
             swap: nil,
-            apps: [usage(editor, MemoryFigures(footprint: gigabytes * gigabyte))]
+            apps: [usage(app ?? editor, MemoryFigures(footprint: gigabytes * gigabyte))]
         )
     }
 

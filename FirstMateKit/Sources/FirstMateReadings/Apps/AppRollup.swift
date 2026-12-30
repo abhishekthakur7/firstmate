@@ -24,7 +24,11 @@ struct AppRollup {
     }
 
     private mutating func inheritedOwner(of process: ProcessRecord, standalone: AppIdentity) -> AppIdentity? {
-        if let responsible = another(process.responsible, than: process) { return owner(of: responsible) }
+        // A later start means the responsible process has ended and its number was reused.
+        if let responsible = another(process.responsible, than: process),
+           responsible.id.startedAt <= process.id.startedAt {
+            return owner(of: responsible)
+        }
         if case .application = standalone { return nil }
         if let lead = process.coalition.flatMap({ leads[$0] }), lead.id != process.id { return owner(of: lead) }
         if let parent = another(process.parent, than: process) { return owner(of: parent) }

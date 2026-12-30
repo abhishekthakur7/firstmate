@@ -2,12 +2,17 @@ import Foundation
 
 public struct AppCensus: Sendable {
     public let date: Date
+    /// For the time between two censuses, which a change of the Mac's clock would distort in `date`.
+    let instant: ContinuousClock.Instant
+    /// In the order they started, so that equal ones keep their places from one census to the next.
     public let processes: [ProcessRecord]
     public let processesByCoalition: [CoalitionID: [ProcessRecord]]
     private let apps: [AppIdentity: AppMembers]
 
-    public init(date: Date, processes: [ProcessRecord]) {
+    public init(date: Date, instant: ContinuousClock.Instant = .now, processes: [ProcessRecord]) {
         self.date = date
+        self.instant = instant
+        let processes = processes.sorted { ($0.id.startedAt, $0.id.pid) < ($1.id.startedAt, $1.id.pid) }
         self.processes = processes
         let processesByCoalition = processes.reduce(into: [CoalitionID: [ProcessRecord]]()) { groups, process in
             if let coalition = process.coalition { groups[coalition, default: []].append(process) }

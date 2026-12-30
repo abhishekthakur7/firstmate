@@ -17,6 +17,7 @@ final class Composition {
     let history: HistoryLibrary
     let monitor: Monitor
     let readingRates: ReadingRatePreferences
+    private let audience: AudienceWatch
     let readings: OverviewReadings
     let responsiveness: LiveReading<ResponsivenessReading>
     let alerts: AlertCenter
@@ -51,6 +52,7 @@ final class Composition {
             schedule: ReadingRatePreferences.savedSchedule()
         )
         readingRates = ReadingRatePreferences { [monitor] in monitor.follow($0) }
+        audience = AudienceWatch { [monitor] in monitor.follow($0) }
 
         processActions = ProcessActions(
             rules: ActionRules(ownPID: ProcessInfo.processInfo.processIdentifier),

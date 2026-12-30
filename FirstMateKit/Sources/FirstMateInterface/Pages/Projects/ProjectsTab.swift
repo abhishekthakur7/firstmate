@@ -7,16 +7,17 @@ struct ProjectsTab: View {
     let board: ProjectBoard
 
     var body: some View {
-        if let projects = board.projects, !projects.isEmpty {
+        let projects = board.projects
+        if let projects, !projects.isEmpty {
             ScrollView {
-                VStack(spacing: 8) { ProjectListing(projects: projects) }
+                VStack(spacing: 8) { ProjectListing(projects: projects, board: board) }
                     .onGeometryChange(for: CGFloat.self, of: \.size.height) { height = $0 }
             }
             .scrollBounceBehavior(.basedOnSize)
             .scrollIndicators(.never)
             .frame(height: min(height, Self.maxHeight))
         } else {
-            NoServers(isLoading: board.projects == nil).padding(.vertical, 28)
+            NoServers(isLoading: projects == nil).padding(.vertical, 28)
         }
     }
 }

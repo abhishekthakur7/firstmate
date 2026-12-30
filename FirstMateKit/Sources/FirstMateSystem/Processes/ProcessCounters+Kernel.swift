@@ -17,7 +17,7 @@ extension ProcessCounters {
             threads: proc_taskinfo(ofProcess: pid).map { Int($0.pti_threadnum) },
             cpuJoules: Double(usage.ri_energy_nj) / 1_000_000_000,
             footprint: usage.ri_phys_footprint,
-            neuralEngineMemory: Int64(usage.ri_neural_footprint),
+            neuralEngineMemory: Int64(clamping: usage.ri_neural_footprint),
             disk: DiskBytes(read: usage.ri_diskio_bytesread, written: usage.ri_diskio_byteswritten)
         )
     }

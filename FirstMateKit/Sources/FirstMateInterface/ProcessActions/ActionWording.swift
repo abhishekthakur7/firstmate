@@ -5,8 +5,8 @@ struct ActionWording {
     let voice: Voice
 
     var hint: String {
-        "Quit asks the app to close, so it can offer to save. Force Quit does not wait. "
-            + "Restart opens it again. Pause freezes it in place."
+        "Quit asks an app to close, so it can offer to save, and ends a tool. Force Quit does not wait. "
+            + "Restart opens an app again. Pause freezes it in place."
     }
 
     // MARK: Confirmation
@@ -19,9 +19,9 @@ struct ActionWording {
         guard voice == .plain else { return [] }
         let closes = Dialog.Point(symbol: "xmark", text: closing(target))
         return switch action {
-        case .quit where target.isWholeApp:
+        case .quit where target.hasMainProgram:
             [closes, .init(symbol: "checkmark", text: "It can still ask you to save things")]
-        case .quit: [closes]
+        case .quit: [closes, .init(symbol: "exclamationmark.triangle", text: "Unsaved work may be lost")]
         case .restart: [closes, .init(symbol: "arrow.clockwise", text: "Opens again once it has closed")]
         case .pause: [
             .init(symbol: "pause", text: "It freezes in place and stops using the processor"),
@@ -37,7 +37,8 @@ struct ActionWording {
         case .quit:
             voice.pick(
                 plain: "If it does not respond, force quit it. Anything unsaved will be lost.",
-                terse: closing(target) + (target.isWholeApp ? " It can ask you to save first." : "")
+                terse: closing(target)
+                    + (target.hasMainProgram ? " It can ask you to save first." : " Unsaved work may be lost.")
             )
         case .forceQuit:
             voice.pick(
@@ -46,7 +47,9 @@ struct ActionWording {
             )
         case .restart:
             voice.pick(
-                plain: "If it asks about unsaved work, answer it first. Its windows may not all come back.",
+                plain: (target.hasMainProgram
+                    ? "If it asks about unsaved work, answer it first." : "Unsaved work may be lost.")
+                    + " Its windows may not all come back.",
                 terse: closing(target) + " Then it will open again."
             )
         case .pause:
@@ -59,12 +62,16 @@ struct ActionWording {
         }
     }
 
-    /// A quit reaches the app itself. Its helpers usually follow, but a tool it started may stay.
+    /// A quit reaches an app's main program. Its helpers usually follow, but a tool it started may stay.
     private func closing(_ target: ActionTarget) -> String {
-        guard target.isWholeApp else {
-            return voice.pick(plain: "Asks this process to end", terse: "This process will be asked to end.")
-        }
         let count = target.processes.count
+        guard target.hasMainProgram else {
+            return count == 1
+                ? voice.pick(plain: "Asks this process to end", terse: "This process will be asked to end.")
+                : voice.pick(
+                    plain: "Asks all \(count) processes to end", terse: "All \(count) processes will be asked to end."
+                )
+        }
         if count == 1 { return voice.pick(plain: "Closes the app", terse: "The app will close.") }
         return voice.pick(
             plain: "Closes the app, and normally all \(count) of its processes",
@@ -74,7 +81,7 @@ struct ActionWording {
 
     private func everything(in target: ActionTarget) -> String {
         let count = target.processes.count
-        guard target.isWholeApp else { return count == 1 ? "This process" : "All \(count) processes" }
+        guard target.hasMainProgram else { return count == 1 ? "This process" : "All \(count) processes" }
         return count == 1 ? "The app" : "The app and its \(count) processes"
     }
 
@@ -98,9 +105,10 @@ struct ActionWording {
         case .stillRunning where action == .forceQuit:
             "macOS has not ended it yet. It may be waiting for a disk or a device."
         case .stillRunning where action == .restart:
-            "It may be waiting for you to save something. First Mate will not open it again by itself, so restart it "
-                + "once more when it is ready."
-        case .stillRunning where target.isServer:
+            (target.hasMainProgram
+                ? "It may be waiting for you to save something." : "It may be finishing something first.")
+                + " First Mate will not open it again by itself, so restart it once more when it is ready."
+        case .stillRunning where !target.hasMainProgram:
             "It was asked to stop and has not done so yet. It may be finishing something first."
         case .stillRunning:
             "It may be waiting for you to save something, or it may not be responding."

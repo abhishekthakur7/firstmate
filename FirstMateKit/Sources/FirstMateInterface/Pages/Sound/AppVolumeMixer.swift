@@ -20,7 +20,7 @@ public final class AppVolumeMixer {
     private(set) var apps: [SoundingApp] = []
     private(set) var output: SoundOutput?
     private(set) var levels: [AppIdentity: Double] = [:]
-    private(set) var refused: Set<AppIdentity> = []
+    private(set) var refused: [AppIdentity: SoundRefusal] = [:]
     private(set) var hasGivenUp = false
 
     public init(control: any SoundControl, permissions: PermissionCenter, defaults: UserDefaults = .standard) {

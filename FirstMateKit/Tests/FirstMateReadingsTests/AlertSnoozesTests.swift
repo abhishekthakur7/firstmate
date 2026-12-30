@@ -8,21 +8,20 @@ struct AlertSnoozesTests {
 
     /// The snooze is set two hours before midnight.
     @Test(arguments: [
-        (AlertKind.busyProcessor, Optional(editor), -1.0, true),
+        (AlertKind.busyProcessor, editor, -1.0, true),
         (.busyProcessor, editor, 0, false),
         (.growingMemory, editor, -7200, false),
         (.busyProcessor, browser, -7200, false),
-        (.busyProcessor, nil, -7200, false),
     ])
     func snoozeSilencesOneKindForOneAppUntilTomorrow(
         kind: AlertKind,
-        app: AppIdentity?,
+        app: AppIdentity,
         secondsAfterMidnight: TimeInterval,
         isSilenced: Bool
     ) throws {
         let (snoozes, midnight) = try editorSnoozedBeforeMidnight()
         let date = midnight.addingTimeInterval(secondsAfterMidnight)
-        #expect(snoozes.isSilenced(kind, for: app, at: date) == isSilenced)
+        #expect(snoozes.end(of: kind, for: app, at: date) == (isSilenced ? midnight : nil))
     }
 
     @Test func snoozeIsListedOnceUntilMidnight() throws {
@@ -36,8 +35,8 @@ struct AlertSnoozesTests {
         var (snoozes, midnight) = try editorSnoozedBeforeMidnight()
         snoozes.add(.growingMemory, for: Self.editor, at: midnight - 60, calendar: try calendar())
         snoozes.remove(try #require(snoozes.inForce(at: midnight - 1).first))
-        #expect(!snoozes.isSilenced(.busyProcessor, for: Self.editor, at: midnight - 1))
-        #expect(snoozes.isSilenced(.growingMemory, for: Self.editor, at: midnight - 1))
+        #expect(snoozes.end(of: .busyProcessor, for: Self.editor, at: midnight - 1) == nil)
+        #expect(snoozes.end(of: .growingMemory, for: Self.editor, at: midnight - 1) == midnight)
     }
 
     private func editorSnoozedBeforeMidnight() throws -> (snoozes: AlertSnoozes, midnight: Date) {

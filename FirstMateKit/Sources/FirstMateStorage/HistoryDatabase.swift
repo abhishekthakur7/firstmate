@@ -5,6 +5,7 @@ final class HistoryDatabase {
     private let connection: SQLiteConnection
     private let names: NameTable
     private static let formatVersion = 1
+    private static let fileSuffixes = ["", "-wal", "-shm"]
 
     init(at file: URL) throws {
         try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
@@ -37,24 +38,60 @@ final class HistoryDatabase {
         names = try NameTable(in: connection)
     }
 
-    static func openOrReplaceIfDamaged(at file: URL) throws -> HistoryDatabase {
+    static func openOrReplaceIfDamaged(at file: URL, keepingCopyChangedSince date: Date) throws -> HistoryDatabase {
         do {
             return try HistoryDatabase(at: file)
         } catch let failure as SQLiteConnection.Failure where failure.isDamage {
-            remove(at: file)
+            try setAside(file, keepingCopyChangedSince: date)
             return try HistoryDatabase(at: file)
         }
     }
 
+    /// Keeps the damaged database in case it can be recovered. No connection to it may still be open, because closing
+    /// one deletes the write-ahead log by name, which by then is the new database's.
+    ///
+    /// On a failing disk a replacement is soon damaged too, so an earlier copy, which holds more history, is kept
+    /// instead if it changed since `date`.
+    static func setAside(_ file: URL, keepingCopyChangedSince date: Date) throws {
+        let aside = damagedFile(for: file)
+        if let changed = lastChange(of: aside), changed >= date { return removeDatabase(at: file) }
+        removeDatabase(at: aside)
+        for suffix in fileSuffixes where FileManager.default.fileExists(atPath: file.path + suffix) {
+            try FileManager.default.moveItem(atPath: file.path + suffix, toPath: aside.path + suffix)
+        }
+    }
+
+    /// A damaged database set aside is history too, so it goes once its last change is older than the retention.
+    static func removeDamaged(at file: URL, lastChangedBefore date: Date) {
+        let aside = damagedFile(for: file)
+        guard let changed = lastChange(of: aside), changed < date else { return }
+        removeDatabase(at: aside)
+    }
+
+    private static func lastChange(of file: URL) -> Date? {
+        let attributes = try? FileManager.default.attributesOfItem(atPath: file.path)
+        return attributes?[.modificationDate] as? Date
+    }
+
+    private static func damagedFile(for file: URL) -> URL {
+        file.deletingPathExtension().appendingPathExtension("damaged.sqlite")
+    }
+
     static func remove(at file: URL) {
-        for suffix in ["", "-wal", "-shm"] {
+        removeDatabase(at: file)
+        removeDatabase(at: damagedFile(for: file))
+    }
+
+    private static func removeDatabase(at file: URL) {
+        for suffix in fileSuffixes {
             try? FileManager.default.removeItem(atPath: file.path + suffix)
         }
     }
 
     static func bytesUsed(at file: URL) -> Int {
-        ["", "-wal"].reduce(0) { total, suffix in
-            let attributes = try? FileManager.default.attributesOfItem(atPath: file.path + suffix)
+        let paths = [file, damagedFile(for: file)].flatMap { [$0.path, $0.path + "-wal"] }
+        return paths.reduce(0) { total, path in
+            let attributes = try? FileManager.default.attributesOfItem(atPath: path)
             return total + (attributes?[.size] as? Int ?? 0)
         }
     }
@@ -134,18 +171,41 @@ final class HistoryDatabase {
         return date
     }
 
-    /// Also deletes samples dated in the future, which exist if the clock was once wrong.
     func prune(keeping retention: HistoryRetention, now: Date) throws {
         try connection.transaction {
             for detail in HistoryDetail.allCases {
                 let oldest = now.addingTimeInterval(-min(detail.reach + detail.slot, retention.span))
                 try connection.run(
-                    "DELETE FROM sample WHERE detail = ? AND (slot < ? OR slot > ?)",
-                    binding: [.integer(detail.rawValue), .integer(oldest.milliseconds), .integer(now.milliseconds)]
+                    "DELETE FROM sample WHERE detail = ? AND slot < ?",
+                    binding: [.integer(detail.rawValue), .integer(oldest.milliseconds)]
                 )
             }
             let oldest = now.addingTimeInterval(-retention.span)
             try connection.run("DELETE FROM alert WHERE date < ?", binding: [.integer(oldest.milliseconds)])
+        }
+    }
+
+    /// Samples dated in the future exist if the clock was once wrong.
+    func deleteSamples(after date: Date) throws {
+        // One detail at a time, because without it the primary key is no help and the whole table is read.
+        for detail in HistoryDetail.allCases {
+            try connection.run(
+                "DELETE FROM sample WHERE detail = ? AND slot > ?",
+                binding: [.integer(detail.rawValue), .integer(date.milliseconds)]
+            )
+        }
+    }
+
+    /// Alerts store their app's path themselves, so only samples refer to names.
+    func deleteUnusedNames() throws {
+        defer { try? names.load() }
+        try connection.transaction {
+            var used: Set<Int> = []
+            try connection.run("SELECT reading, content FROM sample") { row in
+                used.insert(row.integer(0))
+                PackedSample.collectNameIDs(in: row.blob(1), into: &used)
+            }
+            try names.delete(except: used)
         }
     }
 

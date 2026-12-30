@@ -1,8 +1,9 @@
-import Foundation
 import Testing
 @testable import FirstMateReadings
 
 struct InterfaceLedgerTests {
+    private let start = ContinuousClock.now
+
     @Test func speedUsesTheTimeThatPassed() {
         var ledger = InterfaceLedger()
         #expect(observe(&ledger, received: 1_000, at: 0) == nil)
@@ -22,10 +23,10 @@ struct InterfaceLedgerTests {
         #expect(observe(&ledger, received: 1_000, at: 1) == expected)
     }
 
-    private func observe(_ ledger: inout InterfaceLedger, received: UInt64, at time: TimeInterval) -> Double? {
+    private func observe(_ ledger: inout InterfaceLedger, received: UInt64, at time: Int) -> Double? {
         ledger.activity(
             of: ["en0": NetworkBytes(received: received, sent: 0)],
-            at: Date(timeIntervalSinceReferenceDate: time)
+            at: start + .seconds(time)
         )?.speed.down
     }
 }

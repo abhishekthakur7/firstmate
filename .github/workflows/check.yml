@@ -1,0 +1,22 @@
+name: Check
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  # The Release workflow runs this before it builds.
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v7
+      # The runner's Command Line Tools (26.6) carry Swift Testing, yet a build with them does not find it, so the
+      # Xcode that builds the release checks here.
+      - run: scripts/check.sh
+        env:
+          DEVELOPER_DIR: /Applications/Xcode.app/Contents/Developer

@@ -13,6 +13,8 @@ public enum SoundProcess {
 
     /// Seconds. First Mate always sends requests more often than this while the process runs.
     private static let requestTimeout: UInt32 = 6
+    /// Seconds. Longer than First Mate waits for any answer, so that a slow one is ended by First Mate.
+    private static let answerTimeout: UInt32 = 12
 
     public static func run() -> Never {
         switch CommandLine.arguments.dropFirst().first.flatMap(Mode.init) {
@@ -29,12 +31,13 @@ public enum SoundProcess {
         // The alarm ends this process even when it hangs inside Core Audio, or when First Mate is frozen.
         alarm(requestTimeout)
         while let line = readLine() {
-            alarm(requestTimeout)
+            alarm(answerTimeout)
             guard
                 let requests = try? JSONDecoder().decode([TapRequest].self, from: Data(line.utf8)),
                 let answer = try? JSONEncoder().encode(engine.carryOut(requests))
             else { exit(EX_DATAERR) }
             FileHandle.standardOutput.write(answer + Data("\n".utf8))
+            alarm(requestTimeout)
         }
         exit(EX_OK)
     }

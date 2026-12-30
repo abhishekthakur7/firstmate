@@ -2,6 +2,7 @@ import FirstMateReadings
 
 public struct ResponsivenessProbe: ReadingProbe {
     public let group = ReadingGroup.activity
+    public let isOnlyForWatching = true
 
     private let windowServer = WindowServerLookup()
 
@@ -11,7 +12,10 @@ public struct ResponsivenessProbe: ReadingProbe {
         let census = observation.census
         return ResponsivenessReading(
             date: census.date,
-            unresponsive: Set(census.processes.map(\.id).filter { windowServer.isUnresponsive($0.pid) })
+            unresponsive: Set(
+                ResponsivenessReading.candidates(in: census).map(\.id)
+                    .filter { windowServer.isUnresponsive($0.pid) }
+            )
         )
     }
 }

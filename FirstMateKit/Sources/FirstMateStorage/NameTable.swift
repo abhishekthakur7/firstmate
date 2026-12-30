@@ -14,7 +14,8 @@ final class NameTable {
         try load()
     }
 
-    /// Call this again after a transaction fails, because the IDs assigned during it were not saved.
+    /// Call this again after a transaction fails, because the IDs assigned during it were not saved, and after names
+    /// are deleted.
     func load() throws {
         idsByName = [:]
         namesByID = [:]
@@ -23,6 +24,13 @@ final class NameTable {
         try connection.run("SELECT id, name FROM name") { row in
             idsByName[row.text(1)] = row.integer(0)
             namesByID[row.integer(0)] = row.text(1)
+        }
+    }
+
+    /// Call `load()` once the transaction ends.
+    func delete(except used: Set<Int>) throws {
+        for id in namesByID.keys where !used.contains(id) {
+            try connection.run("DELETE FROM name WHERE id = ?", binding: [.integer(id)])
         }
     }
 

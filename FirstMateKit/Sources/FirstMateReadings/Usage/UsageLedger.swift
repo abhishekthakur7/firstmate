@@ -4,6 +4,7 @@ import Foundation
 public struct UsageLedger<Total: RunningTotal>: Sendable {
     private struct Observation {
         let date: Date
+        let instant: ContinuousClock.Instant
         let processes: [ProcessIdentity: Total]
         let coalitions: [CoalitionID: CoalitionTotal<Total>]
     }
@@ -19,9 +20,16 @@ public struct UsageLedger<Total: RunningTotal>: Sendable {
         in census: AppCensus,
         processesAreEstimates: Bool = false
     ) -> [AppUsage<Total.Figures>]? {
-        defer { previous = Observation(date: census.date, processes: processes, coalitions: coalitions) }
-        guard let previous, census.date > previous.date else { return nil }
-        let elapsed = census.date.timeIntervalSince(previous.date)
+        defer {
+            previous = Observation(
+                date: census.date,
+                instant: census.instant,
+                processes: processes,
+                coalitions: coalitions
+            )
+        }
+        guard let previous, census.instant > previous.instant else { return nil }
+        let elapsed = (census.instant - previous.instant) / .seconds(1)
         // Totals are read a moment after the processes were listed.
         let readingDelay: TimeInterval = 1
 

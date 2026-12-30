@@ -24,9 +24,9 @@ public struct AlertSnoozes: Sendable, Codable {
         snoozes.append(SavedSnooze(kind: kind.rawValue, app: app, end: end))
     }
 
-    /// An alert that names no app is never silenced.
-    public func isSilenced(_ kind: AlertKind, for app: AppIdentity?, at date: Date) -> Bool {
-        snoozes.contains { $0.kind == kind.rawValue && $0.app == app && date < $0.end }
+    /// When the alert is silenced until, or `nil` if it is not.
+    public func end(of kind: AlertKind, for app: AppIdentity, at date: Date) -> Date? {
+        snoozes.first { $0.kind == kind.rawValue && $0.app == app && date < $0.end }?.end
     }
 
     /// Oldest first.

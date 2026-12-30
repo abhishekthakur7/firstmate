@@ -34,21 +34,22 @@ struct MemoryWording {
 
     func opening(for verdict: MemoryVerdict, in reading: MemoryReading) -> Opening {
         let used = "\(amount(reading.composition.used).text) of \(wholeAmount(reading.composition.total).text)"
+        let mood = MascotState(for: MacConcern(verdict))
         return switch verdict {
         case .comfortable where reading.usedPercent < 60:
-            ("Plenty of memory left.", "There is room for several more apps.", .steady)
+            ("Plenty of memory left.", "There is room for several more apps.", mood)
         case .comfortable:
-            ("Memory is doing fine.", "\(used) is in use, and your Mac is not short of room.", .steady)
+            ("Memory is doing fine.", "\(used) is in use, and your Mac is not short of room.", mood)
         case .tight(let app?):
-            ("\(app.app.name) is filling your memory.", holding(app) + " Your Mac still copes.", .busy)
+            ("\(app.app.name) is filling your memory.", holding(app) + " Your Mac still copes.", mood)
         case .tight(nil):
-            ("Memory is getting full.", "Several apps are sharing it. Your Mac still copes.", .busy)
+            ("Memory is getting full.", "Several apps are sharing it. Your Mac still copes.", mood)
         case .short(let app?):
-            ("\(app.app.name) is filling your memory.", holding(app) + " Quitting it should free most of that.", .struggling)
+            ("\(app.app.name) is filling your memory.", holding(app) + " Quitting it should free most of that.", mood)
         case .short(nil):
-            ("Memory is nearly full.", "Several apps are sharing it. Quit one you don't need.", .struggling)
+            ("Memory is nearly full.", "Several apps are sharing it. Quit one you don't need.", mood)
         case .unknown:
-            ("\(used) is in use.", "macOS did not say whether that is a strain.", .steady)
+            ("\(used) is in use.", "macOS did not say whether that is a strain.", mood)
         }
     }
 

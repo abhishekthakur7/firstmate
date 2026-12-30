@@ -1,3 +1,4 @@
+import Combine
 import SwiftUI
 
 /// Biscuit, the ship's cat, in a paper boat. Decorative: the words beside it always carry the message.
@@ -13,6 +14,7 @@ public struct Mascot: View {
     @Environment(\.mascotMoment) private var requestedMoment
     @State private var performance: MascotPerformance?
     @State private var currentMoment: MascotMoment?
+    @State private var isSavingPower = ProcessInfo.processInfo.isLowPowerModeEnabled
     private let givenState: MascotState
     private let size: CGFloat
 
@@ -23,26 +25,40 @@ public struct Mascot: View {
 
     public var body: some View {
         ZStack {
-            if let performance, !reducesMotion {
+            if let performance, !isStill {
                 MascotPlayer(performance: performance, isPaused: !isWindowVisible)
             } else {
-                MascotPicture(pose: reducesMotion ? state.routine.stillPose : openingPose)
+                MascotPicture(pose: isStill ? state.routine.stillPose : opening.pose(at: .now))
                     .id(state)
                     .transition(.opacity)
             }
         }
-        .animation(reducesMotion ? .easeInOut(duration: 0.24) : nil, value: state)
+        .animation(isStill ? .easeInOut(duration: 0.24) : nil, value: state)
         .frame(width: size, height: size)
         .allowsHitTesting(false)
         .accessibilityHidden(true)
-        .onChange(of: isWindowVisible, initial: true) { perform() }
+        .onChange(of: isWindowVisible, initial: true) {
+            if isWindowVisible { performance = performance?.resumed(at: .now) }
+            perform()
+        }
         .onChange(of: state) { perform() }
         .onChange(of: requestedMoment) { perform() }
         .onChange(of: currentMoment) { perform() }
+        .onReceive(powerStateChanges) { _ in isSavingPower = ProcessInfo.processInfo.isLowPowerModeEnabled }
         .task(id: MomentExpiry(end: currentMoment?.end, isWindowVisible: isWindowVisible)) { await expireMoment() }
     }
 
-    private var openingPose: MascotPose { MascotPerformance(act, from: .now).pose(at: .now) }
+    private var isStill: Bool { reducesMotion || isSavingPower }
+
+    /// The system posts these on a thread of its own.
+    private var powerStateChanges: some Publisher<Notification, Never> {
+        NotificationCenter.default.publisher(for: .NSProcessInfoPowerStateDidChange).receive(on: DispatchQueue.main)
+    }
+
+    private var opening: MascotPerformance {
+        MascotPerformance(act, from: .now, holdsWhenQuiet: size > MascotClip.largestRepeatingSize)
+    }
+
     private var state: MascotState { rehearsedState ?? givenState }
 
     /// Moments are about the readings on show, so there is nothing to answer while there are none.
@@ -62,7 +78,7 @@ public struct Mascot: View {
     /// Does nothing while the window is hidden, so that an arrival is played once somebody can see it.
     private func perform() {
         guard isWindowVisible else { return }
-        performance = performance?.resumed(at: .now).changing(to: act, at: .now) ?? MascotPerformance(act, from: .now)
+        performance = performance?.changing(to: act, at: .now) ?? opening
         currentMoment = nextMoment(at: .now)
     }
 

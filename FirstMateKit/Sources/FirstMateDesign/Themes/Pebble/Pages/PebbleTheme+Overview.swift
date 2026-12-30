@@ -5,7 +5,7 @@ extension PebbleTheme {
         switch content.scale {
         case .full:
             HStack(spacing: 20) {
-                Mascot(content.mascot ?? mascot(for: content.tone), size: 112)
+                Mascot(content.mascot, size: 112)
                 statusText(content, title: typography.opening, detail: typography.openingDetail)
                 if let details = content.details {
                     Button(details.title, action: details.perform)
@@ -25,7 +25,7 @@ extension PebbleTheme {
         case .compact:
             VStack(spacing: 7) {
                 HStack(spacing: 10) {
-                    Mascot(content.mascot ?? mascot(for: content.tone), size: 68)
+                    Mascot(content.mascot, size: 68)
                     statusText(
                         content, title: .system(size: 17, weight: .semibold, design: .rounded), detail: typography.label
                     )
@@ -65,16 +65,6 @@ extension PebbleTheme {
         .fixedSize(horizontal: false, vertical: true)
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
-    }
-
-    private func mascot(for tone: StatusBanner.Tone) -> MascotState {
-        switch tone {
-        case .good: .steady
-        case .neutral: .gathering
-        case .busy: .busy
-        case .problem: .struggling
-        case .idle: .asleep
-        }
     }
 
     private func buttonKind(for tone: StatusBanner.Tone) -> PebbleButtonStyle.Kind {

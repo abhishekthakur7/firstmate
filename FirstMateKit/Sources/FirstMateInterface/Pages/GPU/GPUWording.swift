@@ -24,21 +24,22 @@ struct GPUWording {
     }
 
     func opening(for verdict: GPUVerdict) -> Opening {
-        switch verdict {
+        let mood = MascotState(for: MacConcern(verdict))
+        return switch verdict {
         case .unknown:
-            ("The graphics chip keeps its load to itself.", "You can still see which apps use it.", .steady)
+            ("The graphics chip keeps its load to itself.", "You can still see which apps use it.", mood)
         case .easy(let app?):
-            ("The graphics chip has an easy job.", "Most of what it does is for \(app.name).", .steady)
+            ("The graphics chip has an easy job.", "Most of what it does is for \(app.name).", mood)
         case .easy(nil):
-            ("The graphics chip has an easy job.", "No app is asking much of it.", .steady)
+            ("The graphics chip has an easy job.", "No app is asking much of it.", mood)
         case .appWorkingHard(let app):
-            ("\(app.name) is keeping the graphics chip busy.", "There is still room for other apps.", .busy)
+            ("\(app.name) is keeping the graphics chip busy.", "There is still room for other apps.", mood)
         case .busy:
-            ("The graphics chip is busy.", "Several apps are sharing it.", .busy)
+            ("The graphics chip is busy.", "Several apps are sharing it.", mood)
         case .overloaded(let app?):
-            ("\(app.name) is using nearly all of the graphics chip.", "Animations and video may stutter.", .busy)
+            ("\(app.name) is using nearly all of the graphics chip.", "Animations and video may stutter.", mood)
         case .overloaded(nil):
-            ("The graphics chip is working flat out.", "Animations and video may stutter.", .busy)
+            ("The graphics chip is working flat out.", "Animations and video may stutter.", mood)
         }
     }
 

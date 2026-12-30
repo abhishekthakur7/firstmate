@@ -86,7 +86,7 @@ final class MascotPlayerView: NSView {
                 let clip = await MascotClip.drawing(performance, from: start, size: size, scale: scale)
                 guard !Task.isCancelled else { return }
                 self?.show(clip)
-                if clip.repeats { return }
+                guard clip.ending == .continues else { return }
                 start = max(clip.end, .now)
                 try? await Task.sleep(for: .seconds(start.timeIntervalSinceNow - Self.leadTime))
             }
@@ -104,7 +104,7 @@ final class MascotPlayerView: NSView {
         }
         animation.beginTime = layer.convertTime(CACurrentMediaTime(), from: nil) + first.date.timeIntervalSinceNow
         animation.duration = duration
-        animation.repeatCount = clip.repeats ? .infinity : 1
+        animation.repeatCount = clip.ending == .repeats ? .infinity : 1
         // The last frame stays until the next clip covers it.
         animation.fillMode = .forwards
         animation.isRemovedOnCompletion = false

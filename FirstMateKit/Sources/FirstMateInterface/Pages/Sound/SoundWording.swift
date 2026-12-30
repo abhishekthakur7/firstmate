@@ -33,8 +33,12 @@ struct SoundWording {
         }
     }
 
-    func status(isPlaying: Bool, isMuted: Bool, isRefused: Bool) -> String {
-        if isRefused { return "Volume not available" }
+    func status(isPlaying: Bool, isMuted: Bool, refusal: SoundRefusal?) -> String {
+        switch refusal {
+        case .outputHasMicrophone: return "Not with this output"
+        case .failed: return "Volume not available"
+        case nil: break
+        }
         if isMuted { return "Muted" }
         return isPlaying ? "Playing" : "Quiet"
     }

@@ -20,9 +20,9 @@ struct SensorWording {
         let detail = [processor, fanSentence(reading.fans)].compactMap(\.self).joined(separator: " ")
         return switch verdict {
         case .cool: ("Cool and comfortable.", detail, .steady)
-        case .warm: ("Warm, but comfortable.", detail, .steady)
+        case .warm: (isEstimate(reading) ? "Warm, by estimate." : "Warm, but comfortable.", detail, .steady)
         case .hot: ("Your Mac is running hot.", detail, .hot)
-        case .overheating: (overheatingTitle, overheatingDetail, .hot)
+        case .overheating: (overheatingTitle, overheatingDetail, MascotState(for: MacConcern(verdict)))
         case .unknown: ("No processor temperature here.", "First Mate does not know where this chip reports it.", .steady)
         }
     }
@@ -30,10 +30,15 @@ struct SensorWording {
     var overheatingTitle: String { "Your Mac is too hot." }
     var overheatingDetail: String { "macOS is slowing it down until it cools. Give it some air and a break from heavy work." }
 
-    private func summary(of verdict: SensorVerdict) -> String {
+    /// An estimate is never called hot, however high, so warm from one can neither warn nor reassure.
+    private func isEstimate(_ reading: SensorReading) -> Bool {
+        reading.processor?.isEstimate ?? false
+    }
+
+    private func summary(of verdict: SensorVerdict, in reading: SensorReading) -> String {
         switch verdict {
         case .cool: "Cool"
-        case .warm: "Warm, within normal range"
+        case .warm: isEstimate(reading) ? "Warm, by estimate" : "Warm, within normal range"
         case .hot: "Hot, above normal range"
         case .overheating: "Too hot, slowed down by macOS"
         case .unknown: "No processor sensor"
@@ -42,13 +47,13 @@ struct SensorWording {
 
     /// The terse theme leaves the opening's title out of the popover, so the context has to give the verdict.
     func context(for verdict: SensorVerdict, in reading: SensorReading) -> String {
-        voice.pick(plain: fanSentence(reading.fans) ?? "", terse: summary(of: verdict))
+        voice.pick(plain: fanSentence(reading.fans) ?? "", terse: summary(of: verdict, in: reading))
     }
 
     func temperaturesNote(for verdict: SensorVerdict, in reading: SensorReading) -> String {
         let note = voice.pick(
             plain: "Up to about \(HeatLevel.highestNormal.temperatureText) is normal under heavy load.",
-            terse: summary(of: verdict)
+            terse: summary(of: verdict, in: reading)
         )
         guard reading.fans.isEmpty else { return note }
         return voice.pick(plain: "\(note) This Mac has no fans.", terse: "\(note) · No fans")

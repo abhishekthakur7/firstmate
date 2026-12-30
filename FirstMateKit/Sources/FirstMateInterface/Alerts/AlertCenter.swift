@@ -53,6 +53,9 @@ public final class AlertCenter {
         Task { [weak self] in
             for await response in notifier.responses { await self?.act(on: response) }
         }
+        Task { [weak self] in
+            for snooze in self?.snoozesInForce ?? [] { await self?.passToMonitor(snooze.kind, for: snooze.app) }
+        }
     }
 
     func change(_ rule: AlertRule) {
@@ -67,6 +70,7 @@ public final class AlertCenter {
     func undo(_ snooze: AlertSnoozes.Snooze) {
         snoozes.remove(snooze)
         snoozes.save(in: defaults)
+        Task { await monitor.snooze(snooze.kind, for: snooze.app, until: .now) }
     }
 
     func refreshRecent() async {
@@ -83,6 +87,7 @@ public final class AlertCenter {
             snoozes.add(response.kind, for: app, at: .now)
             snoozes.save(in: defaults)
             dismissalDate = .now
+            await passToMonitor(response.kind, for: app)
         case (.quit, let app?):
             await showCause(of: response)
             quit(app)
@@ -100,13 +105,22 @@ public final class AlertCenter {
         }
     }
 
+    /// The monitor reports a problem once, so it can only report one that outlasts its snooze if it knows the end.
+    private func passToMonitor(_ kind: AlertKind, for app: AppIdentity) async {
+        guard let end = snoozes.end(of: kind, for: app, at: .now) else { return }
+        await monitor.snooze(kind, for: app, until: end)
+    }
+
     /// Without permission an alert is only listed in First Mate. An alert never makes macOS ask for permission;
     /// only a button the user presses does.
     private func announce(_ alert: RaisedAlert) {
         revision += 1
-        if snoozes.isSilenced(alert.kind, for: alert.app, at: .now) { return }
+        if let app = alert.app, snoozes.end(of: alert.kind, for: app, at: .now) != nil {
+            Task { await passToMonitor(alert.kind, for: app) }
+            return
+        }
         Task {
-            await permissions.refresh()
+            await permissions.refresh(.notifications)
             guard permissions.state(of: .notifications) == .granted else { return }
             await notifier.deliver(AlertNotice(alert, theme: look.theme))
         }
