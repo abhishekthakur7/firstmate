@@ -75,19 +75,3 @@ struct AlertSettings: View {
         })
     }
 }
-
-extension AlertKind {
-    fileprivate var limitChoices: [Double] {
-        switch self {
-        case .busyProcessor: [50, 90, 200, 400]
-        case .growingMemory: [0.5, 1, 2, 4].map { $0 * 1_073_741_824 }
-        case .memoryPressure: [MemoryPressure.high, .critical].map { Double($0.rawValue) }
-        case .heavyWriting: [5e9, 10e9, 20e9, 50e9, 100e9]
-        case .heavyTraffic: [1e9, 5e9, 10e9, 50e9]
-        }
-    }
-
-    fileprivate var windowChoices: [TimeInterval] {
-        self == .busyProcessor ? [300, 600, 1800] : [1800, 3600, 7200]
-    }
-}

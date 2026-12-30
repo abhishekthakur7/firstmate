@@ -37,7 +37,7 @@ struct AppAlertWatch: Sendable {
         case .busyProcessor: usage.averages
         case .growingMemory: usage.growth?.mapValues { $0.rise }
         case .heavyWriting, .heavyTraffic: usage.sums
-        case .memoryPressure: nil
+        case .memoryPressure, .lowDiskSpace: nil
         }
     }
 
@@ -47,7 +47,7 @@ struct AppAlertWatch: Sendable {
         case .growingMemory: .growingMemory(app, growth: amount, footprint: usage.growth?[app]?.level ?? 0)
         case .heavyWriting: .heavyWriting(app, bytes: amount)
         case .heavyTraffic: .heavyTraffic(app, bytes: amount)
-        case .memoryPressure: nil
+        case .memoryPressure, .lowDiskSpace: nil
         }
     }
 }

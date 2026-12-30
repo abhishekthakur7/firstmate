@@ -4,13 +4,14 @@ public enum AlertKind: String, CaseIterable, Sendable {
     case growingMemory = "memoryGrowth"
     case memoryPressure
     case heavyWriting = "diskWriting"
+    case lowDiskSpace = "diskSpace"
     case heavyTraffic = "networkUse"
 
     public var reading: ReadingID {
         switch self {
         case .busyProcessor: CPUReading.id
         case .growingMemory, .memoryPressure: MemoryReading.id
-        case .heavyWriting: DiskReading.id
+        case .heavyWriting, .lowDiskSpace: DiskReading.id
         case .heavyTraffic: NetworkReading.id
         }
     }
