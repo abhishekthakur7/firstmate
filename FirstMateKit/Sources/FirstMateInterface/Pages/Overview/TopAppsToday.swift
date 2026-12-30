@@ -34,7 +34,8 @@ struct TopAppsToday {
         let estimatedTotal: Double?
     }
 
-    let coverage: HistoryCoverage
+    /// Nil when saved history could not be read, so that nothing is known of the day.
+    let coverage: HistoryCoverage?
     /// The date of the day's first reading.
     let beginning: Date?
     /// Leaves out whatever no app leads in.
@@ -48,7 +49,7 @@ struct TopAppsToday {
             guard case .read(let samples) = excerpt else {
                 self.entries = []
                 self.beginning = nil
-                coverage = .unreadable
+                coverage = nil
                 return
             }
             beginning = [beginning, samples.first?.date].compactMap(\.self).min()

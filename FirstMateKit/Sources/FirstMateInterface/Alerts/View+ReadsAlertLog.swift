@@ -22,7 +22,7 @@ private struct AlertLogReading: ViewModifier {
         content.task(
             id: Trigger(alerts: alerts.revision, history: history.revision, retention: history.retention)
         ) {
-            await alerts.refreshRecent()
+            await alerts.refreshLog()
         }
     }
 }

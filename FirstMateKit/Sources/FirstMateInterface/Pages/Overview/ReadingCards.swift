@@ -105,12 +105,12 @@ struct ReadingCards: View {
             alert: GPUVerdict(snapshot).isProblem ? "Near its limit" : nil,
             facts: [
                 .init("Memory", reading.memory.map(words.bytes) ?? "–"),
-                today.coverage == .unreadable
-                    ? .init("History", voice.pick(plain: "Can’t be read", terse: "Unreadable"))
-                    : .init(
-                        "Avg " + today.coverage.title(in: voice).lowercasedFirst,
+                today.coverage.map { coverage in
+                    .init(
+                        "Avg " + coverage.title(in: voice).lowercasedFirst,
                         today.series[.gpuLoad]?.average.wholePercent ?? "–"
-                    ),
+                    )
+                } ?? .init("History", voice.pick(plain: "Can’t be read", terse: "Unreadable")),
             ],
             trend: snapshot.trend(of: [.gpuLoad], least: 100).sparkline(color: theme.palette.hue(of: .gpu))
         )

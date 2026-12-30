@@ -16,14 +16,15 @@ struct OverviewWording {
     }
 
     func topAppsTitle(over coverage: HistoryCoverage) -> String {
-        let period: HistoryCoverage = [.sinceLaunch, .unreadable].contains(coverage) ? .today : coverage
+        let period: HistoryCoverage = coverage == .sinceLaunch ? .today : coverage
         return "Top apps " + period.title(in: voice).lowercasedFirst
     }
 
-    func noTopApps(over coverage: HistoryCoverage) -> String {
+    /// - Parameter coverage: Nil when saved history could not be read.
+    func noTopApps(over coverage: HistoryCoverage?) -> String {
         switch coverage {
+        case nil: "First Mate can’t read its history of today. It will try again."
         case .sinceLaunch: "There is no record of the day while history is off. You can turn it on in Settings."
-        case .unreadable: "First Mate can’t read its history of today. It will try again."
         case .today, .days, .since: "No app has stood out so far today."
         }
     }

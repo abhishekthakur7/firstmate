@@ -67,7 +67,7 @@ public actor StoredHistory: HistoryArchive, AlertLog {
         await recent.record(sample)
     }
 
-    public func samples(of reading: ReadingID, since date: Date) async -> HistoryExcerpt {
+    public func samples(of reading: ReadingID, since date: Date) async -> Excerpt<ReadingSample> {
         await openIfNeeded()
         let age = (newestDate ?? .now).timeIntervalSince(date)
         // The extra second allows for rounding, so that live charts never cause a disk read.
@@ -93,7 +93,7 @@ public actor StoredHistory: HistoryArchive, AlertLog {
         writeAlerts()
     }
 
-    public func alerts() async -> AlertExcerpt {
+    public func alerts() async -> Excerpt<RaisedAlert> {
         await openIfNeeded()
         writeAlerts()
         let unsaved = Array(unsavedAlerts.reversed())

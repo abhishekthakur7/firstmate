@@ -38,7 +38,7 @@ public struct ActionTarget: Sendable {
     }
 
     public var isWholeApp: Bool { id == .app(app) }
-    var isServer: Bool { serversName != nil }
+    public var isServer: Bool { serversName != nil }
 
     /// Nil unless the target is one or more servers. One is left as long as any of its processes is in the target.
     public var serverCounts: (left: Int, total: Int)? {

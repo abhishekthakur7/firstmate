@@ -99,13 +99,17 @@ struct ActionFlowTests {
     }
 
     @Test(arguments: [
-        (0..<1, "1 of 3 servers in shop is still running.", "Force stop 1 of 3 servers in shop?"),
-        (0..<2, "2 of 3 servers in shop are still running.", "Force stop 2 of 3 servers in shop?"),
-        (0..<3, "All 3 servers in shop are still running.", "Force stop all 3 servers in shop?"),
-        (0..<0, "All 3 servers in shop have already ended.", nil),
-    ] as [(Range<Int>, String, String?)])
-    func reportOnStoppedProjectCountsServersLeft(left: Range<Int>, headline: String, question: String?) async {
-        let processes = (60..<63).map { Self.process($0, at: "/usr/local/bin/node") }
+        (3, 0..<1, "1 of 3 servers in shop is still running.", "Force stop 1 of 3 servers in shop?"),
+        (3, 0..<2, "2 of 3 servers in shop are still running.", "Force stop 2 of 3 servers in shop?"),
+        (3, 0..<3, "All 3 servers in shop are still running.", "Force stop all 3 servers in shop?"),
+        (3, 0..<0, "All 3 servers in shop have already ended.", nil),
+        // A project's only server is named, as one that is stopped by itself is.
+        (1, 0..<1, "node in shop is still running.", "Force stop node in shop?"),
+    ] as [(Int32, Range<Int>, String, String?)])
+    func reportOnStoppedProjectCountsServersLeft(
+        of count: Int32, left: Range<Int>, headline: String, question: String?
+    ) async {
+        let processes = (60..<60 + count).map { Self.process($0, at: "/usr/local/bin/node") }
         let mac = FakeMac(processes)
         let flow = mac.flow()
         flow.carryOut(StopRequest(scope: .project("shop"), servers: Self.servers(processes).map(Self.idle)))

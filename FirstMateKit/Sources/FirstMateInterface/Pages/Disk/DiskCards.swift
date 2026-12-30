@@ -40,7 +40,7 @@ struct DiskCards: View {
             LabeledFigure("Writing", value: reading.activity.map { ByteText.rateText($0.rate.writing) } ?? "–")
             HistorySummaryReader(over: .today, of: snapshot) { summary in
                 let today = summary(.today)
-                CaptionedLines(today.coverage.title(in: wording.voice)) {
+                CaptionedLines(today.title(in: wording.voice)) {
                     LabeledFigure("Read", value: today.series[.diskRead].map { wording.size($0.sum).text } ?? "–")
                     LabeledFigure("Written", value: today.series[.diskWritten].map { wording.size($0.sum).text } ?? "–")
                     Text("Across all apps")

@@ -13,8 +13,8 @@ struct ActionWording {
     /// Servers are stopped, not quit.
     func title(of action: ProcessAction, on target: ActionTarget) -> String {
         switch action {
-        case .quit where target.serverCounts != nil: "Stop"
-        case .forceQuit where target.serverCounts != nil: "Force Stop"
+        case .quit where target.isServer: "Stop"
+        case .forceQuit where target.isServer: "Force Stop"
         default: action.title
         }
     }
@@ -117,7 +117,7 @@ struct ActionWording {
         case .alreadyEnded: "\(subject(target, every: "All")) \(isOne ? "has" : "have") already ended."
         case .refused, .notPermitted:
             "First Mate can’t \(title(of: action, on: target).lowercased()) \(subject(target, every: "the"))."
-        case .partlyPermitted where target.serverCounts != nil:
+        case .partlyPermitted where target.isServer:
             "First Mate can’t fully stop \(subject(target, every: "the"))."
         case .partlyPermitted: "Part of \(name) is still running."
         case .closedButNotReopened: "\(name) closed but did not open again."
@@ -143,7 +143,7 @@ struct ActionWording {
         case .stillRunning:
             "It may be waiting for you to save something, or it may not be responding."
         case .alreadyEnded: "There was nothing left to \(title(of: action, on: target).lowercased())."
-        case .refused(.partOfMacOS) where target.serverCounts != nil:
+        case .refused(.partOfMacOS) where target.isServer:
             "Stopping \(isOne ? "it" : "them") would also end a part of macOS that your Mac needs to keep running."
         case .refused(.partOfMacOS): "It is part of macOS, and your Mac needs it to keep running."
         case .refused(.isFirstMate): "That would stop First Mate itself. You can quit First Mate instead."

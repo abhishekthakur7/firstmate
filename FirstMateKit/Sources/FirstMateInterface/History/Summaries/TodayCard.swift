@@ -14,7 +14,7 @@ struct TodayCard<Value: Reading>: View {
         HistorySummaryReader(over: .today, of: snapshot) { summary in
             let today = summary(.today), figures = today.series[series]
             PeriodCard(
-                title: today.coverage.title(in: theme.voice),
+                title: today.title(in: theme.voice),
                 average: figures.map { valueLabel($0.average) } ?? "–",
                 peak: figures.map { valueLabel($0.peak) } ?? "–",
                 peakTime: figures?.peakDate.timeText ?? "–",

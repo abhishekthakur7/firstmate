@@ -35,16 +35,13 @@ struct AlertsPage: View {
                 }
             }
             if let logged = alerts.logged {
-                if logged.alerts.isEmpty {
-                    let reason = EmptyAlertLog(
-                        rules: alerts.rules, retention: history.retention, isUnreadable: logged.isUnreadable
-                    )
+                if let reason = alerts.reasonLogIsEmpty(keeping: history.retention) {
                     emptyState(reason, wording).padding(.top, 60)
                 } else {
                     let note = logged.isUnreadable
                         ? wording.unreadableLogNote : wording.logNote(keeping: history.retention)
                     Card(wording.logTitle, detail: note) {
-                        RaisedAlertList(alerts: logged.alerts)
+                        RaisedAlertList(alerts: logged.contents)
                     }
                 }
             }

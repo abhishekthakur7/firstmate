@@ -46,7 +46,7 @@ struct ProcessorRanking: View {
         return PeriodApps(in: ChartPeriod(range: .live, end: period.end, samples: recent), following: nil)
     }
 
-    private func apps(in excerpt: HistoryExcerpt) -> PeriodApps {
+    private func apps(in excerpt: Excerpt<ReadingSample>) -> PeriodApps {
         PeriodApps(in: ChartPeriod(range: period.range, end: period.end, excerpt: excerpt), following: nil)
     }
 }

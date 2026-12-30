@@ -59,7 +59,7 @@ private struct NetworkTab: View {
                             kept.series[.networkDown].map { ByteText.rate($0.peak).text } ?? "–"
                         ),
                     ],
-                    statsNote: kept.coverage.title(in: theme.voice)
+                    statsNote: kept.title(in: theme.voice)
                 ) {
                     LiveChart(
                         snapshot: snapshot,

@@ -42,7 +42,7 @@ private struct CPUTab: View {
                         .init("Load", wording.oneMinuteLoad(reading.loadAverage)),
                         .init("Average", day.series[.cpuTotal]?.average.wholePercent ?? "–"),
                     ],
-                    statsNote: "Average: \(day.coverage.title(in: theme.voice).lowercasedFirst)"
+                    statsNote: day.note(on: "Average", in: theme.voice)
                 ) {
                     LiveChart(snapshot: snapshot, ceiling: { _ in 100 }, valueLabel: \.wholePercent) { period in
                         [period.series(

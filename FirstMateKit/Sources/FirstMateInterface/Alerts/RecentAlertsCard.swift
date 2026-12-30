@@ -15,11 +15,7 @@ struct RecentAlertsCard: View {
         let wording = AlertWording(voice: theme.voice)
         Card(wording.listTitle, accessory: showAll(wording)) {
             if let logged = alerts.logged {
-                let recent = logged.alerts
-                if recent.isEmpty {
-                    let reason = EmptyAlertLog(
-                        rules: alerts.rules, retention: history.retention, isUnreadable: logged.isUnreadable
-                    )
+                if let reason = alerts.reasonLogIsEmpty(keeping: history.retention) {
                     VStack(spacing: 2) {
                         Text(wording.emptyTitle(reason)).font(theme.typography.label)
                         Text(wording.emptyDetail(reason))
@@ -30,7 +26,7 @@ struct RecentAlertsCard: View {
                     .foregroundStyle(theme.palette.secondaryInk)
                     .frame(maxWidth: .infinity)
                 } else {
-                    RaisedAlertList(alerts: Array(recent.prefix(Self.mostShown)))
+                    RaisedAlertList(alerts: Array(logged.contents.prefix(Self.mostShown)))
                 }
             }
         }
@@ -38,7 +34,7 @@ struct RecentAlertsCard: View {
     }
 
     private func showAll(_ wording: AlertWording) -> AnyView? {
-        guard let navigation, let count = alerts.recent?.count, count > 0 else { return nil }
+        guard let navigation, let count = alerts.logged?.contents.count, count > 0 else { return nil }
         return AnyView(
             Button(wording.showAll(count, shown: Self.mostShown)) { navigation.show(Page.alertsID) }
                 .buttonStyle(PillButtonStyle())

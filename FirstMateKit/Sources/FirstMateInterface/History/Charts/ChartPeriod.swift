@@ -18,7 +18,7 @@ struct ChartPeriod {
     let isUnreadable: Bool
     let lines: [SeriesID: Line]
 
-    init(range: HistoryRange, end: Date, excerpt: HistoryExcerpt) {
+    init(range: HistoryRange, end: Date, excerpt: Excerpt<ReadingSample>) {
         switch excerpt {
         case .read(let samples): self.init(range: range, end: end, samples: samples)
         case .unreadable: self.init(range: range, end: end, samples: [], isUnreadable: true)

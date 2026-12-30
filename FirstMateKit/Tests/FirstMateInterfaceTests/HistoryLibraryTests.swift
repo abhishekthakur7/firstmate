@@ -8,7 +8,7 @@ struct HistoryLibraryTests {
         let defaults = try #require(UserDefaults(suiteName: "HistoryLibraryTests-\(UUID())"))
         let history = HistoryLibrary(archive: ReplacedArchive(), defaults: defaults)
         let summaries = await history.summaries(of: CPUReading.id, over: [.today, .lastDay], at: .now)
-        #expect(summaries.mapValues(\.coverage) == [.today: .unreadable, .lastDay: .unreadable])
+        #expect(summaries.mapValues(\.coverage) == [.today: nil, .lastDay: nil])
     }
 }
 
@@ -17,7 +17,7 @@ private actor ReplacedArchive: HistoryArchive {
     nonisolated let folder = URL.temporaryDirectory
     private var isDamaged = true
 
-    func samples(of reading: ReadingID, since date: Date) -> HistoryExcerpt {
+    func samples(of reading: ReadingID, since date: Date) -> Excerpt<ReadingSample> {
         defer { isDamaged = false }
         return isDamaged ? .unreadable(stillInMemory: []) : .read([])
     }

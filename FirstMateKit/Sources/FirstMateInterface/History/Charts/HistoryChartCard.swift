@@ -139,7 +139,7 @@ struct HistoryChartCard<Value: Reading>: View {
 
     private func marks(on period: ChartPeriod) -> [TimelineChart.Mark] {
         period.marks(
-            for: alerts.recent ?? [],
+            for: alerts.logged?.contents ?? [],
             about: Value.id,
             choosing: navigation.chart,
             in: theme.voice

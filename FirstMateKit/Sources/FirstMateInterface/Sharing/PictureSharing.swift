@@ -59,7 +59,7 @@ public final class PictureSharing {
     }
 
     func copyOverview() async {
-        await alerts.refreshRecent()
+        await alerts.refreshLog()
         let gpuHistory = await gpuHistory(at: .now)
         let topApps = await TopAppsToday(from: history, at: .now)
         let isDark = NSApplication.shared.effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
