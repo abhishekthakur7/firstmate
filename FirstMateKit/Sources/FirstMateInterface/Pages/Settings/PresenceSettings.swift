@@ -16,7 +16,11 @@ struct PresenceSettings: View {
                         terse: "Without the menu bar item, First Mate quits when its window closes."
                     )
                 ) {
-                    ChoiceMenu(selection: $preferences.presence, options: Presence.allCases.map { ($0, $0.title) })
+                    ChoiceMenu(
+                        "Show First Mate in",
+                        selection: $preferences.presence,
+                        options: Presence.allCases.map { ($0, $0.title) }
+                    )
                 },
             ]
         )

@@ -3,14 +3,19 @@ import FirstMateReadings
 import SwiftUI
 
 extension AppIdentity {
-    private static var icons: [AppIdentity: Image] = [:]
+    /// Loading an icon reads files, so the ones in use are kept.
+    private static let icons = {
+        let icons = NSCache<NSString, NSImage>()
+        icons.countLimit = 200
+        return icons
+    }()
 
-    /// Loading an icon reads files, so each one is kept after its first use.
     var icon: Image {
-        if let icon = Self.icons[self] { return icon }
-        let icon = Image(nsImage: picture)
-        Self.icons[self] = icon
-        return icon
+        let key = path as NSString
+        if let icon = Self.icons.object(forKey: key) { return Image(nsImage: icon) }
+        let icon = picture
+        Self.icons.setObject(icon, forKey: key)
+        return Image(nsImage: icon)
     }
 
     var largeIcon: Image { Image(largeIcon: picture) }
@@ -19,7 +24,15 @@ extension AppIdentity {
     private var picture: NSImage {
         switch self {
         case .macOS: NSImage(named: NSImage.computerName)?.copy() as? NSImage ?? NSImage()
-        case .application(let path), .tool(let path): NSWorkspace.shared.icon(forFile: path)
+        case .application, .tool: NSWorkspace.shared.icon(forFile: path)
+        }
+    }
+
+    /// Empty for macOS.
+    private var path: String {
+        switch self {
+        case .macOS: ""
+        case .application(let path), .tool(let path): path
         }
     }
 }

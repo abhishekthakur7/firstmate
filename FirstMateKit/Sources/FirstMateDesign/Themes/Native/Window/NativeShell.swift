@@ -8,20 +8,25 @@ struct NativeShell: View {
 
     var body: some View {
         NavigationSplitView(columnVisibility: columnVisibility) {
-            VStack(alignment: .leading, spacing: 2) {
-                ForEach(content.scrollingSections) { section in
-                    if !section.title.isEmpty {
-                        Text(section.title)
-                            .font(.system(size: 11, weight: .semibold))
-                            .foregroundStyle(theme.palette.secondaryInk)
-                            .padding(EdgeInsets(top: 8, leading: 8, bottom: 2, trailing: 8))
+            VStack(spacing: 0) {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 2) {
+                        ForEach(content.scrollingSections) { section in
+                            if !section.title.isEmpty {
+                                Text(section.title)
+                                    .font(.system(size: 11, weight: .semibold))
+                                    .foregroundStyle(theme.palette.secondaryInk)
+                                    .padding(EdgeInsets(top: 8, leading: 8, bottom: 2, trailing: 8))
+                            }
+                            rows(section.items)
+                        }
                     }
-                    rows(section.items)
+                    .padding(EdgeInsets(top: 10, leading: 10, bottom: 8, trailing: 10))
                 }
-                Spacer()
-                rows(content.footerItems)
+                .scrollBounceBehavior(.basedOnSize)
+                VStack(spacing: 2) { rows(content.footerItems) }
+                    .padding(EdgeInsets(top: 0, leading: 10, bottom: 10, trailing: 10))
             }
-            .padding(10)
             .navigationSplitViewColumnWidth(208)
         } detail: {
             page
@@ -50,7 +55,7 @@ struct NativeShell: View {
             content.page
                 .searchable(text: search.text, placement: .toolbar, prompt: search.prompt)
                 .searchFocused($isSearchFocused)
-                .onChange(of: search.focusRequests) { isSearchFocused = true }
+                .answersFocusRequests(of: search, with: $isSearchFocused)
         } else {
             content.page
         }

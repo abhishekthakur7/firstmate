@@ -39,47 +39,64 @@ extension PebbleTheme {
         .background { PebbleCardSurface(theme: self) }
     }
 
+    /// Each row brings its own slice of the well. In a stack of their own, the rows would not exist until the
+    /// stack is on screen, and the page could not scroll to them.
+    @ViewBuilder
     func processList(_ content: ProcessListContent) -> some View {
         let shown = content.columns.indices.filter { content.columns[$0].isInEveryProcessList }
-        return VStack(spacing: 0) {
-            PebbleProcessRow(
-                name: Text("Process"),
-                number: "PID",
-                note: "What it does",
-                figures: shown.map { (content.columns[$0].header.title, content.columns[$0].width) }
-            )
-            .font(table.headerFont)
-            .foregroundStyle(palette.tertiaryInk)
-            .frame(height: 28)
-            ForEach(content.processes) { process in
-                InteractiveRow(
-                    id: process.isSelectable ? process.id : nil,
-                    selection: content.selection,
-                    hoverFill: palette.track
-                ) { status in
-                    PebbleProcessRow(
-                        name: processName(process, isSelected: status.isSelected),
-                        number: process.number ?? "",
-                        note: process.note ?? "",
-                        figures: shown.map { (process.figures[$0], content.columns[$0].width) },
-                        isSelected: status.isSelected,
-                        quickCommand: status.quickCommand
-                    )
-                    .font(typography.label)
-                    .foregroundStyle(status.isSelected ? palette.actionInk : palette.secondaryInk)
-                    .frame(height: 36)
-                }
+        PebbleProcessRow(
+            name: Text("Process"),
+            number: "PID",
+            note: "What it does",
+            figures: shown.map { (content.columns[$0].header.title, content.columns[$0].width) }
+        )
+        .font(table.headerFont)
+        .foregroundStyle(palette.tertiaryInk)
+        .frame(height: 28)
+        .inWell(palette.well, isFirst: true, isLast: content.processes.isEmpty)
+        ForEach(content.processes) { process in
+            InteractiveRow(
+                id: process.isSelectable ? process.id : nil,
+                label: process.name,
+                value: process.spokenValue(columns: content.columns, decimals: metrics.figureDecimals),
+                selection: content.selection,
+                hoverFill: palette.track,
+                press: process.showMore
+            ) { status in
+                PebbleProcessRow(
+                    name: processName(process, isSelected: status.isSelected),
+                    number: process.number,
+                    note: process.note,
+                    figures: shown.map { (process.figures[$0], content.columns[$0].width) },
+                    isSelected: status.isSelected,
+                    quickCommand: status.quickCommand
+                )
+                .font(typography.label)
+                .foregroundStyle(status.isSelected ? palette.selectedRowInk : palette.secondaryInk)
+                .frame(height: 36)
             }
+            .inWell(palette.well, isFirst: false, isLast: process.id == content.processes.last?.id)
         }
-        .padding(.vertical, 4)
-        .background(palette.well, in: .rect(cornerRadius: 16))
-        .padding(EdgeInsets(top: 0, leading: 4, bottom: 6, trailing: 4))
     }
 
     private func processName(_ process: UsageTable.ProcessRow, isSelected: Bool) -> some View {
         HStack(spacing: 8) {
-            SearchedText(process.name, isMarked: !isSelected).foregroundStyle(isSelected ? palette.actionInk : palette.ink)
+            if process.showMore != nil { Image(systemName: "chevron.down") }
+            SearchedText(process.name, isMarked: !isSelected)
             if let badge = process.badge { StatusBadge(text: badge, isSelected: isSelected) }
         }
+        .foregroundStyle(isSelected ? palette.selectedRowInk : palette.ink)
+    }
+}
+
+private extension View {
+    func inWell(_ fill: Color, isFirst: Bool, isLast: Bool) -> some View {
+        let top: CGFloat = isFirst ? 16 : 0
+        let bottom: CGFloat = isLast ? 16 : 0
+        return padding(EdgeInsets(top: isFirst ? 4 : 0, leading: 0, bottom: isLast ? 4 : 0, trailing: 0))
+            .background(fill, in: .rect(
+                topLeadingRadius: top, bottomLeadingRadius: bottom, bottomTrailingRadius: bottom, topTrailingRadius: top
+            ))
+            .padding(EdgeInsets(top: 0, leading: 4, bottom: isLast ? 6 : 0, trailing: 4))
     }
 }

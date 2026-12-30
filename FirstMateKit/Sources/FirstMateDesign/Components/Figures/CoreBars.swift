@@ -3,12 +3,14 @@ import SwiftUI
 public struct CoreBars: View {
     public struct Group: Identifiable {
         public let id: Int
+        let name: String
         let color: Color
         /// From 0 to 1.
         let levels: [Double]
 
-        public init(id: Int, color: Color, levels: [Double]) {
+        public init(id: Int, name: String, color: Color, levels: [Double]) {
             self.id = id
+            self.name = name
             self.color = color
             self.levels = levels
         }
@@ -47,6 +49,15 @@ public struct CoreBars: View {
             }
         }
         .frame(height: 58)
-        .accessibilityHidden(true)
+        .accessibilityElement()
+        .accessibilityLabel("Load of each core")
+        .accessibilityValue(groups.map(\.spokenLevels).joined(separator: "; "))
+    }
+}
+
+extension CoreBars.Group {
+    fileprivate var spokenLevels: String {
+        let percentages = levels.map { ($0 * 100).formatted(.number.precision(.fractionLength(0))) }
+        return "\(name): \(percentages.joined(separator: ", ")) percent"
     }
 }

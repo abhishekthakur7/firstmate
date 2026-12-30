@@ -31,8 +31,11 @@ extension NativeTheme {
         ForEach(content.processes) { process in
             InteractiveRow(
                 id: process.isSelectable ? process.id : nil,
+                label: process.name,
+                value: process.spokenValue(columns: content.columns, decimals: metrics.figureDecimals),
                 selection: content.selection,
-                hoverFill: palette.well
+                hoverFill: palette.well,
+                press: process.showMore
             ) { status in
                 processRow(process, columns: content.columns, status: status)
             }
@@ -44,11 +47,14 @@ extension NativeTheme {
         columns: [UsageTable.Column],
         status: TableRowStatus
     ) -> some View {
-        let ink = status.isSelected ? palette.actionInk : palette.ink
-        let secondaryInk = status.isSelected ? palette.actionInk : palette.secondaryInk
-        let tertiaryInk = status.isSelected ? palette.actionInk : palette.tertiaryInk
+        let ink = status.isSelected ? palette.selectedRowInk : palette.ink
+        let secondaryInk = status.isSelected ? palette.selectedRowInk : palette.secondaryInk
+        let tertiaryInk = status.isSelected ? palette.selectedRowInk : palette.tertiaryInk
         return UsageTableLayout(columns: columns) {
             HStack(spacing: 7) {
+                if process.showMore != nil {
+                    Image(systemName: "chevron.down").font(typography.caption).foregroundStyle(ink)
+                }
                 SearchedText(process.name, isMarked: !status.isSelected).foregroundStyle(ink)
                 if let number = process.number {
                     SearchedText(number, isMarked: !status.isSelected).font(typography.caption).foregroundStyle(tertiaryInk)

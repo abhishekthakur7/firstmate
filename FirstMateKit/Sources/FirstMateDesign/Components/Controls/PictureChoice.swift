@@ -14,10 +14,12 @@ public struct PictureChoice: View {
     }
 
     @Environment(\.theme) private var theme
+    let name: String
     let selection: Binding<String>
     let options: [Option]
 
-    public init(selection: Binding<String>, options: [Option]) {
+    public init(_ name: String, selection: Binding<String>, options: [Option]) {
+        self.name = name
         self.selection = selection
         self.options = options
     }

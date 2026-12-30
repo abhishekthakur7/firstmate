@@ -66,8 +66,9 @@ public struct SoundMixer: View {
     let channels: [Channel]
     let output: Output?
     let footnote: String
-    /// Nil while every app plays at its own volume.
-    let reset: (() -> Void)?
+    let reset: TitledAction
+    /// False while there is nothing to reset.
+    let canReset: Bool
 
     var isAdjustable: Bool { channels.contains { $0.volume != nil } }
 
@@ -79,7 +80,8 @@ public struct SoundMixer: View {
         channels: [Channel],
         output: Output?,
         footnote: String,
-        reset: (() -> Void)?
+        reset: TitledAction,
+        canReset: Bool
     ) {
         self.title = title
         self.headline = headline
@@ -88,6 +90,7 @@ public struct SoundMixer: View {
         self.output = output
         self.footnote = footnote
         self.reset = reset
+        self.canReset = canReset
     }
 
     public var body: some View {

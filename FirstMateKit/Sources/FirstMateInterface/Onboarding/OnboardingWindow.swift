@@ -42,7 +42,7 @@ public struct OnboardingWindow: View {
             facts: step == .welcome ? wording.facts : [],
             progress: (step: step.rawValue + 1, count: OnboardingStep.allCases.count),
             back: step.previous.map { previous in .init(title: "Back") { step = previous } },
-            skip: canSkipAll ? .init(title: wording.skip, perform: advance) : nil,
+            skip: step.next == nil ? nil : .init(title: wording.skip, perform: finish),
             next: .init(title: wording.next(after: step), perform: advance)
         ) {
             content
@@ -52,7 +52,7 @@ public struct OnboardingWindow: View {
         .windowMinimizeBehavior(.disabled)
         .onAppear { step = .welcome }
         // Closing the window skips the remaining steps for good.
-        .onDisappear { record.complete() }
+        .onDisappear { if record.complete() { openWindow(id: MainWindow.id) } }
     }
 
     private var voice: Voice { look.theme.voice }
@@ -102,18 +102,13 @@ public struct OnboardingWindow: View {
         .frame(maxWidth: 440)
     }
 
-    private var canSkipAll: Bool {
-        step == .permissions && permissions.all.allSatisfy {
-            permissions.state(of: $0) == .notAsked && !permissions.isWaiting(for: $0)
-        }
+    private func advance() {
+        if let next = step.next { step = next } else { finish() }
     }
 
-    private func advance() {
-        if let next = step.next {
-            step = next
-        } else {
-            openWindow(id: MainWindow.id)
-            dismissWindow(id: Self.id)
-        }
+    /// The main window comes first because First Mate may quit when its last window closes.
+    private func finish() {
+        openWindow(id: MainWindow.id)
+        dismissWindow(id: Self.id)
     }
 }

@@ -11,9 +11,12 @@ public struct AlertRuleList: View {
         let symbol: String
         let subject: Subject
         let note: String
-        /// The whole rule, with its editable values in place. Themes show either this or `note` with `limit`.
+        /// The whole rule, with its editable values in place. Themes show either this or `note` with
+        /// `limit` and `window`.
         let sentence: [Fragment]
         let limit: EditableValue
+        /// Nil for a rule that does not look back over time.
+        let window: EditableValue?
         let isOn: Binding<Bool>
 
         public var id: String { title }
@@ -25,6 +28,7 @@ public struct AlertRuleList: View {
             note: String,
             sentence: [Fragment],
             limit: EditableValue,
+            window: EditableValue?,
             isOn: Binding<Bool>
         ) {
             self.title = title
@@ -33,6 +37,7 @@ public struct AlertRuleList: View {
             self.note = note
             self.sentence = sentence
             self.limit = limit
+            self.window = window
             self.isOn = isOn
         }
     }

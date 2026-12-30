@@ -75,7 +75,7 @@ struct ReadingCards: View {
                 .init("System", reading.load.system.wholePercent),
                 .init("Load", words.oneMinuteLoad(reading.loadAverage)),
             ],
-            trend: snapshot.trend(of: [.cpuTotal], least: 20).sparkline(color: theme.palette.hue(of: .cpu))
+            trend: snapshot.trend(of: [.cpuTotal], least: 100).sparkline(color: theme.palette.hue(of: .cpu))
         )
     }
 
@@ -111,7 +111,7 @@ struct ReadingCards: View {
                     today.series[.gpuLoad]?.average.wholePercent ?? "–"
                 ),
             ],
-            trend: snapshot.trend(of: [.gpuLoad], least: 20).sparkline(color: theme.palette.hue(of: .gpu))
+            trend: snapshot.trend(of: [.gpuLoad], least: 100).sparkline(color: theme.palette.hue(of: .gpu))
         )
     }
 
@@ -153,16 +153,13 @@ struct ReadingCards: View {
         let reading = snapshot.current, words = EnergyWording(voice: voice)
         let power = reading.powerDraw.map(words.number)
         let verdict = EnergyVerdict(snapshot)
-        let trend = reading.powerDraw == nil
-            ? snapshot.trend(of: [.batteryLevel], least: 100)
-            : snapshot.trend(of: [.powerDraw], least: EnergyChart.lowestCeiling)
-        let sparkline = trend.sparkline(color: theme.palette.hue(of: .energy))
+        let color = theme.palette.hue(of: .energy)
         guard let battery = reading.battery else {
             return ReadingCard.Summary(
                 figure: Figure(power ?? "–", unit: power == nil ? "" : " W"),
                 verdict: wording.brief(words.opening(for: verdict).title),
                 facts: [.init("Source", reading.source.map(words.sourceName) ?? "–")],
-                trend: sparkline
+                trend: snapshot.trend(of: [.powerDraw], least: EnergyChart.lowestCeiling).sparkline(color: color)
             )
         }
         return ReadingCard.Summary(
@@ -173,7 +170,7 @@ struct ReadingCards: View {
                 .init(voice.pick(plain: "Drawing", terse: "Power"), reading.powerDraw.map(words.watts) ?? "–"),
                 .init("Health", battery.health?.maximumCapacity?.wholePercent ?? "–"),
             ],
-            trend: sparkline
+            trend: snapshot.trend(of: [.batteryLevel], least: 100).sparkline(color: color)
         )
     }
 }

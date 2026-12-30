@@ -1,4 +1,5 @@
 import FirstMateDesign
+import Observation
 import SwiftUI
 
 struct MenuBarChoices {
@@ -20,6 +21,7 @@ struct MenuBarChoices {
 
     func styles(examples: [MenuBarReading]) -> PictureChoice {
         PictureChoice(
+            "Style",
             selection: Binding {
                 preferences.display.rawValue
             } set: { choice in
@@ -35,10 +37,16 @@ struct MenuBarChoices {
         )
     }
 
-    /// Two readings for `styles(examples:)`. The caller holds on to them, because pictures that keep changing are
-    /// hard to compare.
-    func examples() -> [MenuBarReading] {
-        pages.prefix(2).compactMap { $0.menuBarReading(in: theme.voice) }
+    /// Hands over two readings for `styles(examples:)`, and again as they change until their pages have taken a first
+    /// reading in place of a dash. From then on the caller keeps what it has, because pictures that keep changing
+    /// are hard to compare.
+    func gatherExamples(into examples: Binding<[MenuBarReading]>) async {
+        let pages = pages.prefix(2)
+        for await _ in Observations({ pages.compactMap { $0.menuBarReading(in: theme.voice) } }) {
+            // Read again, because the next reading may have arrived since this change was noticed.
+            examples.wrappedValue = pages.compactMap { $0.menuBarReading(in: theme.voice) }
+            if pages.allSatisfy({ $0.glance?.menuBar(theme.voice) != nil }) { break }
+        }
     }
 
     var preview: Image {

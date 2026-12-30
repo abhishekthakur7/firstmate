@@ -1,8 +1,10 @@
 import AppKit
+import Observation
 import SwiftUI
 
 /// A window without a frame that hangs below the menu bar, takes the size of its content, and goes
-/// away with Escape or a click anywhere else. `NSPopover` would draw its own surface around the theme's.
+/// away with Escape, a click anywhere else or a switch to another app. `NSPopover` would draw its
+/// own surface around the theme's.
 final class PopoverPanel: NSPanel {
     private static let distance: CGFloat = 6
     private static let margin: CGFloat = 8
@@ -12,9 +14,17 @@ final class PopoverPanel: NSPanel {
     private var monitors: [Any] = []
     /// The menu bar item the panel hangs from, in screen coordinates.
     private var anchor: CGRect = .zero
+    /// The app the panel was opened over, and the one in front now.
+    private var appBelow: NSRunningApplication?
+    private var frontApp: NSRunningApplication?
+    private var endOfBusiness: Task<Void, Never>?
+    private let isBusy: () -> Bool
     private let dismissed: () -> Void
 
-    init(content: some View, dismissed: @escaping () -> Void) {
+    /// - Parameter isBusy: Whether the panel has to outlast a switch to another app for now, because a dialog is
+    ///   open or First Mate itself may be the reason for the switch. Has to be observable.
+    init(content: some View, isBusy: @escaping () -> Bool, dismissed: @escaping () -> Void) {
+        self.isBusy = isBusy
         self.dismissed = dismissed
         super.init(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         isReleasedWhenClosed = false
@@ -50,12 +60,47 @@ final class PopoverPanel: NSPanel {
         fit(contentView?.fittingSize ?? frame.size)
         makeKeyAndOrderFront(nil)
         watchForClicks()
+        watchForAppSwitches()
+    }
+
+    private func watchForAppSwitches() {
+        appBelow = NSWorkspace.shared.frontmostApplication
+        frontApp = appBelow
+        // Losing key status would not do as a sign: a sheet takes it too, and so may a click on the menu bar item.
+        NSWorkspace.shared.notificationCenter.addObserver(
+            self, selector: #selector(appSwitched), name: NSWorkspace.didActivateApplicationNotification, object: nil
+        )
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(dismissIfAppSwitched), name: NSWindow.didEndSheetNotification, object: self
+        )
+        endOfBusiness = Task { [weak self, isBusy] in
+            for await isBusy in Observations({ isBusy() }) where !isBusy { self?.dismissIfAppSwitched() }
+        }
     }
 
     override func close() {
         monitors.forEach(NSEvent.removeMonitor)
         monitors = []
+        NSWorkspace.shared.notificationCenter.removeObserver(
+            self, name: NSWorkspace.didActivateApplicationNotification, object: nil
+        )
+        NotificationCenter.default.removeObserver(self, name: NSWindow.didEndSheetNotification, object: self)
+        endOfBusiness?.cancel()
         super.close()
+    }
+
+    @objc private func appSwitched(_ notification: Notification) {
+        frontApp = notification.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication
+        // A click in a dialog brings First Mate itself forward, which is no switch away from the panel.
+        if frontApp == .current { appBelow = frontApp }
+        dismissIfAppSwitched()
+    }
+
+    @objc private func dismissIfAppSwitched() {
+        guard attachedSheet == nil, !isBusy() else { return }
+        // When the app below has quit, macOS brings the next one forward without the user having switched.
+        if appBelow?.isTerminated == true { appBelow = frontApp }
+        if frontApp != appBelow { dismissed() }
     }
 
     private func fit(_ size: CGSize) {

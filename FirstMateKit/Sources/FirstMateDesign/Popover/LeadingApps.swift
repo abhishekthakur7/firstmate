@@ -23,21 +23,26 @@ public struct LeadingApps: View {
             self.count = count
             self.value = value
         }
+
+        var spokenValue: String {
+            [badge, value, count == "1" ? "1 process" : "\(count) processes"].compactMap(\.self).joined(separator: ", ")
+        }
     }
 
     @Environment(\.theme) private var theme
     @State private var selectedApp: AnyHashable?
+    @FocusState private var isFocused: Bool
     private let title: String
     private let apps: [App]
     private let emptyText: String
-    private let commands: (AnyHashable?) -> [TableCommand]
+    private let commands: (AnyHashable) -> [TableCommand]
     private let menuItems: (AnyHashable) -> [TableMenuItem]
 
     public init(
         title: String,
         apps: [App],
         emptyText: String,
-        commands: @escaping (AnyHashable?) -> [TableCommand],
+        commands: @escaping (AnyHashable) -> [TableCommand],
         menuItems: @escaping (AnyHashable) -> [TableMenuItem]
     ) {
         self.title = title
@@ -59,7 +64,9 @@ public struct LeadingApps: View {
                 ForEach(apps) { app in
                     InteractiveRow(
                         id: app.id,
-                        selection: TableSelection(row: $selectedApp, commands: commands, menuItems: menuItems),
+                        label: app.name,
+                        value: app.spokenValue,
+                        selection: selection,
                         hoverFill: theme.palette.track
                     ) { status in
                         AnyView(theme.leadingApp(
@@ -71,7 +78,18 @@ public struct LeadingApps: View {
                 .padding(.horizontal, -6)
             }
         }
-        .keyboardCommands(selectedRow: selectedApp) { commands(visibleSelection) }
+        .keyboardCommands(
+            for: selection,
+            selectedRow: visibleSelection,
+            outline: { TableOutline(lines: apps.map { TableOutline.Line(id: $0.id) }) },
+            spoken: { id in apps.first { $0.id == id }.map { "\($0.name), \($0.spokenValue)" } }
+        )
+    }
+
+    private var selection: TableSelection {
+        TableSelection(
+            row: $selectedApp, isFocused: isFocused, focus: $isFocused, commands: commands, menuItems: menuItems
+        )
     }
 
     /// Nil once the selected app has dropped off the list, so that nobody quits an app they cannot see.

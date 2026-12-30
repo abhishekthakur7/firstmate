@@ -20,7 +20,7 @@ final class MenuBarPopover {
         actions: ActionFlow,
         history: HistoryLibrary,
         responsiveness: LiveReading<ResponsivenessReading>,
-        openWindow: @escaping () -> Void,
+        openWindow: @escaping (Page.ID) -> Void,
         openSettings: @escaping () -> Void
     ) {
         self.actions = actions
@@ -28,17 +28,21 @@ final class MenuBarPopover {
             PopoverView(
                 pages: pages, readings: readings, look: look, actions: actions, history: history,
                 responsiveness: responsiveness, navigation: navigation,
-                openWindow: { close(); openWindow() },
+                openWindow: { close(); openWindow(navigation.tab) },
                 openSettings: { close(); openSettings() }
             )
         }
     }
 
     /// A second click on the same reading closes the popover, and a click on another reading of the same item
-    /// switches to its tab.
+    /// switches to its tab. While a dialog is open, a click does neither: the dialog has to be answered first.
     ///
     /// - Parameter reading: `nil` opens the overview.
     func toggle(_ reading: MenuBarReading.ID?, below item: MenuBarItem) {
+        if panel?.attachedSheet != nil {
+            self.item?.isHighlighted = true
+            return
+        }
         let tab = reading ?? Page.overviewID
         if panel != nil, self.item === item, requestedTab == tab { return close() }
         navigation.tab = tab
@@ -48,9 +52,11 @@ final class MenuBarPopover {
         guard let frame = item.frame else { return }
         // The dialogs do this once their window is visible, which for a new panel is after the sheet has come up.
         actions.dropOutdatedReports()
-        let panel = PopoverPanel(content: content { [weak self] in self?.close() }) { [weak self] in
-            self?.close()
-        }
+        let panel = PopoverPanel(
+            content: content { [weak self] in self?.close() },
+            isBusy: { [actions] in actions.prompt != nil || actions.canSwitchApps },
+            dismissed: { [weak self] in self?.close() }
+        )
         self.panel = panel
         self.item = item
         item.isHighlighted = true
@@ -62,5 +68,6 @@ final class MenuBarPopover {
         panel = nil
         item?.isHighlighted = false
         item = nil
+        actions.dropAllButReports()
     }
 }

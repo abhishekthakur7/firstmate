@@ -10,13 +10,14 @@ extension PebbleTheme {
             content.page
             HStack(spacing: 8) {
                 Button(action: content.openWindow) { Text("Open First Mate").frame(maxWidth: .infinity) }
-                    .buttonStyle(PebbleButtonStyle(theme: self, kind: .prominent))
+                    .buttonStyle(PebbleButtonStyle(theme: self, kind: .prominent, height: 30))
                 Button(action: content.openSettings) { Image(systemName: "gearshape") }
-                    .buttonStyle(PebbleButtonStyle(theme: self, kind: .plain))
+                    .buttonStyle(PebbleButtonStyle(theme: self, kind: .plain, height: 30))
                     .accessibilityLabel("Settings")
                     .help("Settings")
-                Button("Quit", action: content.quit)
-                    .buttonStyle(PebbleButtonStyle(theme: self, kind: .plain))
+                Button("Quit First Mate", action: content.quit)
+                    .buttonStyle(PebbleButtonStyle(theme: self, kind: .plain, height: 30))
+                    .fixedSize()
             }
             .padding(.horizontal, 2)
         }
@@ -41,13 +42,20 @@ extension PebbleTheme {
     func glanceRow(_ content: GlanceRow) -> some View {
         HStack(spacing: 10) {
             PebbleBadge(symbol: content.symbol, color: palette.hue(of: content.subject), size: 26)
-            Text(content.name).font(.system(size: 13.5, weight: .semibold))
-            Spacer(minLength: 4)
-            Text([content.value, content.remark].filter { !$0.isEmpty }.joined(separator: " "))
-                .font(.system(size: 12.5, weight: content.isProblem ? .semibold : .regular))
-                .foregroundStyle(content.isProblem ? palette.problem : palette.secondaryInk)
-                .minimumScaleFactor(0.8)
-            content.trend
+            Text(content.name).font(.system(size: 13.5, weight: .semibold)).fixedSize()
+            HStack(spacing: 4) {
+                if content.isProblem { Image(systemName: "exclamationmark.triangle.fill").imageScale(.small) }
+                Text(content.figure).minimumScaleFactor(0.8)
+            }
+            .font(.system(size: 12.5, weight: content.isProblem ? .semibold : .regular))
+            .foregroundStyle(content.isProblem ? palette.problem : palette.secondaryInk)
+            .frame(maxWidth: .infinity, alignment: .trailing)
+            HStack(spacing: 6) {
+                content.trend
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 10, weight: .semibold))
+                    .foregroundStyle(palette.tertiaryInk)
+            }
         }
         .lineLimit(1)
         .frame(height: 38)
@@ -86,12 +94,12 @@ extension PebbleTheme {
             } else {
                 Text(content.app.count)
                     .font(typography.caption)
-                    .foregroundStyle(isSelected ? palette.actionInk : palette.tertiaryInk)
+                    .foregroundStyle(isSelected ? palette.selectedRowInk : palette.tertiaryInk)
             }
             Text(content.app.value).fontWeight(.semibold).frame(minWidth: 66, alignment: .trailing).layoutPriority(1)
         }
         .font(typography.label)
-        .foregroundStyle(isSelected ? palette.actionInk : palette.ink)
+        .foregroundStyle(isSelected ? palette.selectedRowInk : palette.ink)
         .lineLimit(1)
         .padding(.horizontal, 6)
         .frame(height: 30)

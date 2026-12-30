@@ -7,20 +7,24 @@ struct PebbleSidebar: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             header
-            VStack(alignment: .leading, spacing: 0) {
-                ForEach(content.scrollingSections) { section in
-                    if !section.title.isEmpty {
-                        Text(section.title)
-                            .font(.system(size: 12, weight: .semibold))
-                            .foregroundStyle(theme.palette.tertiaryInk)
-                            .padding(EdgeInsets(top: 12, leading: 10, bottom: 5, trailing: 10))
+            ScrollView {
+                VStack(alignment: .leading, spacing: 0) {
+                    ForEach(content.scrollingSections) { section in
+                        if !section.title.isEmpty {
+                            Text(section.title)
+                                .font(.system(size: 12, weight: .semibold))
+                                .foregroundStyle(theme.palette.tertiaryInk)
+                                .padding(EdgeInsets(top: 12, leading: 10, bottom: 5, trailing: 10))
+                        }
+                        rows(section.items)
                     }
-                    rows(section.items)
                 }
-                Spacer()
-                rows(content.footerItems)
+                // The room above and below keeps the shadow of a selected row from being cut off.
+                .padding(EdgeInsets(top: 4, leading: 12, bottom: 8, trailing: 12))
             }
-            .padding(EdgeInsets(top: 0, leading: 12, bottom: 14, trailing: 12))
+            .scrollBounceBehavior(.basedOnSize)
+            VStack(spacing: 0) { rows(content.footerItems) }
+                .padding(EdgeInsets(top: 0, leading: 12, bottom: 14, trailing: 12))
         }
         .frame(maxHeight: .infinity)
         .background(theme.palette.sidebar)
@@ -34,7 +38,7 @@ struct PebbleSidebar: View {
             }
             Text("First Mate").font(.system(size: 19, weight: .semibold, design: .rounded))
         }
-        .padding(EdgeInsets(top: 58, leading: 20, bottom: 14, trailing: 20))
+        .padding(EdgeInsets(top: 58, leading: 20, bottom: 10, trailing: 20))
         .frame(maxWidth: .infinity, alignment: .leading)
         .allowsHitTesting(false)
         .background { TitleBarArea() }

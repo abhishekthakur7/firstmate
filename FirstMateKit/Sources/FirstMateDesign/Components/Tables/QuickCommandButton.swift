@@ -13,7 +13,8 @@ struct QuickCommandButton: View {
                 .foregroundStyle(ink)
                 .frame(width: size, height: size)
                 .background(fill, in: .circle)
-                .contentShape(.circle)
+                .frame(minWidth: 24, minHeight: 24)
+                .contentShape(.rect)
         }
         .buttonStyle(.plain)
         .help(command.title)

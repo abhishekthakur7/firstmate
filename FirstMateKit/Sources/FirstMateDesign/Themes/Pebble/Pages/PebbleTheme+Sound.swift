@@ -8,9 +8,9 @@ extension PebbleTheme {
                     HStack(spacing: 18) {
                         opening(PageOpening(title: content.headline, detail: content.advice, mascot: .happy))
                         Spacer(minLength: 0)
-                        Button("Reset All") { content.reset?() }
+                        Button(content.reset.title, action: content.reset.perform)
                             .buttonStyle(PebbleButtonStyle(theme: self, kind: .plain))
-                            .disabled(content.reset == nil)
+                            .disabled(!content.canReset)
                     }
                 }
                 VStack(alignment: .leading, spacing: 8) {
@@ -26,6 +26,7 @@ extension PebbleTheme {
                 .padding(metrics.cardPadding)
                 .background { PebbleCardSurface(theme: self) }
             }
+            if let output = content.output { outputCard(output) }
             HStack(spacing: 12) {
                 PebbleBadge(symbol: "checkmark.shield", color: palette.hue(of: .sound), size: 34)
                 Text(content.footnote)
@@ -82,6 +83,30 @@ extension PebbleTheme {
             }
         }
         .frame(height: 74)
+    }
+
+    private func outputCard(_ output: SoundMixer.Output) -> some View {
+        HStack(spacing: 12) {
+            PebbleBadge(symbol: "hifispeaker.fill", color: palette.hue(of: .sound), size: 34)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(output.title).font(typography.cardTitle)
+                Text(output.note)
+                    .font(typography.caption)
+                    .foregroundStyle(palette.secondaryInk)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: 0)
+            Text(output.device).font(typography.emphasis).lineLimit(1)
+            if let volume = output.volume {
+                MeterBar(fraction: volume, color: palette.hue(of: .sound), height: 8).frame(width: 110)
+                Text(volume.formatted(.percent.precision(.fractionLength(0))))
+                    .font(typography.sectionTitle.monospacedDigit())
+                    .frame(width: 52, alignment: .trailing)
+            }
+        }
+        .padding(metrics.cardPadding)
+        .background { PebbleCardSurface(theme: self) }
+        .accessibilityElement(children: .combine)
     }
 
     func explanation(_ content: Explanation) -> some View {

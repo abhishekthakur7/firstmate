@@ -3,6 +3,7 @@ import SwiftUI
 /// The one arrangement of cells for the header, apps and processes, which keeps their columns aligned.
 struct UsageTableLayout<Name: View, FigureCell: View, Share: View, Count: View>: View {
     @Environment(\.theme) private var theme
+    @Environment(\.showsShareBar) private var showsShareBar
     let columns: [UsageTable.Column]
     /// Drawn here only by themes that reserve a column for it.
     var quickCommand: TableCommand?
@@ -12,7 +13,7 @@ struct UsageTableLayout<Name: View, FigureCell: View, Share: View, Count: View>:
     @ViewBuilder let count: Count
 
     var body: some View {
-        HStack(spacing: 12) {
+        HStack(spacing: TableStyle.columnSpacing) {
             name.frame(maxWidth: .infinity, alignment: .leading)
             figures(inEveryProcessList: true)
             if theme.table.sharePrecedesExtraFigures {
@@ -22,7 +23,7 @@ struct UsageTableLayout<Name: View, FigureCell: View, Share: View, Count: View>:
                 figures(inEveryProcessList: false)
                 shareCell
             }
-            count.frame(width: 74, alignment: .trailing)
+            count.frame(width: TableStyle.countWidth, alignment: .trailing)
             if let width = theme.table.quickCommandWidth {
                 ZStack {
                     if let quickCommand {
@@ -38,11 +39,11 @@ struct UsageTableLayout<Name: View, FigureCell: View, Share: View, Count: View>:
             }
         }
         .lineLimit(1)
-        .padding(.horizontal, 10)
+        .padding(.horizontal, TableStyle.rowInset)
     }
 
     private var shareCell: some View {
-        share.frame(width: theme.table.shareWidth)
+        share.frame(width: showsShareBar ? theme.table.shareWidth : ShareCell.textWidth)
     }
 
     private func figures(inEveryProcessList: Bool) -> some View {
