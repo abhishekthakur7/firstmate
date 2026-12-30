@@ -38,7 +38,7 @@ private struct GPUTab: View {
                         .init("Average", load?.average.wholePercent ?? "–"),
                         .init("Peak", load?.peak.wholePercent ?? "–"),
                     ],
-                    statsNote: "Average and peak: \(kept.coverage.title(in: theme.voice).lowercasedFirst)"
+                    statsNote: kept.note(on: "Average and peak", in: theme.voice)
                 ) {
                     LiveChart(snapshot: snapshot, ceiling: { _ in 100 }, valueLabel: \.wholePercent) { period in
                         [period.series(

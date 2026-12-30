@@ -24,8 +24,10 @@ struct StopRequest {
     /// Idle servers are unrelated to each other, so each is stopped and reported on its own.
     var targets: [ActionTarget] {
         switch scope {
-        case .project(let name): [ActionTarget(servers: servers.map(\.server), name: name)]
-        case .server, .idle: servers.map { ActionTarget(servers: [$0.server], name: $0.server.name) }
+        case .project(let name) where servers.count > 1: [ActionTarget(servers: servers.map(\.server), name: name)]
+        // Servers of different projects often share a name.
+        case .server, .project, .idle:
+            servers.map { ActionTarget(servers: [$0.server], name: "\($0.server.name) in \($0.projectName)") }
         }
     }
 }

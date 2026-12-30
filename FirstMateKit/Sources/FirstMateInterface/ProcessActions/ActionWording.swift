@@ -10,10 +10,20 @@ struct ActionWording {
             + "Restart opens an app again. Pause freezes it in place."
     }
 
+    /// Servers are stopped, not quit.
+    func title(of action: ProcessAction, on target: ActionTarget) -> String {
+        switch action {
+        case .quit where target.isServer: "Stop"
+        case .forceQuit where target.isServer: "Force Stop"
+        default: action.title
+        }
+    }
+
     // MARK: Confirmation
 
     func question(for action: ProcessAction, on target: ActionTarget) -> String {
-        "\(action == .forceQuit ? "Force quit" : action.title) \(target.name)?"
+        let title = title(of: action, on: target)
+        return "\(title.prefix(1) + title.dropFirst().lowercased()) \(subject(target, every: "all"))?"
     }
 
     func points(for action: ProcessAction, on target: ActionTarget) -> [Dialog.Point] {
@@ -88,6 +98,10 @@ struct ActionWording {
 
     private func everything(in target: ActionTarget) -> String {
         let count = target.processes.count
+        if let servers = target.serverCounts {
+            if count == 1 { return "The server" }
+            return servers.left == 1 ? "The server’s \(count) processes" : "The servers’ \(count) processes"
+        }
         guard target.hasMainProgram else { return count == 1 ? "This process" : "All \(count) processes" }
         return count == 1 ? "The app" : "The app and its \(count) processes"
     }
@@ -96,36 +110,49 @@ struct ActionWording {
 
     func headline(for outcome: ActionOutcome, of action: ProcessAction, on target: ActionTarget) -> String {
         let name = target.name
+        let isOne = isOne(target)
         return switch outcome {
         case .completed: "\(name) is done."
-        case .stillRunning: "\(name) is still running."
-        case .alreadyEnded: "\(name) has already ended."
-        case .refused, .notPermitted: "First Mate can’t \(action.title.lowercased()) \(name)."
+        case .stillRunning: "\(subject(target, every: "All")) \(isOne ? "is" : "are") still running."
+        case .alreadyEnded: "\(subject(target, every: "All")) \(isOne ? "has" : "have") already ended."
+        case .refused, .notPermitted:
+            "First Mate can’t \(title(of: action, on: target).lowercased()) \(subject(target, every: "the"))."
+        case .partlyPermitted where target.isServer:
+            "First Mate can’t fully stop \(subject(target, every: "the"))."
         case .partlyPermitted: "Part of \(name) is still running."
         case .closedButNotReopened: "\(name) closed but did not open again."
         }
     }
 
     func explanation(for outcome: ActionOutcome, of action: ProcessAction, on target: ActionTarget) -> String {
-        switch outcome {
+        let isOne = isOne(target)
+        return switch outcome {
         case .completed: ""
         case .stillRunning where action == .forceQuit:
-            "macOS has not ended it yet. It may be waiting for a disk or a device."
+            isOne
+                ? "macOS has not ended it yet. It may be waiting for a disk or a device."
+                : "macOS has not ended them yet. They may be waiting for a disk or a device."
         case .stillRunning where action == .restart:
             (target.hasMainProgram
                 ? "It may be waiting for you to save something." : "It may be finishing something first.")
                 + " First Mate has stopped waiting, so if it closes now, you will have to open it again yourself."
         case .stillRunning where !target.hasMainProgram:
-            "It was asked to stop and has not done so yet. It may be finishing something first."
+            isOne
+                ? "It was asked to stop and has not done so yet. It may be finishing something first."
+                : "They were asked to stop and have not done so yet. They may be finishing something first."
         case .stillRunning:
             "It may be waiting for you to save something, or it may not be responding."
-        case .alreadyEnded: "There was nothing left to \(action.title.lowercased())."
+        case .alreadyEnded: "There was nothing left to \(title(of: action, on: target).lowercased())."
+        case .refused(.partOfMacOS) where target.isServer:
+            "Stopping \(isOne ? "it" : "them") would also end a part of macOS that your Mac needs to keep running."
         case .refused(.partOfMacOS): "It is part of macOS, and your Mac needs it to keep running."
         case .refused(.isFirstMate): "That would stop First Mate itself. You can quit First Mate instead."
         case .refused(.hostsFirstMate): "First Mate was started by it and would freeze too."
         case .refused(.onlyAppsRestart): "Only apps can be opened again after they close."
         case .notPermitted:
-            "It belongs to the system or to another user, and macOS does not let First Mate touch it. "
+            (isOne ? "It belongs" : "They belong")
+                + " to the system or to another user, and macOS does not let First Mate touch "
+                + (isOne ? "it. " : "them. ")
                 + "Nothing was changed."
         case .partlyPermitted(let count):
             (count == 1 ? "1 process belongs" : "\(count) processes belong")
@@ -133,5 +160,17 @@ struct ActionWording {
                 + (count == 1 ? "it." : "them.")
         case .closedButNotReopened: "macOS could not open it. Try opening it from the Finder."
         }
+    }
+
+    // MARK: Servers
+
+    private func isOne(_ target: ActionTarget) -> Bool { (target.serverCounts?.left ?? 1) == 1 }
+
+    /// - Parameter every: Goes before the number when none of several servers has ended. After “can’t”, “all” could
+    ///   mean that some of them can be stopped.
+    private func subject(_ target: ActionTarget, every: String) -> String {
+        guard let servers = target.serverCounts, servers.total > 1 else { return target.name }
+        let count = servers.left == servers.total ? every : "\(servers.left) of"
+        return "\(count) \(servers.total) servers in \(target.name)"
     }
 }

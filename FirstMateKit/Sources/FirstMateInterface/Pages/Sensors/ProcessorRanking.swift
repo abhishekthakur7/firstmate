@@ -35,8 +35,8 @@ struct ProcessorRanking: View {
         }
         .task(id: period.range == .live ? nil : Request(range: period.range, end: period.end)) {
             guard let span = period.range.span else { return loaded = nil }
-            let samples = await library.samples(of: CPUReading.id, over: span, endingAt: period.end)
-            if !Task.isCancelled { loaded = apps(over: samples) }
+            let excerpt = await library.samples(of: CPUReading.id, over: span, endingAt: period.end)
+            if !Task.isCancelled { loaded = apps(in: excerpt) }
         }
     }
 
@@ -46,7 +46,7 @@ struct ProcessorRanking: View {
         return PeriodApps(in: ChartPeriod(range: .live, end: period.end, samples: recent), following: nil)
     }
 
-    private func apps(over samples: [ReadingSample]) -> PeriodApps {
-        PeriodApps(in: ChartPeriod(range: period.range, end: period.end, samples: samples), following: nil)
+    private func apps(in excerpt: Excerpt<ReadingSample>) -> PeriodApps {
+        PeriodApps(in: ChartPeriod(range: period.range, end: period.end, excerpt: excerpt), following: nil)
     }
 }

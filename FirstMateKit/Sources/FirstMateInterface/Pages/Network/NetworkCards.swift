@@ -45,7 +45,11 @@ struct NetworkCards: View {
             let total = (received ?? 0) + (sent ?? 0)
             let text = bytesTransferred(over: today)
             Card(wording.transferredTitle) {
-                Figure(text?.number ?? "–", unit: text.map { " " + $0.unit } ?? "", remark: today.coverage.title(in: wording.voice))
+                Figure(
+                    text?.number ?? "–",
+                    unit: text.map { " " + $0.unit } ?? "",
+                    remark: today.title(in: wording.voice)
+                )
                 Breakdown([
                     part(wording.downLabel, received, of: total, theme.palette.hue(of: .network)),
                     part(wording.upLabel, sent, of: total, theme.palette.secondSeries),
@@ -53,7 +57,7 @@ struct NetworkCards: View {
                 .fixedSize(horizontal: false, vertical: true)
                 // Both cover the same time until the history goes back past midnight.
                 if kept.coverage != today.coverage {
-                    LabeledFigure(kept.coverage.title(in: wording.voice), value: bytesTransferred(over: kept)?.text ?? "–")
+                    LabeledFigure(kept.title(in: wording.voice), value: bytesTransferred(over: kept)?.text ?? "–")
                 }
             }
         }

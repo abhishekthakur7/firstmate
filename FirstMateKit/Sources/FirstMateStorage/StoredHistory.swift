@@ -67,17 +67,24 @@ public actor StoredHistory: HistoryArchive, AlertLog {
         await recent.record(sample)
     }
 
-    public func samples(of reading: ReadingID, since date: Date) async -> [ReadingSample] {
+    public func samples(of reading: ReadingID, since date: Date) async -> Excerpt<ReadingSample> {
         await openIfNeeded()
         let age = (newestDate ?? .now).timeIntervalSince(date)
         // The extra second allows for rounding, so that live charts never cause a disk read.
-        guard let database, age > recentSpan + 1 else { return await recent.samples(of: reading, since: date) }
+        guard age > recentSpan + 1 else { return .read(await recent.samples(of: reading, since: date)) }
+        guard let database else {
+            let hasFailedToOpen = needsOpening
+            let inMemory = await recent.samples(of: reading, since: date)
+            return hasFailedToOpen ? .unreadable(stillInMemory: inMemory) : .read(inMemory)
+        }
 
         write()
         let detail = HistoryDetail.finest(reaching: age)
-        let saved = attempt("read") { try database.samples(of: reading, at: detail, since: date) } ?? []
+        guard let saved = attempt("read", { try database.samples(of: reading, at: detail, since: date) }) else {
+            return .unreadable(stillInMemory: await recent.samples(of: reading, since: date))
+        }
         let unfinished = thinners[ThinnerKey(reading: reading, detail: detail)]?.unfinished
-        return saved + [unfinished].compactMap(\.self).filter { $0.date >= date }
+        return .read(saved + [unfinished].compactMap(\.self).filter { $0.date >= date })
     }
 
     public func record(_ alert: RaisedAlert) async {
@@ -86,11 +93,16 @@ public actor StoredHistory: HistoryArchive, AlertLog {
         writeAlerts()
     }
 
-    public func alerts() async -> [RaisedAlert] {
+    public func alerts() async -> Excerpt<RaisedAlert> {
         await openIfNeeded()
         writeAlerts()
-        let saved = attempt("read") { try database?.alerts(since: .now.addingTimeInterval(-retention.span)) } ?? nil
-        return unsavedAlerts.reversed() + (saved ?? [])
+        let unsaved = Array(unsavedAlerts.reversed())
+        guard let database else { return needsOpening ? .unreadable(stillInMemory: unsaved) : .read(unsaved) }
+        let oldest = Date.now.addingTimeInterval(-retention.span)
+        guard let saved = attempt("read", { try database.alerts(since: oldest) }) else {
+            return .unreadable(stillInMemory: unsaved)
+        }
+        return .read(unsaved + saved)
     }
 
     public func setRetention(_ retention: HistoryRetention) async {

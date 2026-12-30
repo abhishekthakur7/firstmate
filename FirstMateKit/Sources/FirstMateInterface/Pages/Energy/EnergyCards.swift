@@ -70,7 +70,7 @@ struct EnergyCards: View {
                 }
                 Spacer(minLength: 4)
                 LabeledFigure("Source", value: reading.source.map(wording.sourceName) ?? "–")
-                CaptionedLines(today.coverage.title(in: wording.voice)) {
+                CaptionedLines(today.title(in: wording.voice)) {
                     LabeledFigure("Average", value: power.map { wording.watts($0.average) } ?? "–")
                     LabeledFigure("Peak", value: power.map { wording.watts($0.peak) } ?? "–")
                 }

@@ -34,7 +34,8 @@ struct TopAppsToday {
         let estimatedTotal: Double?
     }
 
-    let coverage: HistoryCoverage
+    /// Nil when saved history could not be read, so that nothing is known of the day.
+    let coverage: HistoryCoverage?
     /// The date of the day's first reading.
     let beginning: Date?
     /// Leaves out whatever no app leads in.
@@ -44,7 +45,13 @@ struct TopAppsToday {
         var entries: [Entry] = []
         var beginning: Date?
         for measure in Measure.allCases {
-            let samples = await history.samples(of: measure.reading, over: .today, endingAt: now)
+            let excerpt = await history.samples(of: measure.reading, over: .today, endingAt: now)
+            guard case .read(let samples) = excerpt else {
+                self.entries = []
+                self.beginning = nil
+                coverage = nil
+                return
+            }
             beginning = [beginning, samples.first?.date].compactMap(\.self).min()
             if let entry = Entry(leading: measure, in: samples) { entries.append(entry) }
         }

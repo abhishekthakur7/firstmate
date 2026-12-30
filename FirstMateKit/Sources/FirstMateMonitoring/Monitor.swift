@@ -56,7 +56,7 @@ public final class Monitor {
             let recent = await history.samples(
                 of: Probe.Output.id,
                 since: observation.census.date.addingTimeInterval(-Self.liveSpan)
-            )
+            ).contents
             await alerts.check(reading)
             return { live.update(to: reading, recent: recent) }
         }

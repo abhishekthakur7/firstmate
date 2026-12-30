@@ -157,14 +157,14 @@ private actor RequestedHistory: HistoryStore, AlertLog {
 
     func record(_ sample: ReadingSample) {}
 
-    func samples(of reading: ReadingID, since date: Date) -> [ReadingSample] {
+    func samples(of reading: ReadingID, since date: Date) -> Excerpt<ReadingSample> {
         starts.append(date)
-        return []
+        return .read([])
     }
 
     func record(_ alert: RaisedAlert) {}
 
-    func alerts() -> [RaisedAlert] { [] }
+    func alerts() -> Excerpt<RaisedAlert> { .read([]) }
 }
 
 private nonisolated struct NoProcesses: ProcessLister {

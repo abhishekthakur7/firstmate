@@ -171,7 +171,7 @@ public final class ActionFlow {
                 culprit = nil
                 culpritQuitDate = .now
             }
-            if outcome != .completed { show(.report(action, target, outcome)) }
+            if outcome != .completed { show(.report(action, actions.subjectOfReport(on: target), outcome)) }
         }
     }
 

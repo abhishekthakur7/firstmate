@@ -18,7 +18,7 @@ public final class AlertCenter {
 
     private(set) var rules: [AlertRule]
     /// Newest first, and `nil` until the log has been read.
-    private(set) var recent: [RaisedAlert]?
+    private(set) var logged: Excerpt<RaisedAlert>?
     /// Goes up with every new alert, so that views know when to read the log again.
     private(set) var revision = 0
     /// When the user last pressed Not Today on a notification.
@@ -73,8 +73,14 @@ public final class AlertCenter {
         Task { await monitor.snooze(snooze.kind, for: snooze.app, until: .now) }
     }
 
-    func refreshRecent() async {
-        recent = await log.alerts()
+    func refreshLog() async {
+        logged = await log.alerts()
+    }
+
+    /// Why the log lists nothing. Nil until it has been read, and while it lists an alert.
+    func reasonLogIsEmpty(keeping retention: HistoryRetention) -> EmptyAlertLog? {
+        guard let logged, logged.contents.isEmpty else { return nil }
+        return EmptyAlertLog(rules: rules, retention: retention, isUnreadable: logged.isUnreadable)
     }
 
     func open(_ alert: RaisedAlert) {
@@ -98,7 +104,8 @@ public final class AlertCenter {
 
     /// A response does not say when its alert was raised, so the newest one like it is taken.
     private func showCause(of response: AlertResponse) async {
-        if let alert = await log.alerts().first(where: { $0.kind == response.kind && $0.app == response.app }) {
+        let alerts = await log.alerts().contents
+        if let alert = alerts.first(where: { $0.kind == response.kind && $0.app == response.app }) {
             open(alert)
         } else {
             show(ChartDestination(reading: response.kind.reading, app: response.app))

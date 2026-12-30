@@ -12,7 +12,10 @@ public final class QuitSignals {
             signal(number, SIG_IGN)
             let source = DispatchSource.makeSignalSource(signal: number, queue: .main)
             // Quitting waits for work on the main queue, which this handler would block until it returns.
-            source.setEventHandler { RunLoop.main.perform { MainActor.assumeIsolated { quit() } } }
+            // The common modes include that of an open alert, which would otherwise hold up quitting.
+            source.setEventHandler {
+                RunLoop.main.perform(inModes: [.common]) { MainActor.assumeIsolated { quit() } }
+            }
             source.activate()
             return source
         }

@@ -47,17 +47,21 @@ extension NativeTheme {
             .frame(width: 190, alignment: .leading)
             .accessibilityElement(children: .combine)
             if let volume = channel.volume {
-                MuteButton(app: channel.name, isMuted: volume.isMuted, size: 30)
-                Slider(value: volume.level, in: 0...1)
-                    .controlSize(.small)
-                    .tint(volume.isMuted.wrappedValue ? palette.tertiaryInk : palette.action)
-                    .accessibilityLabel("Volume of \(channel.name)")
-                    .accessibilityValue(volume.percent)
-                Text(volume.percent)
-                    .font(typography.body.monospacedDigit())
-                    .foregroundStyle(palette.secondaryInk)
-                    .frame(width: 46, alignment: .trailing)
-                    .accessibilityHidden(true)
+                Group {
+                    MuteButton(app: channel.name, isMuted: volume.isMuted, size: 30)
+                    Slider(value: volume.level, in: 0...1)
+                        .controlSize(.small)
+                        .tint(volume.isMuted.wrappedValue ? palette.tertiaryInk : palette.action)
+                        .accessibilityLabel("Volume of \(channel.name)")
+                        .accessibilityValue(volume.percent)
+                    Text(volume.percent)
+                        .font(typography.body.monospacedDigit())
+                        .foregroundStyle(palette.secondaryInk)
+                        .frame(width: 46, alignment: .trailing)
+                        .accessibilityHidden(true)
+                }
+                .disabled(!volume.isEnabled)
+                .opacity(volume.isEnabled ? 1 : 0.5)
             } else {
                 Spacer(minLength: 0)
             }

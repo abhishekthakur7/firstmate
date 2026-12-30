@@ -21,7 +21,8 @@ final class MenuBarPopover {
         history: HistoryLibrary,
         responsiveness: LiveReading<ResponsivenessReading>,
         openWindow: @escaping (Page.ID) -> Void,
-        openSettings: @escaping () -> Void
+        openSettings: @escaping () -> Void,
+        quit: @escaping () -> Void
     ) {
         self.actions = actions
         content = { [navigation] close in
@@ -29,7 +30,8 @@ final class MenuBarPopover {
                 pages: pages, readings: readings, look: look, actions: actions, history: history,
                 responsiveness: responsiveness, navigation: navigation,
                 openWindow: { close(); openWindow(navigation.tab) },
-                openSettings: { close(); openSettings() }
+                openSettings: { close(); openSettings() },
+                quit: quit
             )
         }
     }

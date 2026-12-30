@@ -15,8 +15,9 @@ extension PebbleTheme {
                     .buttonStyle(PebbleButtonStyle(theme: self, kind: .plain, height: 30))
                     .accessibilityLabel("Settings")
                     .help("Settings")
-                Button("Quit First Mate", action: content.quit)
+                Button("Quit", action: content.quit)
                     .buttonStyle(PebbleButtonStyle(theme: self, kind: .plain, height: 30))
+                    .accessibilityLabel("Quit First Mate")
                     .fixedSize()
             }
             .padding(.horizontal, 2)

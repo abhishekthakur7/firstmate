@@ -43,7 +43,9 @@ struct PeriodRanking: View {
             subtitle: subtitle,
             entries: entries,
             color: figure.color,
-            emptyText: theme.voice.pick(plain: "No app used any.", terse: "None")
+            emptyText: apps.period.isUnreadable
+                ? theme.voice.pick(plain: "First Mate can’t read its history.", terse: "History unreadable")
+                : theme.voice.pick(plain: "No app used any.", terse: "None")
         )
     }
 

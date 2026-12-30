@@ -69,15 +69,19 @@ extension PebbleTheme {
             .accessibilityElement(children: .combine)
             if let volume = channel.volume {
                 let isMuted = volume.isMuted.wrappedValue
-                MuteButton(app: channel.name, isMuted: volume.isMuted, size: 36)
-                PebbleSlider(value: volume.level, color: palette.hue(of: .sound))
-                    .opacity(isMuted ? 0.5 : 1)
-                    .accessibilityLabel("Volume of \(channel.name)")
-                    .accessibilityValue(volume.percent)
-                Text(volume.percent)
-                    .font(typography.sectionTitle.monospacedDigit())
-                    .frame(width: 52, alignment: .trailing)
-                    .accessibilityHidden(true)
+                Group {
+                    MuteButton(app: channel.name, isMuted: volume.isMuted, size: 36)
+                    PebbleSlider(value: volume.level, color: palette.hue(of: .sound))
+                        .opacity(isMuted ? 0.5 : 1)
+                        .accessibilityLabel("Volume of \(channel.name)")
+                        .accessibilityValue(volume.percent)
+                    Text(volume.percent)
+                        .font(typography.sectionTitle.monospacedDigit())
+                        .frame(width: 52, alignment: .trailing)
+                        .accessibilityHidden(true)
+                }
+                .disabled(!volume.isEnabled)
+                .opacity(volume.isEnabled ? 1 : 0.5)
             } else {
                 Spacer(minLength: 0)
             }

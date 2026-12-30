@@ -55,7 +55,7 @@ private struct DiskTab: View {
                         .init("Read", kept.series[.diskRead].map { wording.size($0.sum).text } ?? "–"),
                         .init("Written", kept.series[.diskWritten].map { wording.size($0.sum).text } ?? "–"),
                     ],
-                    statsNote: "Read and written: \(kept.coverage.title(in: theme.voice).lowercasedFirst)"
+                    statsNote: kept.note(on: "Read and written", in: theme.voice)
                 ) {
                     LiveChart(
                         snapshot: snapshot,

@@ -26,6 +26,7 @@ final class Composition {
     /// The window and the popover have one each, so that a question appears where the user asked for the action.
     let windowActions: ActionFlow
     let popoverActions: ActionFlow
+    let quitCommand: QuitCommand
     let volumeMixer: AppVolumeMixer
 
     /// The pages whose readings can go in the menu bar.
@@ -60,6 +61,7 @@ final class Composition {
             control: SystemProcessControl(),
             journal: PauseJournalFile(folder: folder)
         )
+        quitCommand = QuitCommand(actions: processActions, look: look)
         let openFiles = OpenFilesSurvey(lister: KernelProcessLister(), lookup: KernelOpenFilesLookup())
         windowActions = ActionFlow(actions: processActions, openFiles: openFiles)
         popoverActions = ActionFlow(actions: processActions, openFiles: openFiles)
