@@ -9,8 +9,14 @@ extension ActionTarget {
 
     /// - Parameters:
     ///   - figure: The row's leading figure, as the list shows it.
+    ///   - showOnChart: Left out for a single process, which has no history of its own.
     ///   - showOpenFiles: Left out where a long list has no room.
-    func menuItems(figure: String, showOpenFiles: (() -> Void)? = nil) -> [TableMenuItem] {
+    func menuItems(
+        figure: String,
+        showOnChart: (() -> Void)? = nil,
+        showOpenFiles: (() -> Void)? = nil
+    ) -> [TableMenuItem] {
+        let chart = isWholeApp ? showOnChart.map { [TableMenuItem("Show on Chart", perform: $0)] } ?? [] : []
         let openFiles = showOpenFiles.map { [TableMenuItem(OpenFilesWording.menuTitle, perform: $0)] } ?? []
         var copies = [
             TableMenuItem(isWholeApp ? "Name and Total" : "Name and Figure") { NSPasteboard.copy("\(name), \(figure)") },
@@ -19,9 +25,9 @@ extension ActionTarget {
         if processes.count == 1, let process = processes.first {
             copies.append(TableMenuItem("PID") { NSPasteboard.copy(String(process.id.pid)) })
         }
-        guard let path else { return openFiles + [TableMenuItem("Copy", items: copies)] }
+        guard let path else { return chart + openFiles + [TableMenuItem("Copy", items: copies)] }
         copies.append(TableMenuItem("Path") { NSPasteboard.copy(path) })
-        return [
+        return chart + [
             TableMenuItem("Show in Finder") {
                 NSWorkspace.shared.activateFileViewerSelecting([URL(filePath: path)])
             },

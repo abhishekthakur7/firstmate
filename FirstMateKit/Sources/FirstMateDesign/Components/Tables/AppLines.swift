@@ -9,14 +9,25 @@ public struct AppLines: View {
         let value: String
         /// Relative to the first line, from 0 to 1.
         let fraction: Double
+        /// Nil for a line that cannot be chosen.
+        let choose: (() -> Void)?
 
-        public init(id: AnyHashable, icon: Image, name: String, detail: String, value: String, fraction: Double) {
+        public init(
+            id: AnyHashable,
+            icon: Image,
+            name: String,
+            detail: String,
+            value: String,
+            fraction: Double,
+            choose: (() -> Void)?
+        ) {
             self.id = id
             self.icon = icon
             self.name = name
             self.detail = detail
             self.value = value
             self.fraction = fraction
+            self.choose = choose
         }
     }
 
@@ -35,7 +46,7 @@ public struct AppLines: View {
     public var body: some View {
         VStack(spacing: 0) {
             ForEach(lines) { line in
-                HStack(spacing: 9) {
+                CardLine(isFirst: line.id == lines.first?.id, choose: line.choose) {
                     line.icon.resizable().frame(width: theme.table.iconSize, height: theme.table.iconSize)
                     // A width that does not depend on the text keeps the bars of all lines equally long.
                     title(of: line)
@@ -46,12 +57,6 @@ public struct AppLines: View {
                         .frame(minWidth: Self.shortestBar, maxWidth: theme.table.shareWidth)
                     Text(line.value).font(theme.table.figureFont).frame(width: 64, alignment: .trailing)
                 }
-                .lineLimit(1)
-                .frame(height: theme.table.rowHeight)
-                .overlay(alignment: .top) {
-                    if theme.table.hasSeparators, line.id != lines.first?.id { theme.palette.line.frame(height: 1) }
-                }
-                .accessibilityElement(children: .combine)
             }
         }
     }
