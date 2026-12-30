@@ -27,6 +27,10 @@ public struct AppCensus: Sendable {
         apps[app]?.processes ?? []
     }
 
+    func apps(owning processes: Set<ProcessIdentity>) -> [AppIdentity] {
+        apps.filter { $0.value.processes.contains { processes.contains($0.id) } }.map(\.key)
+    }
+
     /// A coalition's figures cover every process, including those of other users and those that have ended, so
     /// they are preferred. When several apps share a coalition its figures cannot be split, and the figures of
     /// each app's processes are added up instead.

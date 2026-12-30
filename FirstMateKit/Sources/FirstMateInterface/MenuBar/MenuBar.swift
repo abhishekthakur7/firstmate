@@ -27,18 +27,23 @@ public final class MenuBar {
         history: HistoryLibrary,
         responsiveness: LiveReading<ResponsivenessReading>,
         openWindow: @escaping (Page.ID) -> Void,
-        openSettings: @escaping () -> Void
+        openSettings: @escaping () -> Void,
+        quit: @escaping () -> Void
     ) {
         popover = MenuBarPopover(
             pages: pages.filter { $0.glance != nil || $0.popoverTab != nil },
             readings: readings, look: look, actions: actions, history: history,
             responsiveness: responsiveness,
-            openWindow: openWindow, openSettings: openSettings
+            openWindow: openWindow, openSettings: openSettings, quit: quit
         )
         Task { [weak self] in
             let updates = Observations { Self.contents(of: pages, look: look, preferences: preferences) }
             for await contents in updates { self?.show(contents) }
         }
+    }
+
+    public func closePopover() {
+        popover.close()
     }
 
     private static func contents(

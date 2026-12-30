@@ -14,7 +14,7 @@ extension NativeTheme {
                 Button(action: content.openSettings) { Image(systemName: "gearshape") }
                     .accessibilityLabel("Settings")
                     .help("Settings")
-                Button("Quit First Mate", action: content.quit)
+                Button("Quit", action: content.quit).accessibilityLabel("Quit First Mate")
             }
             .buttonStyle(PillButtonStyle())
             .padding(EdgeInsets(top: 2, leading: 4, bottom: 2, trailing: 4))

@@ -24,7 +24,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             history: composition.history,
             responsiveness: composition.responsiveness,
             openWindow: openWindow,
-            openSettings: openSettings
+            openSettings: openSettings,
+            quit: quit
         )
     }
 
@@ -51,6 +52,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             sender.reply(toApplicationShouldTerminate: true)
         }
         return .terminateLater
+    }
+
+    /// The popover would cover the question, and closes whenever First Mate loses focus.
+    func quit() {
+        menuBar?.closePopover()
+        composition.quitCommand.perform()
     }
 
     /// At login the menu bar item is enough, so the window stays closed unless there is no menu bar item.

@@ -24,7 +24,10 @@ struct FirstMateApp: App {
         .windowToolbarStyle(.unified)
         .defaultLaunchBehavior(composition.welcome.isDue ? .suppressed : .automatic)
         .commands {
-            WindowCommands(pages: composition.pages, navigation: composition.navigation, sharing: composition.sharing)
+            WindowCommands(
+                pages: composition.pages, navigation: composition.navigation, sharing: composition.sharing,
+                quit: delegate.quit
+            )
         }
         Window("Welcome to First Mate", id: OnboardingWindow.id) {
             OnboardingWindow(

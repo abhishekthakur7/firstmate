@@ -14,6 +14,7 @@ struct PopoverView: View {
     @Bindable var navigation: PopoverNavigation
     let openWindow: () -> Void
     let openSettings: () -> Void
+    let quit: () -> Void
 
     var body: some View {
         PopoverShell(
@@ -21,7 +22,7 @@ struct PopoverView: View {
             selection: $navigation.tab,
             openWindow: openWindow,
             openSettings: openSettings,
-            quit: { NSApplication.shared.terminate(nil) }
+            quit: quit
         ) {
             if let page = pages.first(where: { $0.id == navigation.tab }),
                let tab = page.glance?.tab ?? page.popoverTab?.content {

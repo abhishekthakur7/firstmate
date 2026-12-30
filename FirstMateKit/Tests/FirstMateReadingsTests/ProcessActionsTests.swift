@@ -98,6 +98,21 @@ struct ProcessActionsTests {
         #expect(mac.paused.isEmpty)
     }
 
+    @Test func onlyAppsThatQuittingWouldResumeCountAsPaused() async {
+        let ended = process(20, at: "/usr/local/bin/node")
+        let resumed = process(30, at: "/Applications/Safari.app/Contents/MacOS/Safari")
+        let running = process(40, at: "/Applications/Mail.app/Contents/MacOS/Mail")
+        let mac = FakeMac([main, helper, ended, resumed, running])
+        let actions = mac.actions()
+        for process in [helper, ended, resumed] {
+            _ = await actions.perform(.pause, on: ActionTarget(process: process, of: app))
+        }
+        mac.processes.removeAll { $0.id == ended.id }
+        mac.paused.remove(resumed.id)
+
+        #expect(await actions.appsWithPausedProcesses().map(\.app) == [app])
+    }
+
     private func server(_ main: ProcessRecord, _ children: ProcessRecord...) -> DevServer {
         let listening = ListeningProcess(
             process: main, ports: [3000], folder: "/Projects/shop", command: ServerCommand(arguments: [])

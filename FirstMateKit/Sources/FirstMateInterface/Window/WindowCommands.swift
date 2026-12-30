@@ -7,11 +7,13 @@ public struct WindowCommands: Commands {
     private let pages: [Page]
     private let navigation: Navigation
     private let sharing: PictureSharing
+    private let quit: () -> Void
 
-    public init(pages: [Page], navigation: Navigation, sharing: PictureSharing) {
+    public init(pages: [Page], navigation: Navigation, sharing: PictureSharing, quit: @escaping () -> Void) {
         self.pages = pages
         self.navigation = navigation
         self.sharing = sharing
+        self.quit = quit
     }
 
     public var body: some Commands {
@@ -20,6 +22,9 @@ public struct WindowCommands: Commands {
         }
         CommandGroup(replacing: .appSettings) {
             Button("Settings…") { show(Page.settingsID) }.keyboardShortcut(",")
+        }
+        CommandGroup(replacing: .appTermination) {
+            Button("Quit First Mate", action: quit).keyboardShortcut("q")
         }
         CommandGroup(replacing: .importExport) {
             Button("Share Picture of Readings…") {

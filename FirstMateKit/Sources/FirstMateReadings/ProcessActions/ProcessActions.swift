@@ -35,6 +35,13 @@ public final class ProcessActions {
         return hasPaused && (!target.isWholeApp || pausedApps.contains(target.app))
     }
 
+    /// The apps that `close` would resume, in whole or in part. Leaves out what has ended or been resumed by others.
+    public func appsWithPausedProcesses() async -> [ActionTarget] {
+        let census = await census()
+        return census.apps(owning: pausedProcesses.filter { control.state(of: $0) == .paused })
+            .map { ActionTarget(app: $0, processes: census.processes(of: $0)) }
+    }
+
     /// Whether the target can no longer be said to be running. An app's helpers can linger after it has quit, so
     /// where there is a main program, only that counts.
     public func hasEnded(_ target: ActionTarget) -> Bool {
