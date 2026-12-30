@@ -4,10 +4,10 @@
 
 A system monitor for macOS that counts by app, not by process. It lives in the menu bar and in a window.
 
-- **Pages:** Overview, CPU, Memory, Disk, Network, GPU, Energy, Sensors, Sound (volume per app) and Projects (local dev servers), then Settings and About.
+- **Pages:** Overview, Alerts, CPU, Memory, Disk, Network, GPU, Energy, Sensors, Sound (volume per app) and Projects (local dev servers), then Settings and About.
 - **Menu bar:** live readings, with a popover for each.
-- **Alerts:** a notification when an app stays busy, keeps growing, or writes or transfers a lot, and when memory runs short.
-- **History:** charts up to 7 days back, kept on this Mac; 1 day by default, and it can be turned off.
+- **Alerts:** a notification when an app stays busy, keeps growing, or writes or transfers a lot, and when memory or space on the startup disk runs short. Each one opens the chart at that moment.
+- **History:** charts up to 7 days back, for the whole Mac or one app, with peaks and alerts marked, kept on this Mac; 1 day by default, and it can be turned off.
 - **Themes:** Pebble and Native, each in light and dark.
 - **Biscuit:** the ship's cat, in a paper boat, acts out how the Mac is doing.
 
