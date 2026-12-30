@@ -23,6 +23,7 @@ struct AlertsPage: View {
     @Environment(\.theme) private var theme
     @Environment(AlertCenter.self) private var alerts
     @Environment(HistoryLibrary.self) private var history
+    @Environment(Navigation.self) private var navigation
 
     var body: some View {
         let wording = AlertWording(voice: theme.voice)
@@ -35,14 +36,30 @@ struct AlertsPage: View {
             }
             if let recent = alerts.recent {
                 if recent.isEmpty {
-                    EmptyState(mascot: .asleep, title: wording.emptyList(keeping: history.retention))
+                    emptyState(EmptyAlertLog(rules: alerts.rules, retention: history.retention), wording)
                         .padding(.top, 60)
                 } else {
-                    Card(wording.logTitle) { RaisedAlertList(alerts: recent) }
+                    Card(wording.logTitle, detail: wording.logNote(keeping: history.retention)) {
+                        RaisedAlertList(alerts: recent)
+                    }
                 }
             }
         }
         .readsAlertLog()
+    }
+
+    private func emptyState(_ reason: EmptyAlertLog, _ wording: AlertWording) -> EmptyState {
+        let settings = TitledAction(title: wording.openSettings) { navigation.show(Page.settingsID) }
+        let action: TitledAction? = switch reason {
+        case .alertsOff, .historyOff: settings
+        case .nothingKept: nil
+        }
+        return EmptyState(
+            mascot: .asleep,
+            title: wording.emptyTitle(reason),
+            detail: wording.emptyDetail(reason),
+            action: action
+        )
     }
 
     private func entry(for snooze: AlertSnoozes.Snooze, _ wording: AlertWording) -> AlertList.Entry {

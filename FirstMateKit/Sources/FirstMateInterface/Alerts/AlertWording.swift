@@ -106,11 +106,18 @@ struct AlertWording {
         }
     }
 
-    func emptyList(keeping retention: HistoryRetention) -> String {
-        switch retention {
-        case .off: "No alerts since First Mate opened."
-        case .oneDay: "No alerts in the last day."
-        default: "No alerts in the last \(retention.name)."
+    func emptyTitle(_ reason: EmptyAlertLog) -> String {
+        switch reason {
+        case .alertsOff: voice.pick(plain: "All alerts are off.", terse: "All alerts are off")
+        case .historyOff, .nothingKept: voice.pick(plain: "No alerts to show.", terse: "No alerts to show")
+        }
+    }
+
+    func emptyDetail(_ reason: EmptyAlertLog) -> String {
+        switch reason {
+        case .alertsOff: "You can turn on the ones you want in Settings."
+        case .historyOff: "\(logNote(keeping: .off)) You can turn it on in Settings."
+        case .nothingKept(let retention): logNote(keeping: retention)
         }
     }
 
@@ -126,6 +133,14 @@ struct AlertWording {
     }
 
     var logTitle: String { "All alerts" }
+
+    func logNote(keeping retention: HistoryRetention) -> String {
+        retention == .off
+            ? "Alerts are kept only until First Mate quits while history is off."
+            : "Alerts are kept for \(retention.name), unless you clear the history."
+    }
+
+    var openSettings: String { "Open Settings" }
 
     var snoozesTitle: String { "Silenced alerts" }
 

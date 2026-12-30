@@ -16,10 +16,16 @@ struct RecentAlertsCard: View {
         Card(wording.listTitle, accessory: showAll(wording)) {
             if let recent = alerts.recent {
                 if recent.isEmpty {
-                    Text(wording.emptyList(keeping: history.retention))
-                        .font(theme.typography.label)
-                        .foregroundStyle(theme.palette.secondaryInk)
-                        .frame(maxWidth: .infinity)
+                    let reason = EmptyAlertLog(rules: alerts.rules, retention: history.retention)
+                    VStack(spacing: 2) {
+                        Text(wording.emptyTitle(reason)).font(theme.typography.label)
+                        Text(wording.emptyDetail(reason))
+                            .font(theme.typography.caption)
+                            .multilineTextAlignment(.center)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .foregroundStyle(theme.palette.secondaryInk)
+                    .frame(maxWidth: .infinity)
                 } else {
                     RaisedAlertList(alerts: Array(recent.prefix(Self.mostShown)))
                 }
