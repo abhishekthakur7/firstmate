@@ -6,19 +6,21 @@ struct SoundWording {
     let voice: Voice
 
     var subtitle: String { voice.pick(plain: "How loud each app is", terse: "A separate volume for each app") }
-    var listTitle: String { voice.pick(plain: "Apps with sound", terse: "Apps playing sound") }
+    var listTitle: String { "Apps with sound" }
     var advice: String { "Turn one down without touching the others." }
     var outputNote: String { "Set in macOS. Every app’s volume is a share of it." }
 
     var footnote: String {
         voice.pick(
             plain: """
-                First Mate turns the sound down on its way to your speakers. It never records or keeps any of it.
-                When you quit First Mate, every app goes back to its own volume.
+                First Mate turns the sound down on its way to your speakers. It never saves any of it.
+                When you quit First Mate, every app goes back to its own volume. The levels you set return the next \
+                time you open it, but mutes do not.
                 """,
             terse: """
-                Audio passes through First Mate at the level you choose and is never recorded. \
-                Every app returns to full volume when First Mate quits.
+                Audio passes through First Mate at the level you choose and is never saved. \
+                Every app returns to its own volume when First Mate quits. \
+                Levels are restored at the next launch, mutes are not.
                 """
         )
     }
@@ -35,8 +37,8 @@ struct SoundWording {
 
     func status(isPlaying: Bool, isMuted: Bool, refusal: SoundRefusal?) -> String {
         switch refusal {
-        case .outputHasMicrophone: return "Not with this output"
-        case .failed: return "Volume not available"
+        case .outputHasMicrophone: return "Output not supported"
+        case .failed: return "Can’t change volume"
         case nil: break
         }
         if isMuted { return "Muted" }
@@ -61,16 +63,22 @@ struct SoundWording {
                 First Mate passes the sound through and keeps none of it.
                 """,
             terse: """
-                macOS needs your permission before one app can change another app’s sound. \
-                Audio passes through, and nothing is recorded.
+                macOS treats per-app volume as audio recording, so it needs your permission. \
+                Audio passes through, and nothing is saved.
                 """
         )
     }
-    var permissionRequest: String { voice.pick(plain: "Allow Audio Access", terse: "Allow Audio Access…") }
-    var permissionPlace: String { "Privacy & Security, then \(PermissionWording(voice: voice).settingsPaneName(for: .audio))" }
+    var permissionRequest: String { "Allow Audio Access…" }
+    var permissionPlace: String {
+        let pane = PermissionWording(voice: voice).settingsPaneName(for: .audio)
+        return "Turn on First Mate in Privacy & Security, under \(pane)."
+    }
 
-    var givenUpTitle: String { voice.pick(plain: "First Mate let go of the sound.", terse: "App volumes are off") }
+    var givenUpTitle: String {
+        voice.pick(plain: "First Mate let go of the sound.", terse: "App volume control stopped working")
+    }
     var givenUpText: String {
-        "Changing the volume kept failing, so every app plays at its own volume again. Your levels are still saved."
+        "Changing the volume kept failing, so every app plays at its own volume again, even those you muted. "
+            + "Try again to go back to the volumes you set."
     }
 }

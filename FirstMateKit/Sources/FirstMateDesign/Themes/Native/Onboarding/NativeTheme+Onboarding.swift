@@ -114,7 +114,7 @@ extension NativeTheme {
                     .foregroundStyle(Self.goodInk)
             case .refused:
                 Text("Not allowed").foregroundStyle(Self.cautionInk)
-                Button("Open System Settings…", action: content.openSettings).buttonStyle(PillButtonStyle())
+                Button("Open System Settings", action: content.openSettings).buttonStyle(PillButtonStyle())
             }
         }
         .font(typography.label)

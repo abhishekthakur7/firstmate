@@ -30,20 +30,20 @@ struct NetworkWording {
         case .appMovingALot(let app):
             ("\(app.name) is moving a lot of data.", "It accounts for most of the traffic.", .busy)
         case .busy:
-            ("Your connection is busy.", "Several apps are sharing it.", .busy)
+            ("Your connection is busy.", "No single app accounts for most of the traffic.", .busy)
         }
     }
 
     private static func credit(_ apps: [AppIdentity]) -> String {
         switch apps.count {
-        case 0: "It is spread over many apps."
+        case 0: "No single app stands out."
         case 1: "\(apps[0].name) accounts for the largest part."
         default: "\(apps[0].name) and \(apps[1].name) account for the largest part."
         }
     }
 
     func missingNetworkName(permission: PermissionState) -> String {
-        permission == .granted ? "Name not available" : "Needs Location"
+        permission == .granted ? "Name not available" : "Name needs Location"
     }
 
     func name(of strength: WiFiLink.Strength) -> String {

@@ -34,7 +34,7 @@ struct AboutPage: View {
         PageLayout {
             Introduction(
                 name: "First Mate",
-                summary: "Tells you who's rocking the boat.",
+                summary: "Tells you who’s rocking the boat.",
                 version: version,
                 update: update,
                 story: """
@@ -50,7 +50,7 @@ struct AboutPage: View {
     private var version: String {
         switch updates.state {
         case .notAsked, .checking, .upToDate: "Version \(updates.version)"
-        case .available: "You have version \(updates.version)."
+        case .available: "You have version \(updates.version). The download opens in your browser."
         case .failed: "Version \(updates.version). Could not check with GitHub."
         }
     }

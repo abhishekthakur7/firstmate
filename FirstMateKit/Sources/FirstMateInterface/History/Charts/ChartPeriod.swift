@@ -46,10 +46,7 @@ struct ChartPeriod {
 
     /// Reads on from a title such as "Most processor".
     func subtitle(in voice: Voice) -> String {
-        guard range != .live else {
-            return voice.pick(plain: "over the last 4 minutes", terse: "Last 4 minutes")
-        }
-        return voice.pick(plain: "over the last \(range.name)", terse: "Average over \(range.name)")
+        voice.pick(plain: "on average over the last \(range.name)", terse: "Average over \(range.name)")
     }
 
     func name(of moment: Date, in voice: Voice, joinedBy joint: String) -> String {

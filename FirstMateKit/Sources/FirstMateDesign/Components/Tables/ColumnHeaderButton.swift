@@ -25,7 +25,7 @@ struct ColumnHeaderButton: View {
         .onHover { isHovered = $0 }
         .accessibilityLabel(header.title)
         .accessibilityValue(header.order.map { $0 == .forward ? "Sorted ascending" : "Sorted descending" } ?? "")
-        .accessibilityHint("Sorts the table by this column")
+        .accessibilityHint(header.order == nil ? "Sorts the table by this column" : "Reverses the order")
     }
 
     private var ink: Color {

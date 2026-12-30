@@ -23,7 +23,7 @@ struct OverviewWording {
     func noTopApps(over coverage: HistoryCoverage) -> String {
         coverage == .sinceLaunch
             ? "There is no record of the day while history is off. You can turn it on in Settings."
-            : "No app has stood out today."
+            : "No app has stood out so far today."
     }
 
     func name(of measure: TopAppsToday.Measure) -> String {
@@ -69,12 +69,12 @@ struct OverviewWording {
         case .gathering:
             return (brief("Still getting to know this Mac."), "The first verdict arrives in a moment.", .neutral)
         case .steady(let hasConfirmedRoom):
-            let nothing = "Nothing needs your attention."
             let room = voice.pick(
-                plain: "\(nothing) Memory, processor and storage all have room.",
+                plain: "Nothing needs your attention. Memory, processor and storage all have room.",
                 terse: "Memory, processor and storage have room to spare."
             )
-            return (brief("All steady."), hasConfirmedRoom ? room : nothing, .good)
+            let unreported = "Nothing in what macOS reported needs your attention. It left out memory, storage or both."
+            return (brief("All steady."), hasConfirmedRoom ? room : unreported, .good)
         case .coping(let concern):
             let words = words(for: concern.cause, freeStorage: freeStorage)
             return (brief(words.title), words.detail, .busy)
@@ -130,7 +130,7 @@ struct OverviewWording {
         case .short(let app?):
             ("Memory is nearly full.", "\(holding(app)) Quitting it should free most of that.")
         case .short(nil):
-            ("Memory is nearly full.", "\(sharing) Quit one you don't need.")
+            ("Memory is nearly full.", "\(sharing) Quit one you don’t need.")
         case .tight(let app?):
             ("Memory is getting full.", "\(holding(app)) Your Mac still copes.")
         case .tight(nil), .comfortable, .unknown:
@@ -159,7 +159,7 @@ struct OverviewWording {
         return switch verdict {
         case .comfortable, .unknown: voice.pick(plain: "Enough to go around.", terse: "\(name) pressure")
         case .tight: voice.pick(plain: "Squeezing things to fit.", terse: "\(name) pressure")
-        case .short: voice.pick(plain: "Something should go.", terse: "\(name) pressure")
+        case .short: voice.pick(plain: "Quit an app to free some.", terse: "\(name) pressure")
         }
     }
 

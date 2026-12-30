@@ -110,7 +110,7 @@ extension PebbleTheme {
     @ViewBuilder func permissionControl(_ content: PermissionControl) -> some View {
         switch content.status {
         case .notAsked:
-            Button("Allow", action: content.ask)
+            Button("Allow…", action: content.ask)
                 .buttonStyle(PebbleButtonStyle(theme: self, kind: .prominent, height: 28))
         case .waiting:
             Text("Waiting for your answer").font(typography.caption).foregroundStyle(palette.tertiaryInk)
@@ -123,13 +123,13 @@ extension PebbleTheme {
                 .background(Self.goodFill, in: .capsule)
         case .refused:
             VStack(alignment: .trailing, spacing: 6) {
-                Text("Turned off")
+                Text("Not allowed")
                     .font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(Self.cautionInk)
                     .padding(.horizontal, 9)
                     .frame(height: 20)
                     .background(Self.cautionFill, in: .capsule)
-                Button("Open Settings", action: content.openSettings).buttonStyle(PillButtonStyle())
+                Button("Open System Settings", action: content.openSettings).buttonStyle(PillButtonStyle())
             }
         }
     }

@@ -5,7 +5,8 @@ struct ActionWording {
     let voice: Voice
 
     var hint: String {
-        "Quit asks an app to close, so it can offer to save, and ends a tool. Force Quit does not wait. "
+        "Quit asks an app to close, so it can offer to save, and ends a tool. "
+            + "Force Quit ends either at once, without saving. "
             + "Restart opens an app again. Pause freezes it in place."
     }
 
@@ -36,21 +37,23 @@ struct ActionWording {
         switch action {
         case .quit:
             voice.pick(
-                plain: "If it does not respond, force quit it. Anything unsaved will be lost.",
-                terse: closing(target)
-                    + (target.hasMainProgram ? " It can ask you to save first." : " Unsaved work may be lost.")
+                plain: "If it does not respond, you can force quit it, but then anything unsaved will be lost.",
+                terse: closing(target) + " " + saving(target)
             )
         case .forceQuit:
             voice.pick(
-                plain: "It stops at once, and unsaved changes will be lost.",
+                plain: "\(everything(in: target)) will stop at once, and unsaved changes will be lost.",
                 terse: "\(everything(in: target)) will stop at once. Unsaved changes will be lost."
             )
         case .restart:
             voice.pick(
                 plain: (target.hasMainProgram
-                    ? "If it asks about unsaved work, answer it first." : "Unsaved work may be lost.")
+                    ? "If it asks about unsaved work, answer within a few seconds, or First Mate will not "
+                        + "open it again."
+                    : "Unsaved work may be lost.")
                     + " Its windows may not all come back.",
-                terse: closing(target) + " Then it will open again."
+                terse: closing(target) + " " + saving(target)
+                    + " It will open again if it closes within a few seconds, but its windows may not all come back."
             )
         case .pause:
             voice.pick(
@@ -77,6 +80,10 @@ struct ActionWording {
             plain: "Closes the app, and normally all \(count) of its processes",
             terse: "The app will close, and normally all \(count) of its processes with it."
         )
+    }
+
+    private func saving(_ target: ActionTarget) -> String {
+        target.hasMainProgram ? "It can ask you to save first." : "Unsaved work may be lost."
     }
 
     private func everything(in target: ActionTarget) -> String {
@@ -107,7 +114,7 @@ struct ActionWording {
         case .stillRunning where action == .restart:
             (target.hasMainProgram
                 ? "It may be waiting for you to save something." : "It may be finishing something first.")
-                + " First Mate will not open it again by itself, so restart it once more when it is ready."
+                + " First Mate has stopped waiting, so if it closes now, you will have to open it again yourself."
         case .stillRunning where !target.hasMainProgram:
             "It was asked to stop and has not done so yet. It may be finishing something first."
         case .stillRunning:
@@ -124,7 +131,7 @@ struct ActionWording {
             (count == 1 ? "1 process belongs" : "\(count) processes belong")
                 + " to the system or to another user, and macOS does not let First Mate touch "
                 + (count == 1 ? "it." : "them.")
-        case .closedButNotReopened: "macOS could not open it. Try opening it from the Applications folder."
+        case .closedButNotReopened: "macOS could not open it. Try opening it from the Finder."
         }
     }
 }

@@ -42,7 +42,7 @@ struct EnergyWording {
         case .charging(nil): ("Plugged in and charging.", leader, mood)
         case .full: ("Plugged in, with a full battery.", leader, mood)
         case .holding(let charge): ("Plugged in, with the battery at \(charge.wholePercent).", leader, mood)
-        case .withoutBattery: ("Running on mains power.", leader, mood)
+        case .withoutBattery: ("Plugged in, with no battery.", leader, mood)
         }
     }
 
@@ -72,7 +72,7 @@ struct EnergyWording {
         case .draining(nil), .charging(nil):
             voice.pick(plain: "Still working out how long.", terse: "Estimating time")
         case .full: voice.pick(plain: "Nothing left to top up.", terse: "Not charging")
-        case .holding: voice.pick(plain: "Resting, not charging.", terse: "Not charging")
+        case .holding: voice.pick(plain: "Not charging right now.", terse: "Not charging")
         }
     }
 
@@ -106,9 +106,9 @@ struct EnergyWording {
     func remark(onPower watts: Double, average: Double?) -> String {
         guard let average else { return voice.pick(plain: "For the whole Mac.", terse: "Whole Mac") }
         return switch watts / average {
-        case 1.25...: voice.pick(plain: "More than usual so far.", terse: "Above average")
-        case ..<0.75: voice.pick(plain: "Less than usual so far.", terse: "Below average")
-        default: voice.pick(plain: "About the usual so far.", terse: "Near average")
+        case 1.25...: voice.pick(plain: "Above the average so far.", terse: "Above average")
+        case ..<0.75: voice.pick(plain: "Below the average so far.", terse: "Below average")
+        default: voice.pick(plain: "Near the average so far.", terse: "Near average")
         }
     }
 
@@ -136,7 +136,7 @@ struct EnergyWording {
     func condition(_ condition: BatteryHealth.Condition) -> String {
         switch condition {
         case .normal: "Normal"
-        case .serviceRecommended: voice.pick(plain: "Needs service", terse: "Service")
+        case .serviceRecommended: voice.pick(plain: "Service advised", terse: "Service")
         }
     }
 }

@@ -60,7 +60,7 @@ struct SoundPage: View {
                 footnote: wording.footnote,
                 reset: mixer.canUndoReset
                     ? .init(title: "Undo Reset") { mixer.undoReset() }
-                    : .init(title: "Reset All") { mixer.resetAll() },
+                    : .init(title: "Reset All to 100%") { mixer.resetAll() },
                 canReset: mixer.canUndoReset || !mixer.volumes.isEmpty
             )
         }
@@ -86,7 +86,7 @@ struct SoundPage: View {
             title: wording.permissionTitle,
             text: wording.permissionText,
             action: isRefused
-                ? .init(title: "Open System Settings…") { permissions.openSettings(for: .audio) }
+                ? .init(title: "Open System Settings") { permissions.openSettings(for: .audio) }
                 : .init(title: wording.permissionRequest) { permissions.ask(for: .audio) },
             hint: isRefused ? wording.permissionPlace : nil
         )

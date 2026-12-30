@@ -27,7 +27,7 @@ struct GPUCards: View {
                 Figure(percent: load, remark: wording.remark(onLoad: load))
                 MeterBar(fraction: load / 100, color: theme.palette.hue(of: .gpu), height: theme.table.shareBarHeight)
             } else {
-                Figure("–")
+                Figure("–", remark: wording.loadUnreported)
             }
             if let chip = wording.chip(name: reading.chipName, cores: reading.coreCount) {
                 Spacer(minLength: 4)

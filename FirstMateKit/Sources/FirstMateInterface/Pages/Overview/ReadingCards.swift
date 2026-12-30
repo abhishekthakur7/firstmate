@@ -69,7 +69,7 @@ struct ReadingCards: View {
         return ReadingCard.Summary(
             figure: Figure(percent: reading.load.total),
             verdict: wording.brief(words.remark(onLoad: reading.load.total)),
-            alert: CPUVerdict(snapshot).isProblem ? voice.pick(plain: "Flat out", terse: "Overloaded") : nil,
+            alert: CPUVerdict(snapshot).isProblem ? "Near its limit" : nil,
             facts: [
                 .init("User", reading.load.user.wholePercent),
                 .init("System", reading.load.system.wholePercent),
@@ -101,9 +101,8 @@ struct ReadingCards: View {
         let reading = snapshot.current, words = GPUWording(voice: voice)
         return ReadingCard.Summary(
             figure: reading.load.map { Figure(percent: $0) } ?? Figure("–"),
-            verdict: reading.load.map { wording.brief(words.remark(onLoad: $0)) }
-                ?? voice.pick(plain: "macOS did not say.", terse: "Not reported"),
-            alert: GPUVerdict(snapshot).isProblem ? voice.pick(plain: "Flat out", terse: "Overloaded") : nil,
+            verdict: reading.load.map { wording.brief(words.remark(onLoad: $0)) } ?? words.loadUnreported,
+            alert: GPUVerdict(snapshot).isProblem ? "Near its limit" : nil,
             facts: [
                 .init("Memory", reading.memory.map(words.bytes) ?? "–"),
                 .init(

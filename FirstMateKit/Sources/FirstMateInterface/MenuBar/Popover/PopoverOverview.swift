@@ -20,7 +20,7 @@ struct PopoverOverview: View {
                 }
             }
             if let reading = readings.cpu.snapshot?.current {
-                TopApps(title: "Busiest right now", apps: reading.apps, count: 3, value: \.percent) {
+                TopApps(title: "Busiest right now, in % of one core", apps: reading.apps, count: 3, value: \.percent) {
                     $0.percent.percent(decimals: theme.metrics.figureDecimals)
                 }
             }

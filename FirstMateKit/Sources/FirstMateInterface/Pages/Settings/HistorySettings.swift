@@ -48,7 +48,10 @@ struct HistorySettings: View {
         guard isSaving else { return [saving] }
         return [
             saving,
-            .init(theme.voice.pick(plain: "For how long", terse: "Keep for"), note: "Older readings and alerts are dropped.") {
+            .init(
+                theme.voice.pick(plain: "For how long", terse: "Keep for"),
+                note: "Older readings and alerts are deleted."
+            ) {
                 SegmentedChoice(
                     selection: Binding { history.retention } set: { choose($0) },
                     options: HistoryRetention.allCases.filter { $0 != .off }.map { .init($0, title: $0.name) }
@@ -65,7 +68,7 @@ struct HistorySettings: View {
                 theme.voice.pick(plain: "Start over", terse: "Clear history"),
                 note: theme.voice.pick(
                     plain: "Clearing forgets every reading and recent alert. Your settings stay.",
-                    terse: "Clearing removes every reading and recent alert but no settings."
+                    terse: "Clearing removes every reading and recent alert but no settings. Saving continues."
                 )
             ) {
                 Button("Clear History…", role: .destructive) { removal = .everything }

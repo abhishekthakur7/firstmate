@@ -47,7 +47,10 @@ struct CPUCards: View {
     }
 
     private var cores: some View {
-        Card("Cores", detail: reading.chipName) {
+        let givesTopSpeeds = reading.clusters.contains { $0.topSpeedInGHz != nil }
+        return Card(
+            "Cores", detail: wording.coresDetail(chipName: reading.chipName, givesTopSpeeds: givesTopSpeeds)
+        ) {
             CoreBars(reading.clusters.enumerated().map { index, cluster in
                 CoreBars.Group(
                     id: index,

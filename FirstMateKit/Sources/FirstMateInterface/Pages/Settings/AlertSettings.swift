@@ -18,9 +18,11 @@ struct AlertSettings: View {
         case .granted:
             nil
         case .notAsked:
-            .init(text: "macOS has not been asked to show First Mate's notifications yet.", actionTitle: "Allow…") {
-                permissions.ask(for: .notifications)
-            }
+            .init(
+                text: "macOS has not asked you about notifications yet. "
+                    + "Until you allow them, alerts are only listed in First Mate.",
+                actionTitle: "Allow…"
+            ) { permissions.ask(for: .notifications) }
         case .refused:
             .init(
                 text: "Notifications are off for First Mate. Alerts are still listed in the app.",

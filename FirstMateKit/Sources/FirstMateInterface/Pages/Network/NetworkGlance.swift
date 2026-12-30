@@ -89,7 +89,7 @@ private struct NetworkTab: View {
         }
     }
 
-    private var peakLabel: String { theme.voice.pick(plain: "Fastest", terse: "Peak ↓") }
+    private var peakLabel: String { theme.voice.pick(plain: "Fastest ↓", terse: "Peak ↓") }
 
     private var context: String {
         let up = "↑ \(ByteText.rate(snapshot.current.speed.up).text)"

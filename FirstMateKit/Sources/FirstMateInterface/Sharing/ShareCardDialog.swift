@@ -38,7 +38,10 @@ struct ShareCardDialog: View {
                     .scaledToFit()
                     .clipShape(.rect(cornerRadius: 12))
                     .overlay { RoundedRectangle(cornerRadius: 12).strokeBorder(theme.palette.line) }
-                    .accessibilityLabel("The picture that will be shared")
+                    .accessibilityLabel(
+                        "The picture that will be shared. It shows how this Mac is doing, its main readings, its chip, "
+                            + "and the date and time."
+                    )
                 SegmentedChoice(selection: $scheme, options: [
                     .init(.light, title: "Light"),
                     .init(.dark, title: "Dark"),

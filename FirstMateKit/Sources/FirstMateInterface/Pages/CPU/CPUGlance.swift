@@ -54,7 +54,7 @@ private struct CPUTab: View {
             }
         }
         TopApps(
-            title: theme.voice.pick(plain: "Working hardest", terse: "Top apps"),
+            title: theme.voice.pick(plain: "Working hardest, in % of one core", terse: "Top apps, % of one core"),
             apps: reading.apps,
             value: \.percent
         ) {

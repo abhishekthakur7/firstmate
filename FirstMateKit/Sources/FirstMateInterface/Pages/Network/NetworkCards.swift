@@ -108,7 +108,7 @@ struct NetworkCards: View {
         if permissions.isWaiting(for: .location) { return nil }
         return switch permissions.state(of: .location) {
         case .notAsked: .init(title: "Allow Location…") { permissions.ask(for: .location) }
-        case .refused: .init(title: "Open Settings…") { permissions.openSettings(for: .location) }
+        case .refused: .init(title: "Open System Settings") { permissions.openSettings(for: .location) }
         case .granted: nil
         }
     }
