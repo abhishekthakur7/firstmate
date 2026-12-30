@@ -105,11 +105,11 @@ const overview = `
     ${reading('gpu', 'GPU', read('gpu'), 'Comfortable, with plenty to spare.', ['Memory 1.2 GB'], 'gpu')}
     ${reading('disk', 'Disk', `${read('free')}<em> GB free</em>`, 'Plenty of room left.', [`Writing ${read('diskWrite')}`], 'disk')}
     ${reading('network', 'Network', `↓ ${read('downNumber')}<em> KB/s</em>`, 'Light traffic.', [`Up ${read('up')}`, 'Through Wi-Fi'], 'down')}
-    ${reading('energy', 'Energy', read('charge'), 'Resting, not charging.', [`Drawing ${read('watts')}`], 'power')}
+    ${reading('energy', 'Energy', read('charge'), 'Not charging right now.', [`Drawing ${read('watts')}`], 'power')}
   </div>
   <div class="grid-2 wide-only">
     <section class="card busiest">
-      ${cardTitle('Busiest right now')}
+      ${cardTitle('Busiest right now <small>100% is one processor core, fully busy</small>')}
       ${many(['claude', 'macos', 't3', 'grokBot', 'firstmate'], id => `<p class="who">${appIcon(id)}<b>${nameOf(id)}</b><small>${read(`processes:${id}`)} processes</small>${bar(`cpu:${id}`)}<span>${read(`cpu:${id}`)}</span></p>`)}
     </section>
     <section class="card alerts">
@@ -175,7 +175,7 @@ const network = `
       <p class="who"><span class="badge big-badge" data-hue="network">${glyph('wifi')}</span><span><b>Wi-Fi</b><small>Harbour Wi-Fi</small></span></p>
       <p class="line">Signal <span class="pill">Strong</span></p>
     </section>
-    ${leader(read('traffic:claude'), 'more than any other app')}
+    ${leader(read('traffic:claude'), 'in and out')}
   </div>
   ${historyCard('Traffic in and out', 'down up', [['Down', 'down', 'network'], ['Up', 'up', 'memory']])}
   ${appTable('traffic', 'Total', ['claude', 't3', 'macos'])}`;
@@ -185,13 +185,13 @@ const energy = `
   <div class="grid-4">
     <section class="card battery wide-only">
       ${cardTitle('Battery')}
-      <div><span class="ring">${read('charge')}</span><p><b>Plugged in</b>Resting, not charging.</p></div>
+      <div><span class="ring">${read('charge')}</span><p><b>Plugged in</b>Not charging right now.</p></div>
       <p class="awake"><small>Keeping your Mac awake</small>${nameOf('claudeApp')}<br>${nameOf('t3')}</p>
     </section>
     <section class="card">
       ${cardTitle('Power draw')}
       <p class="big">${read('wattsNumber')}<em> W</em></p>
-      <p>More than usual so far.</p>
+      <p>Above the average so far.</p>
       <p class="line">Source <b>90 W adapter</b></p>
     </section>
     <section class="card">
@@ -231,12 +231,12 @@ const sensors = `
     ${many(PROCESSOR_HEAT, part => `<p>${temperature(part)}</p>`)}
     ${many(WARM_PARTS, part => `<p class="warm">${temperature(part)}</p>`)}
     ${many(COOL_PARTS, part => `<p class="cool">${temperature(part)}</p>`)}
-    <small>Up to about 95° is normal under heavy load.</small>
+    <small>Up to about 95° is normal for the chip under heavy load.</small>
   </section>
   <section class="card fans wide-only">
     ${cardTitle('Fans')}
     <div>${fan(0)}${fan(1)}</div>
-    <small>macOS runs the fans, this only reads them.</small>
+    <small>macOS runs the fans. First Mate only reads their speed.</small>
   </section>
   <div class="grid-2 wide-only">
     <section class="card electricity">

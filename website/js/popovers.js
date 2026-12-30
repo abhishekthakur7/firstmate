@@ -43,7 +43,7 @@ const POPOVERS = {
       ${glanceRow('energy', 'Battery', `${read('charge')} plugged in`, 'power')}
       ${glanceRow('sensors', 'CPU temperature', read('heat'), 'heat')}
     </section>
-    ${leading('Busiest right now', 'cpu', ['claude', 'macos', 't3'])}`,
+    ${leading('Busiest right now, in % of one core', 'cpu', ['claude', 'macos', 't3'])}`,
   cpu: glance({
     figure: read('cpu'),
     remark: read('cpuRemark'),
@@ -51,7 +51,7 @@ const POPOVERS = {
     series: 'cpu',
     facts: [['Your apps', read('user')], ['System', read('system')], ['Load', read('load')], ['Average', `${mac.averageLoad}%`]],
     note: `Average: since ${mac.countingSince}`,
-  }) + leading('Working hardest', 'cpu', ['claude', 'macos', 't3', 'grokBot', 'firstmate']),
+  }) + leading('Working hardest, in % of one core', 'cpu', ['claude', 'macos', 't3', 'grokBot', 'firstmate']),
   memory: glance({
     figure: read('memory'),
     remark: 'Enough to go around.',
@@ -64,7 +64,7 @@ const POPOVERS = {
     remark: 'Light traffic.',
     context: `↑ ${read('up')}, Wi-Fi`,
     series: 'down up',
-    facts: [['Received', read('received')], ['Sent', read('sent')], ['Fastest', mac.fastestDownload]],
+    facts: [['Received', read('received')], ['Sent', read('sent')], ['Fastest ↓', mac.fastestDownload]],
     note: `Since ${mac.countingSince}`,
   }) + leading('Moving the most', 'traffic', ['claude', 't3', 'macos']),
   energy: glance({
