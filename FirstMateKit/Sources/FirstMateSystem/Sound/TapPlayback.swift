@@ -4,7 +4,7 @@ import Foundation
 /// Plays a tap to one output, starting when the tapped app makes a sound. While this plays, macOS mutes the
 /// app's own sound.
 final class TapPlayback {
-    private enum Failure: Error {
+    enum Failure: Error {
         case outputIsGone, outputHasMicrophone, outputDoesNotPlay
     }
 

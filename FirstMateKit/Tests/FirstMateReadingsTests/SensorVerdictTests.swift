@@ -13,9 +13,17 @@ struct SensorVerdictTests {
         ([], .unknown),
     ])
     func verdictFollowsTheAverageRatherThanAShortBurst(celsius: [Double], expected: SensorVerdict) {
-        let samples = celsius.map {
+        #expect(SensorVerdict(isOverheating: false, isEstimate: false, recent: samples(celsius)) == expected)
+    }
+
+    @Test func estimateIsNeverHotUnlessMacOSReportsOverheating() {
+        #expect(SensorVerdict(isOverheating: false, isEstimate: true, recent: samples([100])) == .warm)
+        #expect(SensorVerdict(isOverheating: true, isEstimate: true, recent: samples([100])) == .overheating)
+    }
+
+    private func samples(_ celsius: [Double]) -> [ReadingSample] {
+        celsius.map {
             ReadingSample(reading: SensorReading.id, date: .now, series: [.processorTemperature: $0], figuresByApp: [:])
         }
-        #expect(SensorVerdict(isOverheating: false, recent: samples) == expected)
     }
 }

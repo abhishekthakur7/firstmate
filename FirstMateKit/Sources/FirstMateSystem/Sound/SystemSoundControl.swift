@@ -8,6 +8,8 @@ public actor SystemSoundControl: SoundControl {
     /// After more failures than this within `failurePeriod`, every app is left alone until `retry()`.
     private static let failuresAllowed = 3
     private static let failurePeriod = Duration.seconds(60)
+    /// Multiplied by the number of recent failures.
+    private static let restartDelay = Duration.seconds(1)
     private static let permissionLifetime = Duration.seconds(15)
     private static let clientsLifetime = Duration.milliseconds(900)
     private static let log = Logger(subsystem: "dev.firstmate.FirstMate", category: "sound")
@@ -139,7 +141,7 @@ public actor SystemSoundControl: SoundControl {
 
     private func send(_ requests: [TapRequest]) async {
         state.levels = [:]
-        state.refused = []
+        state.refused = [:]
         guard !requests.isEmpty else { return disconnect() }
         do {
             let connection = try connection ?? SoundProcessConnection()
@@ -154,7 +156,7 @@ public actor SystemSoundControl: SoundControl {
             Self.log.error("Could not start the audio process: \(error, privacy: .public)")
         }
         connection = nil
-        if !Task.isCancelled { recordFailure() }
+        if !Task.isCancelled { await recordFailure() }
     }
 
     private func disconnect() {
@@ -162,11 +164,14 @@ public actor SystemSoundControl: SoundControl {
         connection = nil
     }
 
-    private func recordFailure() {
+    private func recordFailure() async {
         recentFailures = recentFailures.filter { clock.now - $0 < Self.failurePeriod } + [clock.now]
         state.hasGivenUp = recentFailures.count > Self.failuresAllowed
         Self.log.error("The audio process ended unexpectedly, \(self.recentFailures.count) times lately")
         needsUpdate = true
+        guard !state.hasGivenUp else { return }
+        publish.yield(state)
+        try? await Task.sleep(for: Self.restartDelay * recentFailures.count, clock: .suspending)
     }
 
     /// Audio processes end with First Mate. One is left over only if both froze or crashed together.

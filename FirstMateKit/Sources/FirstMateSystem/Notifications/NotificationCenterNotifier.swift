@@ -10,6 +10,9 @@ public final class NotificationCenterNotifier: NSObject, AlertNotifier {
 
     public let responses: AsyncStream<AlertResponse>
     private let respond: AsyncStream<AlertResponse>.Continuation
+    /// By identifier. Setting categories replaces them all, so notifications delivered at the same time have to
+    /// know of each other's.
+    private let categories = OSAllocatedUnfairLock<[String: UNNotificationCategory]>(uncheckedState: [:])
 
     public override init() {
         (responses, respond) = AsyncStream.makeStream()
@@ -39,7 +42,10 @@ public final class NotificationCenterNotifier: NSObject, AlertNotifier {
         let center = UNUserNotificationCenter.current()
         let known = await center.notificationCategories()
         if !known.contains(where: { $0.identifier == category.identifier }) {
-            center.setNotificationCategories(known.union([category]))
+            categories.withLockUnchecked { categories in
+                for category in known.union([category]) { categories[category.identifier] = category }
+                center.setNotificationCategories(Set(categories.values))
+            }
             // Setting categories returns before they are in place. Reading them back waits for that, so the
             // notification does not appear without its buttons.
             _ = await center.notificationCategories()

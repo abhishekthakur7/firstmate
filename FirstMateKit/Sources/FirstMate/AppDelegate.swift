@@ -35,8 +35,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         composition.welcome.prepareToQuit()
         composition.processActions.close()
+        // A call into Core Audio can hang, and the volume mixer with it. The history has to be saved all the same.
+        let (closing, stopWaiting) = AsyncStream.makeStream(of: Never.self)
         Task {
             await composition.volumeMixer.close()
+            stopWaiting.finish()
+        }
+        Task {
+            try? await Task.sleep(for: .seconds(2))
+            stopWaiting.finish()
+        }
+        Task {
+            for await _ in closing {}
             await composition.archive.close()
             sender.reply(toApplicationShouldTerminate: true)
         }

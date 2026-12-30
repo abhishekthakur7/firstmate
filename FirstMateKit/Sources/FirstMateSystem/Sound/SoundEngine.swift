@@ -10,7 +10,16 @@ final class SoundEngine {
 
     private struct Refusal {
         let output: String
-        let retryAt: SuspendingClock.Instant
+        let reason: SoundRefusal
+        let refusedAt: SuspendingClock.Instant
+
+        func applies(to request: TapRequest, now: SuspendingClock.Instant) -> Bool {
+            guard output == request.output else { return false }
+            return switch reason {
+            case .outputHasMicrophone: true
+            case .failed: now - refusedAt < SoundEngine.retryDelay
+            }
+        }
     }
 
     private enum Failure: Error {
@@ -31,8 +40,8 @@ final class SoundEngine {
 
         var report = SoundReport()
         for request in requests {
-            if let refusal = refusals[request.app], refusal.output == request.output, clock.now < refusal.retryAt {
-                report.refused.insert(request.app)
+            if let refusal = refusals[request.app], refusal.applies(to: request, now: clock.now) {
+                report.refused[request.app] = refusal.reason
                 continue
             }
             do {
@@ -43,8 +52,10 @@ final class SoundEngine {
             } catch {
                 Self.log.error("Gave \(request.app.name, privacy: .public) its sound back: \(error, privacy: .public)")
                 end(request.app)
-                refusals[request.app] = Refusal(output: request.output, retryAt: clock.now + Self.retryDelay)
-                report.refused.insert(request.app)
+                let hasMicrophone = error as? TapPlayback.Failure == .outputHasMicrophone
+                let reason: SoundRefusal = hasMicrophone ? .outputHasMicrophone : .failed
+                refusals[request.app] = Refusal(output: request.output, reason: reason, refusedAt: clock.now)
+                report.refused[request.app] = reason
             }
         }
         return report

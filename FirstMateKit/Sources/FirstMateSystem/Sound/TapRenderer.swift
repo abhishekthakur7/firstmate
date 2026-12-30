@@ -24,9 +24,10 @@ final class TapRenderer: Sendable {
         target.store(Float(gain).bitPattern, ordering: .relaxed)
     }
 
-    /// The loudest sample played since the last call, from 0 to 1.
+    /// The loudest sample played since the last call, from 0 to 1. Apps may play samples beyond that, even infinite
+    /// ones.
     func takePeak() -> Double {
-        Double(Float(bitPattern: peak.exchange(0, ordering: .relaxed)))
+        min(Double(Float(bitPattern: peak.exchange(0, ordering: .relaxed))), 1)
     }
 
     static let callback: AudioDeviceIOProc = { _, _, input, _, output, _, client in
