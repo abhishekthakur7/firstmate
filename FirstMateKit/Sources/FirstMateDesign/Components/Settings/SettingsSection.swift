@@ -14,16 +14,18 @@ public struct SettingsSection: View {
 
         public var id: String { title }
 
+        /// - Parameter obstacle: Why the control would do nothing at the moment. It takes the place of the note.
         public init(
             _ title: String,
             note: String,
+            obstacle: String? = nil,
             kind: ControlKind = .small,
             @ViewBuilder control: () -> some View
         ) {
             self.title = title
-            self.note = note
+            self.note = obstacle ?? note
             self.kind = kind
-            self.control = AnyView(control())
+            self.control = AnyView(control().disabled(obstacle != nil).opacity(obstacle == nil ? 1 : 0.5))
         }
     }
 

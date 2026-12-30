@@ -23,7 +23,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             actions: composition.popoverActions,
             history: composition.history,
             responsiveness: composition.responsiveness,
-            openWindow: MainWindow.open,
+            openWindow: openWindow,
             openSettings: openSettings
         )
     }
@@ -60,6 +60,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         } else {
             NSApplication.shared.windows.first { $0.identifier?.rawValue == MainWindow.id }?.close()
         }
+    }
+
+    private func openWindow(on page: Page.ID) {
+        composition.navigation.show(page)
+        MainWindow.open()
     }
 
     private func openSettings() {

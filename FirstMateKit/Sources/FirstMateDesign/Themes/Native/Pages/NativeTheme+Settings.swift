@@ -106,6 +106,8 @@ extension NativeTheme {
             }
         }
         .padding(.bottom, 2)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(content.name)
     }
 
     func choiceMenuLabel(_ title: String) -> some View {

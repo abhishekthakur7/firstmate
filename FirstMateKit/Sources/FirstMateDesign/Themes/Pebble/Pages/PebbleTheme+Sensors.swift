@@ -8,15 +8,12 @@ extension PebbleTheme {
                     Text(entry.name).fontWeight(.medium).frame(width: 162, alignment: .leading)
                     MeterBar(fraction: entry.fraction, color: color(of: entry.heat), height: 10)
                     Text(entry.value).fontWeight(.semibold).monospacedDigit().frame(width: 40, alignment: .trailing)
-                    Text(entry.remark)
-                        .font(typography.caption)
-                        .foregroundStyle(palette.secondaryInk)
-                        .frame(width: 52, alignment: .leading)
+                    HeatRemark(entry: entry).frame(width: 52, alignment: .leading)
                 }
                 .font(table.figureFont)
                 .lineLimit(1)
                 .frame(height: 36)
-                .accessibilityElement(children: .combine)
+                .represents(entry)
             }
         }
     }
@@ -63,7 +60,8 @@ extension PebbleTheme {
     func accessories(_ content: AccessoryList) -> some View {
         let isAlone = content.entries.count == 1
         let arrangement = isAlone ? AnyLayout(HStackLayout(spacing: 12)) : AnyLayout(VStackLayout(spacing: 6))
-        return HStack(alignment: .top, spacing: 10) {
+        let column = GridItem(.flexible(), spacing: 10, alignment: .top)
+        return LazyVGrid(columns: Array(repeating: column, count: min(4, content.entries.count)), spacing: 12) {
             ForEach(content.entries) { entry in
                 arrangement {
                     AccessoryRing(
@@ -73,9 +71,7 @@ extension PebbleTheme {
                         thickness: 6
                     )
                     VStack(alignment: isAlone ? .leading : .center, spacing: 1) {
-                        Text(entry.percentText)
-                            .font(typography.sectionTitle)
-                            .foregroundStyle(entry.isLow ? palette.problem : palette.ink)
+                        AccessoryCharge(entry: entry).font(typography.sectionTitle)
                         Text(entry.name)
                             .font(typography.caption)
                             .foregroundStyle(palette.secondaryInk)

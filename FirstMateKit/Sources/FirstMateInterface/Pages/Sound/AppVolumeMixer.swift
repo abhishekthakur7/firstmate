@@ -15,6 +15,8 @@ public final class AppVolumeMixer {
     private var heard: Set<AppIdentity> = []
 
     private(set) var volumes: [AppIdentity: AppVolume]
+    /// Set by `resetAll()` until the next change, so that it can be undone.
+    private var volumesBeforeReset: [AppIdentity: AppVolume]?
     private(set) var apps: [SoundingApp] = []
     private(set) var output: SoundOutput?
     private(set) var levels: [AppIdentity: Double] = [:]
@@ -54,9 +56,16 @@ public final class AppVolumeMixer {
     }
 
     func resetAll() {
-        volumes = [:]
-        save()
-        changes.yield(volumes)
+        volumesBeforeReset = volumes
+        apply([:])
+    }
+
+    var canUndoReset: Bool { volumesBeforeReset != nil }
+
+    func undoReset() {
+        guard let volumesBeforeReset else { return }
+        self.volumesBeforeReset = nil
+        apply(volumesBeforeReset)
     }
 
     /// Keeps the apps and their levels up to date until the calling task is cancelled.
@@ -76,7 +85,14 @@ public final class AppVolumeMixer {
     }
 
     private func change(_ app: AppIdentity, to volume: AppVolume) {
-        volumes[app] = volume == .full ? nil : volume
+        volumesBeforeReset = nil
+        var changed = volumes
+        changed[app] = volume == .full ? nil : volume
+        apply(changed)
+    }
+
+    private func apply(_ volumes: [AppIdentity: AppVolume]) {
+        self.volumes = volumes
         save()
         changes.yield(volumes)
     }
@@ -84,7 +100,9 @@ public final class AppVolumeMixer {
     /// Assigns only what changed, because observers redraw even when the new value equals the old one.
     private func update(from state: SoundState) {
         heard.formUnion(state.apps.filter(\.isPlaying).map(\.app))
-        let listed = state.apps.filter { heard.contains($0.app) || volumes[$0.app] != nil }
+        // A reset must not take a quiet app off the list, because the offer to undo it would go with the last one.
+        let adjusted = volumesBeforeReset ?? volumes
+        let listed = state.apps.filter { heard.contains($0.app) || adjusted[$0.app] != nil }
         if apps != listed { apps = listed }
         if output != state.output { output = state.output }
         if levels != state.levels { levels = state.levels }

@@ -1,6 +1,19 @@
 import SwiftUI
 
+private struct ChartTitleKey: EnvironmentKey {
+    static let defaultValue: String? = nil
+}
+
+extension EnvironmentValues {
+    /// What VoiceOver calls the chart. Nil where no title is near, and the chart goes by its series.
+    public var chartTitle: String? {
+        get { self[ChartTitleKey.self] }
+        set { self[ChartTitleKey.self] = newValue }
+    }
+}
+
 public struct ChartCard<Chart: View, Side: View>: View {
+    @State private var width: CGFloat = 0
     private let title: String
     private let switcher: AnyView?
     private let accessory: AnyView?
@@ -24,9 +37,10 @@ public struct ChartCard<Chart: View, Side: View>: View {
     public var body: some View {
         Card(title, switcher: switcher, accessory: accessory) {
             HStack(alignment: .top, spacing: 16) {
-                chart
-                side.frame(width: 190)
+                chart.environment(\.chartTitle, title)
+                side.frame(width: min(max(190, width * 0.28), 240))
             }
+            .onGeometryChange(for: CGFloat.self, of: \.size.width) { width = $0 }
         }
     }
 }

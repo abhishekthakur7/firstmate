@@ -7,7 +7,7 @@ public struct TemperatureList: View {
         /// From 0 to 1.
         let fraction: Double
         let heat: Heat
-        /// The heat in a word. Themes that show only figures leave it to the colour.
+        /// The heat in a word.
         let remark: String
 
         public var id: String { name }
@@ -30,5 +30,14 @@ public struct TemperatureList: View {
 
     public var body: some View {
         AnyView(theme.temperatures(self))
+    }
+}
+
+extension View {
+    /// Makes one temperature a single thing to hear.
+    func represents(_ entry: TemperatureList.Entry) -> some View {
+        accessibilityElement(children: .ignore)
+            .accessibilityLabel(entry.name)
+            .accessibilityValue("\(entry.value), \(entry.remark)")
     }
 }

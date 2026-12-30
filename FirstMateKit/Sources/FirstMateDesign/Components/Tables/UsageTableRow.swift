@@ -12,16 +12,25 @@ struct UsageTableRow: View {
 
     var body: some View {
         let figures = row.figures()
+        let badge = row.badge()
         InteractiveRow(
             id: row.id,
+            label: row.name,
+            value: row.spokenValue(
+                badge: badge,
+                figures: figures,
+                isOpen: isOpen,
+                columns: columns,
+                decimals: theme.metrics.figureDecimals
+            ),
             selection: selection,
             hoverFill: theme.palette.well,
             disclosure: (isOpen ? "Hide Processes" : "Show Processes", toggle)
         ) { status in
-            let ink = status.isSelected ? theme.palette.actionInk : theme.palette.ink
-            let quietInk = status.isSelected ? theme.palette.actionInk : theme.palette.secondaryInk
+            let ink = status.isSelected ? theme.palette.selectedRowInk : theme.palette.ink
+            let quietInk = status.isSelected ? theme.palette.selectedRowInk : theme.palette.secondaryInk
             UsageTableLayout(columns: columns, quickCommand: status.quickCommand) {
-                name(status)
+                name(badge: badge, status: status)
             } figure: { index in
                 Text(figures[index])
                     .font(index == 0 ? theme.table.nameFont : theme.table.figureFont)
@@ -46,8 +55,8 @@ struct UsageTableRow: View {
         }
     }
 
-    private func name(_ status: TableRowStatus) -> some View {
-        let quietInk = status.isSelected ? theme.palette.actionInk : theme.palette.tertiaryInk
+    private func name(badge: String?, status: TableRowStatus) -> some View {
+        let quietInk = status.isSelected ? theme.palette.selectedRowInk : theme.palette.tertiaryInk
         return HStack(spacing: 8) {
             Button(action: toggle) {
                 Image(systemName: "chevron.right")
@@ -59,12 +68,12 @@ struct UsageTableRow: View {
             }
             .buttonStyle(.plain)
             .accessibilityHidden(true)
-            row.icon.resizable().frame(width: theme.table.iconSize, height: theme.table.iconSize)
+            row.icon().resizable().frame(width: theme.table.iconSize, height: theme.table.iconSize)
             SearchedText(row.name, isMarked: !status.isSelected).font(theme.table.nameFont).lineLimit(1).layoutPriority(1)
             if let note = row.note {
                 Text(note).font(theme.typography.caption).foregroundStyle(quietInk).lineLimit(1)
             }
-            if let badge = row.badge { StatusBadge(text: badge, isSelected: status.isSelected) }
+            if let badge { StatusBadge(text: badge, isSelected: status.isSelected) }
             if theme.table.quickCommandWidth == nil, let command = status.quickCommand {
                 Spacer(minLength: 0)
                 QuickCommandButton(command: command, size: 17, ink: quietInk, fill: theme.palette.track)

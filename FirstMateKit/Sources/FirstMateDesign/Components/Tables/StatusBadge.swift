@@ -8,10 +8,10 @@ struct StatusBadge: View {
     var body: some View {
         Text(text)
             .font(.system(size: 11, weight: .medium))
-            .foregroundStyle(isSelected ? theme.palette.actionInk : theme.palette.secondaryInk)
+            .foregroundStyle(isSelected ? theme.palette.selectedRowInk : theme.palette.secondaryInk)
             .padding(.horizontal, 8)
             .frame(height: 18)
-            .background(isSelected ? theme.palette.actionInk.opacity(0.2) : theme.palette.track, in: .capsule)
+            .background(isSelected ? theme.palette.selectedRowInk.opacity(0.2) : theme.palette.track, in: .capsule)
             .fixedSize()
     }
 }

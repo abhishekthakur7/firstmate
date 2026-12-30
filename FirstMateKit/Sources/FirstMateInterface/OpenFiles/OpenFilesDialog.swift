@@ -5,17 +5,43 @@ import SwiftUI
 
 struct OpenFilesDialog: View {
     @Environment(\.theme) private var theme
-    let report: OpenFilesReport
+    /// Nil while First Mate is still looking.
+    let report: OpenFilesReport?
     let target: ActionTarget
     let actions: ActionFlow
 
     private var wording: OpenFilesWording { OpenFilesWording(voice: theme.voice) }
 
     var body: some View {
+        Group {
+            if let report { found(report) } else { looking }
+        }
+        .onChange(of: report == nil) { if let report { announce(report) } }
+    }
+
+    private func announce(_ report: OpenFilesReport) {
+        // Otherwise the new buttons, whose focus VoiceOver reads out, would cut it short.
+        var announcement = AttributedString(wording.title(for: report, on: target))
+        announcement.accessibilitySpeechAnnouncementPriority = .high
+        AccessibilityNotification.Announcement(announcement).post()
+    }
+
+    private var looking: some View {
+        Dialog(
+            icon: target.app.icon,
+            title: wording.lookingTitle(for: target),
+            message: "This can take a moment.",
+            choices: [.init("Cancel", role: .cancel) { actions.closePrompt() }]
+        ) {
+            ProgressView().controlSize(.small).frame(maxWidth: .infinity).accessibilityLabel("Looking")
+        }
+    }
+
+    private func found(_ report: OpenFilesReport) -> some View {
         let groups = report.entries
             .filter { !$0.files.paths.isEmpty || !$0.files.sockets.isEmpty }
             .map(group)
-        Dialog(
+        return Dialog(
             icon: target.app.icon,
             title: wording.title(for: report, on: target),
             message: wording.message(for: report),

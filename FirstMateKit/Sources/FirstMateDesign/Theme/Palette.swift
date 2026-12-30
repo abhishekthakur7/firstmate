@@ -21,7 +21,8 @@ public struct Palette: Sendable {
     /// Recessed areas inside a card or page.
     public let well: Color
     public let line: Color
-    /// The empty part of a bar.
+    /// The empty part of a bar. It stays as faint when the user asks for more contrast, because a stronger one
+    /// makes it harder to see where the filled part ends.
     public let track: Color
     public let ink: Color
     public let secondaryInk: Color
@@ -29,6 +30,10 @@ public struct Palette: Sendable {
     public let action: Color
     /// Words and symbols on top of `action`.
     public let actionInk: Color
+    /// Behind a selected row in a table or list.
+    public let selectedRow: Color
+    /// Words, symbols and bars on top of `selectedRow`.
+    public let selectedRowInk: Color
     /// Anything that loses work, has gone wrong or needs attention.
     public let problem: Color
     /// Behind the part of a name that matches a search.
@@ -36,7 +41,7 @@ public struct Palette: Sendable {
     /// Behind the selected row in the sidebar.
     public let selection: Color
     public let secondSeries: Color
-    /// A quieter relative of the subject's hue, for a second group of the same thing.
+    /// For a second group of the same thing, drawn beside the subject's hue and told apart from it.
     public let secondGroup: Color
     let subjects: SubjectHues
 

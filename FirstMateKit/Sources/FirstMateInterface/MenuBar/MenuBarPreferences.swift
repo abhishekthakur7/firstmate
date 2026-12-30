@@ -13,6 +13,11 @@ public final class MenuBarPreferences {
         static let presence = "presence"
     }
 
+    /// Why a setting would change nothing in the menu bar at the moment.
+    enum Obstacle {
+        case outsideMenuBar, noReadings, iconOnly, tooFewReadings
+    }
+
     static let spacings = 4.0...32.0
     /// Two readings at this spacing fit beside the notch. macOS silently hides an item that is too wide.
     private static let standardReadings = "cpu,memory"
@@ -64,6 +69,15 @@ public final class MenuBarPreferences {
     /// Shows or hides the Dock icon.
     public func applyPresence() {
         NSApplication.shared.setActivationPolicy(presence.activationPolicy)
+    }
+
+    /// Applies to every setting of the menu bar.
+    var obstacle: Obstacle? { presence.showsMenuBarItem ? nil : .outsideMenuBar }
+
+    var displayObstacle: Obstacle? { obstacle ?? (readings.isEmpty ? .noReadings : nil) }
+
+    var arrangementObstacle: Obstacle? {
+        obstacle ?? (display == .icon ? .iconOnly : readings.count < 2 ? .tooFewReadings : nil)
     }
 
     func shows(_ page: Page.ID) -> Bool { readings.contains(page) }

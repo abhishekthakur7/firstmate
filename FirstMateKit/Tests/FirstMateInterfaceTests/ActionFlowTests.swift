@@ -102,6 +102,53 @@ struct ActionFlowTests {
         await finish(flow)
     }
 
+    @Test func repeatedRequestForOpenFilesOpensOneDialog() async {
+        let notes = ActionTarget(app: Self.notes, processes: [Self.main])
+        let flow = FakeMac(notes.processes).flow()
+
+        flow.showOpenFiles(of: notes)
+        #expect(flow.prompt?.showsOpenFiles(of: notes) == true)
+        #expect(!hasReport(flow))
+        flow.showOpenFiles(of: notes)
+        await finishLooking(flow)
+        flow.showOpenFiles(of: notes)
+
+        flow.closePrompt()
+        #expect(flow.prompt == nil)
+    }
+
+    @Test func openFilesReportOfCancelledRequestIsDropped() async {
+        let notes = ActionTarget(app: Self.notes, processes: [Self.main])
+        let tool = ActionTarget(app: Self.tool, processes: Self.workers)
+        let flow = FakeMac(notes.processes + tool.processes).flow()
+
+        flow.showOpenFiles(of: notes)
+        flow.closePrompt()
+        #expect(flow.prompt == nil)
+        flow.showOpenFiles(of: tool)
+        await finishLooking(flow)
+
+        #expect(flow.prompt?.showsOpenFiles(of: tool) == true)
+        flow.closePrompt()
+        #expect(flow.prompt == nil)
+    }
+
+    @Test func onlyReportsOutlastPopover() async {
+        let notes = ActionTarget(app: Self.notes, processes: [Self.main])
+        let main = ActionTarget(process: Self.main, of: Self.notes)
+        let flow = FakeMac(notes.processes).flow()
+        flow.showOpenFiles(of: notes)
+        await flow.requestQuit(of: Self.tool)
+        flow.showOpenFiles(of: main)
+        flow.request(.quit, on: notes)
+
+        flow.dropAllButReports()
+
+        #expect(flow.prompt?.target?.app == Self.tool)
+        flow.closePrompt()
+        #expect(flow.prompt == nil)
+    }
+
     private static func servers(_ processes: [ProcessRecord]) -> [DevServer] {
         let listening = processes.map { process in
             ListeningProcess(
@@ -111,6 +158,14 @@ struct ActionFlowTests {
         }
         return ProjectSurvey(home: "/Users/me") { _ in false }.projects(of: listening, among: processes)
             .flatMap(\.servers)
+    }
+
+    private func hasReport(_ flow: ActionFlow) -> Bool {
+        if case .openFiles(_, .some) = flow.prompt { true } else { false }
+    }
+
+    private func finishLooking(_ flow: ActionFlow) async {
+        while !hasReport(flow) { await Task.yield() }
     }
 
     /// SwiftUI updates a view that is on no screen when asked to lay it out.

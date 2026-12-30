@@ -149,7 +149,10 @@ public struct OpenFilesList: View {
             Spacer(minLength: 0)
             if let reveal = row.reveal { RevealButton(reveal: reveal) }
             Button(action: row.copy) {
-                Image(systemName: "doc.on.doc").foregroundStyle(theme.palette.tertiaryInk).contentShape(.rect)
+                Image(systemName: "doc.on.doc")
+                    .foregroundStyle(theme.palette.tertiaryInk)
+                    .frame(width: 24, height: 24)
+                    .contentShape(.rect)
             }
             .buttonStyle(.plain)
             .help(row.copyTitle)

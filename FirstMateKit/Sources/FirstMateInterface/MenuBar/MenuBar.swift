@@ -26,7 +26,7 @@ public final class MenuBar {
         actions: ActionFlow,
         history: HistoryLibrary,
         responsiveness: LiveReading<ResponsivenessReading>,
-        openWindow: @escaping () -> Void,
+        openWindow: @escaping (Page.ID) -> Void,
         openSettings: @escaping () -> Void
     ) {
         popover = MenuBarPopover(

@@ -74,7 +74,7 @@ struct OnboardingWording {
         }
     }
 
-    var skip: String { voice.pick(plain: "Skip All", terse: "Skip") }
+    var skip: String { "Skip Setup" }
 
     /// Made-up apps, not what this Mac runs.
     var gathering: GatheringPicture {

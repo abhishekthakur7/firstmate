@@ -38,6 +38,6 @@ struct PebbleSearchField: View {
         }
         .contentShape(.capsule)
         .onTapGesture { isFocused = true }
-        .onChange(of: content.focusRequests) { isFocused = true }
+        .answersFocusRequests(of: content, with: $isFocused)
     }
 }

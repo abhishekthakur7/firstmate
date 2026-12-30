@@ -35,11 +35,13 @@ struct EnergyChart: View {
 
     private var color: Color { theme.palette.hue(of: .energy) }
 
+    private var batteryTitle: String { "Battery level" }
+
     private var switcher: AnyView? {
         guard snapshot.current.battery != nil else { return nil }
         return AnyView(SegmentedChoice(
             selection: $quantity,
-            options: [.init(.power, title: wording.powerTitle), .init(.battery, title: "Battery level")]
+            options: [.init(.power, title: wording.powerTitle), .init(.battery, title: batteryTitle)]
         ))
     }
 
@@ -63,6 +65,7 @@ struct EnergyChart: View {
             voice: wording.voice,
             valueLabel: \.wholePercent
         )
+        .environment(\.chartTitle, batteryTitle)
     }
 
     /// Every ceiling is divisible by four, so the grid lines fall on whole watts.

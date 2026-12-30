@@ -37,7 +37,7 @@ public final class LookPreferences {
         self.defaults = defaults
         // The saved theme may be one that First Mate no longer has.
         themeID = Themes.theme(withID: defaults.string(forKey: Self.themeKey) ?? Themes.standard.id).id
-        appearance = defaults.string(forKey: Self.appearanceKey).flatMap(Appearance.init) ?? .light
+        appearance = defaults.string(forKey: Self.appearanceKey).flatMap(Appearance.init) ?? .system
         reducesMotion = defaults.bool(forKey: Self.motionKey)
         rehearsedMascotState = defaults.string(forKey: Self.mascotKey).flatMap(MascotState.init)
     }

@@ -15,14 +15,7 @@ struct ProcessorUse {
         apps[app]?.total ?? .unavailable(.sourceNotReady)
     }
 
-    /// Percent of one core. Processes without a figure are left out.
-    func percents(in app: AppIdentity) -> [ProcessIdentity: Double] {
-        (apps[app]?.processes ?? []).reduce(into: [:]) { $0[$1.id] = $1.figures.value?.percent }
-    }
-
-    func figures(of processes: some Collection<ProcessIdentity>, in app: AppIdentity) -> Figures {
-        let wanted = Set(processes)
-        let known = apps[app]?.processes.filter { wanted.contains($0.id) } ?? []
-        return known.isEmpty ? .unavailable(.sourceNotReady) : .total(of: known.map(\.figures))
+    func processes(of app: AppIdentity) -> [ProcessIdentity: Figures] {
+        (apps[app]?.processes ?? []).reduce(into: [:]) { $0[$1.id] = $1.figures }
     }
 }

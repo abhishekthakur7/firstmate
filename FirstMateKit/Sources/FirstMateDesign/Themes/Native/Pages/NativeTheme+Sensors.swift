@@ -7,13 +7,14 @@ extension NativeTheme {
                 HStack(spacing: 12) {
                     Text(entry.name).frame(width: 170, alignment: .leading)
                     MeterBar(fraction: entry.fraction, color: color(of: entry.heat), height: 6)
+                    HeatRemark(entry: entry).frame(width: 48, alignment: .trailing)
                     Text(entry.value).fontWeight(.semibold).monospacedDigit().frame(width: 40, alignment: .trailing)
                 }
                 .font(typography.body)
                 .lineLimit(1)
                 .frame(height: 33)
                 .overlay(alignment: .top) { separator(above: entry, in: content.entries) }
-                .accessibilityElement(children: .combine)
+                .represents(entry)
             }
         }
     }
@@ -68,10 +69,7 @@ extension NativeTheme {
                         thickness: 2.5
                     )
                     Text(entry.name).frame(maxWidth: .infinity, alignment: .leading)
-                    Text(entry.percentText)
-                        .fontWeight(.semibold)
-                        .monospacedDigit()
-                        .foregroundStyle(entry.isLow ? palette.problem : palette.ink)
+                    AccessoryCharge(entry: entry).fontWeight(.semibold).monospacedDigit()
                 }
                 .font(typography.body)
                 .lineLimit(1)

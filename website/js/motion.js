@@ -1,6 +1,19 @@
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
-export const isMotionReduced = () => reducedMotion.matches;
+const redraws = [];
+let isPaused = false;
+
+const redrawAll = () => redraws.forEach(redraw => redraw());
+reducedMotion.addEventListener('change', redrawAll);
+
+// Motion is reduced while the system asks for it or the reader has paused it.
+export const isMotionReduced = () => isPaused || reducedMotion.matches;
+
+export const pauseMotion = paused => {
+  isPaused = paused;
+  document.documentElement.classList.toggle('motion-paused', paused);
+  redrawAll();
+};
 
 // Calls `act` with each element the first time it is seen.
 export const onceSeen = (elements, options, act) => {
@@ -25,7 +38,7 @@ export const animate = (host, draw, options) => {
     isShowing = entries.at(-1).isIntersecting;
     if (isShowing) redraw();
   }, options).observe(host);
-  reducedMotion.addEventListener('change', redraw);
+  redraws.push(redraw);
   return redraw;
 };
 

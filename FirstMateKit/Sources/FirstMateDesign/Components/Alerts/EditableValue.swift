@@ -15,7 +15,7 @@ public struct EditableValue {
         }
     }
 
-    /// Read out by VoiceOver. The visible text is `title`.
+    /// Read out by VoiceOver, and heads the options where a menu holds more than one value. The visible text is `title`.
     let name: String
     let title: String
     let options: [Option]

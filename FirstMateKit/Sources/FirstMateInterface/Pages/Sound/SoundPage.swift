@@ -19,10 +19,12 @@ struct SoundPage: View {
     @Environment(\.theme) private var theme
     @Environment(\.isWindowVisible) private var isWindowVisible
     @Environment(\.searchQuery) private var searchQuery
+    @Environment(Navigation.self) private var navigation
     @Environment(PermissionCenter.self) private var permissions
     let mixer: AppVolumeMixer
 
     var body: some View {
+        let channels = matchingApps.map(channel)
         PageLayout {
             if mixer.hasGivenUp {
                 Explanation(
@@ -39,16 +41,27 @@ struct SoundPage: View {
                 EmptyState(mascot: .asleep, title: wording.quietTitle, detail: wording.quietText)
                     .padding(.top, 60)
             }
+            if channels.isEmpty, !mixer.apps.isEmpty {
+                EmptyState(
+                    mascot: .steady,
+                    title: "No app matches “\(searchQuery)”.",
+                    action: .init(title: "Clear Search") { navigation.searchText = "" }
+                )
+                .padding(.vertical, 40)
+            }
             SoundMixer(
                 title: wording.listTitle,
                 headline: wording.headline(playing: mixer.apps.count(where: \.isPlaying)),
                 advice: wording.advice,
-                channels: matchingApps.map(channel),
+                channels: channels,
                 output: mixer.output.map {
                     .init(title: "Output", note: wording.outputNote, device: $0.name, volume: $0.volume)
                 },
                 footnote: wording.footnote,
-                reset: mixer.volumes.isEmpty ? nil : { mixer.resetAll() }
+                reset: mixer.canUndoReset
+                    ? .init(title: "Undo Reset") { mixer.undoReset() }
+                    : .init(title: "Reset All") { mixer.resetAll() },
+                canReset: mixer.canUndoReset || !mixer.volumes.isEmpty
             )
         }
         .task(id: isWindowVisible) {

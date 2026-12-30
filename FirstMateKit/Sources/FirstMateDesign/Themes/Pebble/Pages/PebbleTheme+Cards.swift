@@ -20,7 +20,11 @@ extension PebbleTheme {
     func card(_ content: CardContent) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
-                if let switcher = content.switcher { switcher } else { TermText(content.title).font(typography.cardTitle) }
+                if let switcher = content.switcher {
+                    switcher
+                } else {
+                    TermText(content.title).font(typography.cardTitle).accessibilityAddTraits(.isHeader)
+                }
                 if let accessory = content.accessory {
                     Spacer()
                     accessory
@@ -98,7 +102,7 @@ extension PebbleTheme {
             ForEach(content.entries) { entry in
                 HStack(spacing: 8) {
                     entry.icon.resizable().frame(width: 19, height: 19)
-                    Text(entry.name).lineLimit(1)
+                    Text(entry.name).lineLimit(1).help(entry.name)
                     Spacer(minLength: 4)
                     Text(entry.value).foregroundStyle(palette.secondaryInk).lineLimit(1).layoutPriority(1)
                 }
