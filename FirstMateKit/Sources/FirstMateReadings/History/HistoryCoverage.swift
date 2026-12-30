@@ -8,4 +8,6 @@ public enum HistoryCoverage: Equatable, Sendable {
     case since(Date)
     /// History is off.
     case sinceLaunch
+    /// Saved history could not be read, so there are no figures.
+    case unreadable
 }

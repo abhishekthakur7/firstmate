@@ -86,6 +86,10 @@ struct HistoryChartCard<Value: Reading>: View {
             } side: {
                 sideView(apps, restingAge: restingAge)
             }
+        } else if period.isUnreadable {
+            notice(
+                .asleep, "First Mate can’t read its history", Self.recoveryFromUnreadableHistory, accessory: accessory
+            )
         } else {
             notice(
                 .gathering, "Not enough history yet", Self.explanation(for: period.range), accessory: accessory
@@ -206,9 +210,9 @@ struct HistoryChartCard<Value: Reading>: View {
     private func load() async {
         let range = range, end = snapshot.current.date
         guard let span = range.span else { return loaded = nil }
-        let samples = await history.samples(of: Value.id, over: span, endingAt: end)
+        let excerpt = await history.samples(of: Value.id, over: span, endingAt: end)
         guard !Task.isCancelled else { return }
-        loaded = PeriodApps(in: ChartPeriod(range: range, end: end, samples: samples), following: followedApp)
+        loaded = PeriodApps(in: ChartPeriod(range: range, end: end, excerpt: excerpt), following: followedApp)
     }
 
     private func obstacle(to range: HistoryRange) -> String? {
@@ -216,6 +220,12 @@ struct HistoryChartCard<Value: Reading>: View {
         return history.retention == .off
             ? "History is off. You can turn it on in Settings."
             : "First Mate keeps \(history.retention.name) of history. You can change that in Settings."
+    }
+
+    private static var recoveryFromUnreadableHistory: String {
+        "Live readings still work, and First Mate will try again. "
+            + "If this lasts, you can clear history in Settings to start a new one. "
+            + "That deletes every saved reading and recent alert."
     }
 
     private static func explanation(for range: HistoryRange) -> String {

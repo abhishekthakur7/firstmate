@@ -14,12 +14,22 @@ struct ChartPeriod {
     let end: Date
     /// Oldest first.
     let samples: [ReadingSample]
+    /// The samples are then missing, which does not mean that none were saved.
+    let isUnreadable: Bool
     let lines: [SeriesID: Line]
 
-    init(range: HistoryRange, end: Date, samples: [ReadingSample]) {
+    init(range: HistoryRange, end: Date, excerpt: HistoryExcerpt) {
+        switch excerpt {
+        case .read(let samples): self.init(range: range, end: end, samples: samples)
+        case .unreadable: self.init(range: range, end: end, samples: [], isUnreadable: true)
+        }
+    }
+
+    init(range: HistoryRange, end: Date, samples: [ReadingSample], isUnreadable: Bool = false) {
         self.range = range
         self.end = end
         self.samples = samples
+        self.isUnreadable = isUnreadable
         var lines: [SeriesID: Line] = [:]
         for sample in samples {
             let age = end.timeIntervalSince(sample.date)

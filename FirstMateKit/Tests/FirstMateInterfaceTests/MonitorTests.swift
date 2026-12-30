@@ -157,9 +157,9 @@ private actor RequestedHistory: HistoryStore, AlertLog {
 
     func record(_ sample: ReadingSample) {}
 
-    func samples(of reading: ReadingID, since date: Date) -> [ReadingSample] {
+    func samples(of reading: ReadingID, since date: Date) -> HistoryExcerpt {
         starts.append(date)
-        return []
+        return .read([])
     }
 
     func record(_ alert: RaisedAlert) {}

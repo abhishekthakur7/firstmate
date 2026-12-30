@@ -46,17 +46,18 @@ public final class HistoryLibrary {
         await archive.bytesUsed()
     }
 
-    func samples(of reading: ReadingID, over span: TimeInterval, endingAt end: Date) async -> [ReadingSample] {
+    func samples(of reading: ReadingID, over span: TimeInterval, endingAt end: Date) async -> HistoryExcerpt {
         await archive.samples(of: reading, since: end.addingTimeInterval(-span))
     }
 
     /// Empty when history is off.
-    func samples(of reading: ReadingID, over period: HistoryPeriod, endingAt end: Date) async -> [ReadingSample] {
-        guard retention != .off else { return [] }
+    func samples(of reading: ReadingID, over period: HistoryPeriod, endingAt end: Date) async -> HistoryExcerpt {
+        guard retention != .off else { return .read([]) }
         return await archive.samples(of: reading, since: period.start(at: end, keeping: retention, calendar: .current))
     }
 
-    /// Each period is read by itself, so that a short one gets the finest detail that is kept for it.
+    /// Each period is read by itself, so that a short one gets the finest detail that is kept for it. If one cannot be
+    /// read, none counts as read, because a damaged file may be replaced by an empty one before the next is.
     func summaries(
         of reading: ReadingID,
         over periods: [HistoryPeriod],
@@ -68,7 +69,11 @@ public final class HistoryLibrary {
         // The whole history is always read too, because it shows where the readings begin.
         for period in Set(periods).union([.kept]) {
             let start = period.start(at: now, keeping: retention, calendar: calendar)
-            samples[period] = await archive.samples(of: reading, since: start)
+            guard case .read(let found) = await archive.samples(of: reading, since: start) else {
+                let unreadable = PeriodSummary(coverage: .unreadable, series: [:])
+                return Dictionary(uniqueKeysWithValues: Set(periods).map { ($0, unreadable) })
+            }
+            samples[period] = found
         }
         let beginning = samples.values.compactMap(\.first?.date).min()
         return Dictionary(uniqueKeysWithValues: samples.map { period, samples in

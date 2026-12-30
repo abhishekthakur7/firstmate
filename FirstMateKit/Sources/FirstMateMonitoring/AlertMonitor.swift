@@ -22,7 +22,7 @@ public actor AlertMonitor {
         let earlier = watch.spansToResume
         watch.apply(rules)
         for (kind, span) in watch.spansToResume where earlier[kind] != nil && earlier[kind] != span {
-            let samples = await history.samples(of: kind.reading, since: .now.addingTimeInterval(-span))
+            let samples = await history.samples(of: kind.reading, since: .now.addingTimeInterval(-span)).samples
             // The rule may have changed again meanwhile.
             if watch.spansToResume[kind] == span { watch.refill(kind, from: samples) }
         }
@@ -35,7 +35,7 @@ public actor AlertMonitor {
     func check<Value: Reading>(_ reading: Value) async {
         if resumedReadings.insert(Value.id).inserted {
             for (kind, span) in watch.spansToResume where kind.reading == Value.id {
-                let samples = await history.samples(of: Value.id, since: reading.date.addingTimeInterval(-span))
+                let samples = await history.samples(of: Value.id, since: reading.date.addingTimeInterval(-span)).samples
                 watch.resume(kind, from: samples)
             }
             if Value.id == MemoryReading.id { watch.resume(from: await log.alerts(), at: reading.date) }

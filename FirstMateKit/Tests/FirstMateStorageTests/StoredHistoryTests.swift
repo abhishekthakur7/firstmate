@@ -20,7 +20,7 @@ final class StoredHistoryTests {
         // A loop, so that all the spans read one history: recording it is the slow part.
         await record(days: 8, in: history)
         for (days, expected) in [(0.5, 360), (1, 288), (2, 576), (7, 336)] {
-            let samples = await history.samples(of: .test, since: now.addingTimeInterval(-days * Self.day))
+            let samples = await history.samples(of: .test, since: now.addingTimeInterval(-days * Self.day)).samples
             #expect(abs(samples.count - expected) <= 1)
         }
     }
@@ -33,7 +33,7 @@ final class StoredHistoryTests {
         for index in -300..<300 {
             await history.record(.test(at: slotStart.timeIntervalSince1970 + Double(index) * 30, value: 5))
         }
-        let samples = await history.samples(of: .test, since: slotStart.addingTimeInterval(minutesIn * 60))
+        let samples = await history.samples(of: .test, since: slotStart.addingTimeInterval(minutesIn * 60)).samples
         #expect(SeriesSummary(of: .test, in: samples)?.sum == Double(300 - expectedSlotsLost * 4) * 5)
     }
 
@@ -42,7 +42,7 @@ final class StoredHistoryTests {
         await record(days: 4, in: history)
         await history.setRetention(.oneDay)
         await history.setRetention(.week)
-        let oldest = await history.samples(of: .test, since: now.addingTimeInterval(-7 * Self.day)).first?.date
+        let oldest = await history.samples(of: .test, since: now.addingTimeInterval(-7 * Self.day)).samples.first?.date
         #expect(oldest.map { now.timeIntervalSince($0) <= Self.day } == true)
     }
 
@@ -56,7 +56,8 @@ final class StoredHistoryTests {
             await history.record(.test(at: now.timeIntervalSince1970 + Double(minute) * 60, value: 50))
             advanceUptime(by: 60)
         }
-        let oldest = await history.samples(of: .test, since: now.addingTimeInterval(-1.5 * Self.day)).first?.date
+        let samples = await history.samples(of: .test, since: now.addingTimeInterval(-1.5 * Self.day)).samples
+        let oldest = samples.first?.date
         #expect(oldest.map { now.timeIntervalSince($0) <= Self.day - 1800 } == true)
     }
 
@@ -73,7 +74,7 @@ final class StoredHistoryTests {
         for minute in 20..<40 {
             await afterRelaunch.record(.test(at: start.timeIntervalSince1970 + Double(minute) * 60, value: 10))
         }
-        let samples = await afterRelaunch.samples(of: .test, since: now.addingTimeInterval(-7 * Self.day))
+        let samples = await afterRelaunch.samples(of: .test, since: now.addingTimeInterval(-7 * Self.day)).samples
         #expect(samples.map(\.count) == [20, 10])
         #expect(samples.first?.series[.test] == 25)
     }
@@ -86,7 +87,7 @@ final class StoredHistoryTests {
         await history.setRetention(.off)
         await history.record(.test(at: now.timeIntervalSince1970 + 1, value: 5))
         #expect(try FileManager.default.contentsOfDirectory(atPath: folder.path).isEmpty)
-        let samples = await history.samples(of: .test, since: now.addingTimeInterval(-Self.day))
+        let samples = await history.samples(of: .test, since: now.addingTimeInterval(-Self.day)).samples
         #expect(samples.last?.series[.test] == 5)
         #expect(samples.allSatisfy { now.timeIntervalSince($0.date) <= Self.recentSpan })
     }
@@ -121,6 +122,25 @@ final class StoredHistoryTests {
         #expect((await history.bytesUsed() > 0) == opens)
     }
 
+    @Test func failedOpeningIsNoEmptyHistory() async throws {
+        let history = history(keeping: .week)
+        try blockFolder()
+        await history.record(.test(at: now.timeIntervalSince1970, value: 5))
+        #expect(await isUnreadable(history, since: Self.day))
+        #expect(await !isUnreadable(history, since: Self.recentSpan))
+        await history.setRetention(.off)
+        #expect(await !isUnreadable(history, since: Self.day))
+    }
+
+    @Test func failedReadIsNoEmptyHistory() async throws {
+        let history = history(keeping: .week)
+        await history.record(.test(at: now.timeIntervalSince1970, value: 5))
+        #expect(await !isUnreadable(history, since: Self.day))
+        let other = try SQLiteConnection(at: folder.appending(path: "History.sqlite"))
+        try other.execute("ALTER TABLE sample RENAME TO mislaid")
+        #expect(await isUnreadable(history, since: Self.day))
+    }
+
     @Test(arguments: [true, false])
     func openingIsNotTriedAgainOnceSavingStops(byClosing: Bool) async throws {
         let history = history(keeping: .week)
@@ -151,7 +171,7 @@ final class StoredHistoryTests {
         advanceUptime(by: 90)
         await history.record(.test(at: start, value: 4))
 
-        let live = await history.samples(of: .test, since: now.addingTimeInterval(-Self.recentSpan))
+        let live = await history.samples(of: .test, since: now.addingTimeInterval(-Self.recentSpan)).samples
         #expect(live.map { $0.series[.test] } == [2, 3, 4])
         // Pruning waits until the clock has proved steady.
         advanceUptime(by: 600)
@@ -159,7 +179,7 @@ final class StoredHistoryTests {
         await history.close()
         let afterRelaunch = self.history(keeping: .week)
         #expect(await afterRelaunch.alerts().count == 1)
-        let saved = await afterRelaunch.samples(of: .test, since: now.addingTimeInterval(-7 * Self.day))
+        let saved = await afterRelaunch.samples(of: .test, since: now.addingTimeInterval(-7 * Self.day)).samples
         #expect(saved.allSatisfy { now.timeIntervalSince($0.date) < Self.day })
     }
 
@@ -191,7 +211,8 @@ final class StoredHistoryTests {
         }
 
         // Without the samples that the wrong clock dated in the future.
-        let values = await history.samples(of: .test, since: now.addingTimeInterval(-Self.day)).map { $0.series[.test] }
+        let samples = await history.samples(of: .test, since: now.addingTimeInterval(-Self.day)).samples
+        let values = samples.map { $0.series[.test] }
         #expect(values.prefix(3) == [1, 2, 3])
         #expect(values.dropFirst(3).allSatisfy { $0 == 4 })
     }
@@ -200,7 +221,7 @@ final class StoredHistoryTests {
         let history = history(keeping: .off)
         await history.record(.test(at: now.timeIntervalSince1970 + 60, value: 1))
         await history.record(.test(at: now.timeIntervalSince1970, value: 2))
-        let live = await history.samples(of: .test, since: now.addingTimeInterval(-60))
+        let live = await history.samples(of: .test, since: now.addingTimeInterval(-60)).samples
         #expect(live.map { $0.series[.test] } == [2])
     }
 
@@ -217,7 +238,7 @@ final class StoredHistoryTests {
         await history.record(.test(at: now.timeIntervalSince1970, value: 3))
         await history.close()
         #expect(FileManager.default.fileExists(atPath: folder.appending(path: "History.damaged.sqlite").path))
-        let saved = await self.history(keeping: .week).samples(of: .test, since: now.addingTimeInterval(-3000))
+        let saved = await self.history(keeping: .week).samples(of: .test, since: now.addingTimeInterval(-3000)).samples
         #expect(saved.last?.series[.test] == 3)
     }
 
@@ -261,7 +282,7 @@ final class StoredHistoryTests {
         await history.record(.test(at: start - 60, value: 2))
         try other.execute("DROP TRIGGER refuse")
         await history.record(.test(at: start, value: 3))
-        let saved = await history.samples(of: .test, since: now.addingTimeInterval(-3000))
+        let saved = await history.samples(of: .test, since: now.addingTimeInterval(-3000)).samples
         #expect(saved.map { $0.series[.test] } == [1, 2, 3])
     }
 
@@ -272,12 +293,17 @@ final class StoredHistoryTests {
         advanceUptime(by: 3 * Self.day)
         await history.record(.test(at: now.timeIntervalSince1970, value: 1, apps: [kept: 1]))
         await history.setRetention(.oneDay)
-        let samples = await history.samples(of: .test, since: now.addingTimeInterval(-3000))
+        let samples = await history.samples(of: .test, since: now.addingTimeInterval(-3000)).samples
         #expect(samples.map(\.figuresByApp) == [[kept: 1]])
         await history.close()
         let content = try Data(contentsOf: folder.appending(path: "History.sqlite"))
         #expect(content.contains(Data("/usr/bin/kept".utf8)))
         #expect(!content.contains(Data("Editor.app".utf8)))
+    }
+
+    private func isUnreadable(_ history: StoredHistory, since age: TimeInterval) async -> Bool {
+        let excerpt = await history.samples(of: .test, since: now.addingTimeInterval(-age))
+        return if case .unreadable = excerpt { true } else { false }
     }
 
     private func blockFolder() throws {
