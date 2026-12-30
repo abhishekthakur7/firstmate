@@ -15,16 +15,8 @@ jobs:
     runs-on: macos-26
     steps:
       - uses: actions/checkout@v7
-      - name: Describe the tools (temporary, to find why the tests did not build here)
-        run: |
-          xcode-select -p
-          ls /Library/Developer/CommandLineTools/SDKs || true
-          ls /Library/Developer/CommandLineTools/Library/Developer/Frameworks || true
-          ls /Library/Developer/CommandLineTools/Library/Developer/usr/lib || true
-          xcrun --sdk macosx --show-sdk-platform-path || true
-          ls "$(xcrun --sdk macosx --show-sdk-platform-path)/Developer/Library/Frameworks" || true
-          swift --version
-          DEVELOPER_DIR=/Library/Developer/CommandLineTools swift --version || true
+      # The runner's Command Line Tools (26.6) carry Swift Testing, yet a build with them does not find it, so the
+      # Xcode that builds the release checks here.
       - run: scripts/check.sh
         env:
           DEVELOPER_DIR: /Applications/Xcode.app/Contents/Developer
