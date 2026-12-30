@@ -61,8 +61,9 @@ public struct AlertWatch: Sendable {
         return alerts
     }
 
-    /// Reports the problem once more if it is still there when its snooze ends.
+    /// Reports the problem once more if it is still there when its snooze ends. A new end replaces the earlier one.
     public mutating func snooze(_ kind: AlertKind, for app: AppIdentity, until end: Date) {
+        snoozes.removeAll { $0.kind == kind && $0.app == app }
         snoozes.append(Snooze(kind: kind, app: app, end: end))
     }
 

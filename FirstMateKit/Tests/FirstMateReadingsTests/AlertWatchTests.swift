@@ -99,6 +99,15 @@ struct AlertWatchTests {
         #expect(run(&watch, minutes: 30..<50) { memory($0, 4, .high) }.count == 1)
     }
 
+    @Test func snoozeCutShortEndsOnlyOnce() {
+        var watch = AlertWatch(rules: [AlertRule(.busyProcessor, limit: 100, window: 600)])
+        #expect(run(&watch, minutes: 0..<20) { cpu($0, [editor: 150]) }.count == 1)
+        watch.snooze(.busyProcessor, for: editor, until: date(3600))
+        watch.snooze(.busyProcessor, for: editor, until: date(1200))
+        #expect(run(&watch, minutes: 20..<40) { cpu($0, [editor: 150]) }.count == 1)
+        #expect(run(&watch, minutes: 40..<80) { cpu($0, [editor: 150]) }.isEmpty)
+    }
+
     @Test func endOfSnoozeDoesNotRepeatPressureBlamedOnAnotherApp() {
         let browser = AppIdentity.application(bundlePath: "/Applications/Browser.app")
         var watch = AlertWatch(rules: [AlertRule(.memoryPressure, limit: 1, window: 0)])
