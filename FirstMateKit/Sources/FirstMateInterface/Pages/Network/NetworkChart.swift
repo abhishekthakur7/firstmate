@@ -13,8 +13,18 @@ struct NetworkChart: View {
 
     var body: some View {
         let voice = wording.voice, color = theme.palette.hue(of: .network)
-        HistoryChartCard(wording.chartTitle, snapshot: snapshot) { period in
-            TimelineChart(
+        HistoryChartCard(
+            wording.chartTitle,
+            snapshot: snapshot,
+            apps: AppFigure(
+                rankingTitle: wording.rankingTitle,
+                color: color,
+                format: ByteText.rateText,
+                axisLabel: ByteText.axisRate,
+                ceiling: { ChartPeriod.rateCeiling(above: $0, least: Self.lowestCeiling) }
+            )
+        ) { period in
+            ChartFigures(
                 series: [
                     period.series(wording.downLabel, .networkDown, color: color, voice: voice, format: ByteText.rateText),
                     period.series(
@@ -22,18 +32,8 @@ struct NetworkChart: View {
                         color: theme.palette.secondSeries, voice: voice, format: ByteText.rateText
                     ),
                 ],
-                period: period,
                 ceiling: period.rateCeiling(over: [.networkDown, .networkUp], least: Self.lowestCeiling),
-                voice: voice,
                 valueLabel: ByteText.axisRate
-            )
-        } side: { period in
-            Ranking(
-                title: wording.rankingTitle,
-                period: period,
-                voice: voice,
-                color: color,
-                format: ByteText.rateText
             )
         }
     }

@@ -18,16 +18,30 @@ public struct TimelineChart: View {
         let color: Color
         /// Oldest first.
         let points: [Point]
+        /// For points that average several values, the highest of them. Each has the age of its point.
+        let peaks: [Point]
+        /// Points further apart than this are not joined. Nil goes by the usual distance between the points.
+        let joinedWithin: TimeInterval?
         /// Nil falls back on the chart's own `valueLabel`.
         let valueLabel: ((Double) -> String)?
 
         public var id: String { name }
 
-        public init(name: String, remark: String, color: Color, points: [Point], valueLabel: ((Double) -> String)? = nil) {
+        public init(
+            name: String,
+            remark: String,
+            color: Color,
+            points: [Point],
+            peaks: [Point] = [],
+            joinedWithin: TimeInterval? = nil,
+            valueLabel: ((Double) -> String)? = nil
+        ) {
             self.name = name
             self.remark = remark
             self.color = color
             self.points = points
+            self.peaks = peaks
+            self.joinedWithin = joinedWithin
             self.valueLabel = valueLabel
         }
     }
@@ -42,46 +56,44 @@ public struct TimelineChart: View {
         }
     }
 
-    public struct Moment {
-        /// Only points of exactly this age count as part of the moment.
-        let age: TimeInterval
-        let title: String
-
-        public init(age: TimeInterval, title: String) {
-            self.age = age
-            self.title = title
-        }
-    }
-
-    @Environment(\.theme) var theme
+    @Environment(\.theme) private var theme
     @Environment(\.contentScale) private var scale
     @State private var axisLabelWidth: CGFloat = 0
-    let series: [Series]
+    private let series: [Series]
     private let span: TimeInterval
     private let ceiling: Double
     private let timeMarks: [TimeMark]
-    let valueLabel: (Double) -> String
-    private let moment: Moment?
-    private let onPoint: (TimeInterval?) -> Void
+    private let valueLabel: (Double) -> String
+    private let marks: [Mark]
+    private let restingAge: TimeInterval?
+    private let momentTitle: (TimeInterval) -> String
+    private let onPoint: ((TimeInterval?) -> Void)?
 
     /// - Parameters:
     ///   - timeMarks: Oldest first.
-    ///   - onPoint: Called with the age under the pointer, and with nil once the pointer leaves the plot.
+    ///   - restingAge: The moment shown while the pointer is elsewhere. Only series with a point of exactly this age
+    ///     give a figure.
+    ///   - onPoint: Called with the age of the point nearest to the pointer whenever that changes, and with nil once
+    ///     there is none. Without it the chart ignores the pointer and shows no moment.
     public init(
         series: [Series],
         span: TimeInterval,
         ceiling: Double,
         timeMarks: [TimeMark],
         valueLabel: @escaping (Double) -> String,
-        moment: Moment?,
-        onPoint: @escaping (TimeInterval?) -> Void
+        marks: [Mark],
+        restingAge: TimeInterval?,
+        momentTitle: @escaping (TimeInterval) -> String,
+        onPoint: ((TimeInterval?) -> Void)?
     ) {
         self.series = series
         self.span = span
         self.ceiling = ceiling
         self.timeMarks = timeMarks
         self.valueLabel = valueLabel
-        self.moment = moment
+        self.marks = marks
+        self.restingAge = restingAge
+        self.momentTitle = momentTitle
         self.onPoint = onPoint
     }
 
@@ -89,12 +101,23 @@ public struct TimelineChart: View {
         VStack(alignment: .leading, spacing: 8) {
             if scale == .full || series.count > 1 { legend }
             GeometryReader { proxy in
-                let plot = TimelinePlot(frame: plotFrame(in: proxy.size), span: span, ceiling: ceiling)
+                let plot = plot(in: proxy.size)
                 Canvas { context, size in
                     drawGrid(in: plot.frame, of: size, context: context)
+                    for series in series {
+                        context.fillPeaks(
+                            series.peaks,
+                            above: series.points,
+                            joinedWithin: series.joinedWithin,
+                            in: plot,
+                            color: series.color,
+                            style: theme.chart
+                        )
+                    }
                     for (index, series) in series.enumerated().reversed() {
                         context.drawTimeline(
                             series.points,
+                            joinedWithin: series.joinedWithin,
                             in: plot,
                             color: series.color,
                             isFilled: index == 0 || theme.chart.fillsSecondSeries,
@@ -103,25 +126,33 @@ public struct TimelineChart: View {
                             style: theme.chart
                         )
                     }
-                    if let moment { mark(moment, in: plot, context: context) }
                 }
-                .overlay(alignment: .topLeading) {
-                    if let moment { tip(for: moment, in: plot) }
-                }
-                .onContinuousHover { phase in
-                    switch phase {
-                    case .active(let location): onPoint(plot.age(at: location))
-                    case .ended: onPoint(nil)
+                .overlay {
+                    if let onPoint {
+                        TimelinePointer(
+                            series: series,
+                            plot: plot,
+                            dotRadius: dotRadius,
+                            valueLabel: valueLabel,
+                            restingAge: restingAge,
+                            momentTitle: momentTitle,
+                            onPoint: onPoint
+                        )
                     }
                 }
             }
             .frame(height: scale == .full ? theme.chart.height : 104)
             .background { axisLabelMeasure }
             .accessibilityHidden(true)
+            .overlay {
+                if !marks.isEmpty {
+                    GeometryReader { TimelineMarks(marks: marks, plot: plot(in: $0.size)) }
+                }
+            }
         }
     }
 
-    var dotRadius: CGFloat { theme.chart.lineWidth * 1.8 }
+    private var dotRadius: CGFloat { theme.chart.lineWidth * 1.8 }
 
     private var legend: some View {
         HStack(spacing: 14) {
@@ -152,6 +183,10 @@ public struct TimelineChart: View {
         .fixedSize()
         .hidden()
         .onGeometryChange(for: CGFloat.self, of: \.size.width) { axisLabelWidth = $0 }
+    }
+
+    private func plot(in size: CGSize) -> TimelinePlot {
+        TimelinePlot(frame: plotFrame(in: size), span: span, ceiling: ceiling)
     }
 
     private func plotFrame(in size: CGSize) -> CGRect {

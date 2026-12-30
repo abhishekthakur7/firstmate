@@ -10,7 +10,7 @@ extension ChartPeriod {
         case .live: liveMarks(in: voice) + [now]
         case .twelveHours: marks(everyHours: 3) + [now]
         case .day: marks(everyHours: 6) + [now]
-        case .twoDays: marks(everyHours: 12) + [now]
+        case .twoDays, .threeDays: marks(everyHours: 12) + [now]
         case .week: marks(everyHours: 24) + [now]
         }
     }

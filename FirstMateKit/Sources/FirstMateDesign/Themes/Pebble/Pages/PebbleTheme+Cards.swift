@@ -96,13 +96,15 @@ extension PebbleTheme {
                 Text(content.emptyText).font(typography.label).foregroundStyle(palette.secondaryInk)
             }
             ForEach(content.entries) { entry in
-                HStack(spacing: 8) {
-                    entry.icon.resizable().frame(width: 19, height: 19)
-                    Text(entry.name).lineLimit(1)
-                    Spacer(minLength: 4)
-                    Text(entry.value).foregroundStyle(palette.secondaryInk).lineLimit(1).layoutPriority(1)
+                RankingRow(entry: entry) {
+                    HStack(spacing: 8) {
+                        entry.icon.resizable().frame(width: 19, height: 19)
+                        Text(entry.name).lineLimit(1)
+                        Spacer(minLength: 4)
+                        Text(entry.value).foregroundStyle(palette.secondaryInk).lineLimit(1).layoutPriority(1)
+                    }
+                    .font(typography.label)
                 }
-                .font(typography.label)
             }
         }
         .padding(13)

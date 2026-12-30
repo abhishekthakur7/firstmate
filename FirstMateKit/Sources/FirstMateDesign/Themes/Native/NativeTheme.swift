@@ -70,6 +70,7 @@ struct NativeTheme: Theme {
         isSmooth: false,
         lineWidth: 1.8,
         fill: (top: 0.14, bottom: 0.14),
+        peakOpacity: 0.22,
         fillsSecondSeries: false,
         gridFractions: [0, 0.25, 0.5, 0.75, 1],
         gridDash: [],

@@ -1,19 +1,21 @@
 import SwiftUI
 
-/// Takes the place of a chart, at the same height, while there is too little data to draw.
+/// Takes the place of a chart, at the same height, when there is nothing to draw.
 public struct ChartNotice: View {
     @Environment(\.theme) private var theme
+    private let mascot: MascotState
     private let title: String
     private let detail: String
 
-    public init(title: String, detail: String) {
+    public init(mascot: MascotState, title: String, detail: String) {
+        self.mascot = mascot
         self.title = title
         self.detail = detail
     }
 
     public var body: some View {
         VStack(spacing: 4) {
-            Mascot(.gathering, size: 88)
+            Mascot(mascot, size: 88)
             Text(title).font(theme.typography.emphasis)
             Text(detail).font(theme.typography.label).foregroundStyle(theme.palette.secondaryInk)
         }

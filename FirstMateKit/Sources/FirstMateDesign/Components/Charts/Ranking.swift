@@ -8,13 +8,25 @@ public struct Ranking: View {
         let value: String
         /// Relative to the first entry, from 0 to 1.
         let fraction: Double
+        let isChosen: Bool
+        let choose: () -> Void
 
-        public init(id: AnyHashable, icon: Image, name: String, value: String, fraction: Double) {
+        public init(
+            id: AnyHashable,
+            icon: Image,
+            name: String,
+            value: String,
+            fraction: Double,
+            isChosen: Bool,
+            choose: @escaping () -> Void
+        ) {
             self.id = id
             self.icon = icon
             self.name = name
             self.value = value
             self.fraction = fraction
+            self.isChosen = isChosen
+            self.choose = choose
         }
     }
 

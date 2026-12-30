@@ -3,6 +3,8 @@ import FirstMateMonitoring
 import FirstMateReadings
 import SwiftUI
 
+/// The apps that kept the processor busy while it had the temperatures of a chart. Choosing one shows its line on
+/// the CPU page.
 struct ProcessorRanking: View {
     private struct Request: Hashable {
         let range: HistoryRange
@@ -11,29 +13,40 @@ struct ProcessorRanking: View {
 
     @Environment(\.theme) private var theme
     @Environment(HistoryLibrary.self) private var library
+    @Environment(Navigation.self) private var navigation
+    @State private var loaded: PeriodApps?
     let period: ChartPeriod
     let processor: LiveReading<CPUReading>
-    /// Owned by the chart, because this view is recreated whenever the pointer enters or leaves it.
-    @Binding var history: [ReadingSample]
+    let pointer: ChartPointer
+    let restingAge: TimeInterval?
 
     var body: some View {
         HeldWhileHidden { processor.snapshot?.recent } content: { recent in
-            Ranking(
-                title: CPUWording(voice: theme.voice).rankingTitle,
-                period: ChartPeriod(
-                    range: period.range,
-                    end: period.end,
-                    samples: period.range == .live ? recent ?? [] : history,
-                    pointedAge: period.pointedAge
-                ),
-                voice: theme.voice,
-                color: theme.palette.hue(of: .cpu)
-            ) { $0.percent(decimals: theme.metrics.figureDecimals) }
+            PeriodRanking(
+                apps: shown(recent: recent ?? []),
+                figure: CPUChart.appFigure(in: theme),
+                pointer: pointer,
+                restingAge: restingAge,
+                chosen: nil
+            ) { [navigation] app in
+                navigation.showPage(of: CPUReading.id)
+                navigation.showOnChart(app)
+            }
         }
         .task(id: period.range == .live ? nil : Request(range: period.range, end: period.end)) {
-            guard let span = period.range.span else { return }
+            guard let span = period.range.span else { return loaded = nil }
             let samples = await library.samples(of: CPUReading.id, over: span, endingAt: period.end)
-            if !Task.isCancelled { history = samples }
+            if !Task.isCancelled { loaded = apps(over: samples) }
         }
+    }
+
+    /// Until a newly chosen range has been read, the previous one stays, with its own label.
+    private func shown(recent: [ReadingSample]) -> PeriodApps {
+        if period.range != .live, let loaded { return loaded }
+        return PeriodApps(in: ChartPeriod(range: .live, end: period.end, samples: recent), following: nil)
+    }
+
+    private func apps(over samples: [ReadingSample]) -> PeriodApps {
+        PeriodApps(in: ChartPeriod(range: period.range, end: period.end, samples: samples), following: nil)
     }
 }
