@@ -72,21 +72,31 @@ extension PebbleTheme {
     func alertList(_ content: AlertList) -> some View {
         VStack(spacing: 0) {
             ForEach(content.entries) { entry in
-                Button(action: entry.open) {
-                    HStack(alignment: .top, spacing: 10) {
-                        PebbleBadge(symbol: entry.symbol, color: palette.hue(of: entry.subject), size: 28)
-                        VStack(alignment: .leading, spacing: 1) {
-                            Text(entry.text).font(typography.label).fixedSize(horizontal: false, vertical: true)
-                            Text(entry.time).font(typography.caption).foregroundStyle(palette.tertiaryInk)
-                        }
-                        .multilineTextAlignment(.leading)
-                        Spacer(minLength: 0)
+                HStack(spacing: 10) {
+                    if let open = entry.open {
+                        Button(action: open) { alertRow(entry) }.buttonStyle(.plain)
+                    } else {
+                        alertRow(entry)
                     }
-                    .padding(.vertical, 5)
-                    .contentShape(.rect)
+                    if let action = entry.action {
+                        Button(action.title, action: action.perform).buttonStyle(PillButtonStyle())
+                    }
                 }
-                .buttonStyle(.plain)
             }
         }
+    }
+
+    private func alertRow(_ entry: AlertList.Entry) -> some View {
+        HStack(alignment: .top, spacing: 10) {
+            PebbleBadge(symbol: entry.symbol, color: palette.hue(of: entry.subject), size: 28)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(entry.text).font(typography.label).fixedSize(horizontal: false, vertical: true)
+                Text(entry.time).font(typography.caption).foregroundStyle(palette.tertiaryInk)
+            }
+            .multilineTextAlignment(.leading)
+            Spacer(minLength: 0)
+        }
+        .padding(.vertical, 5)
+        .contentShape(.rect)
     }
 }

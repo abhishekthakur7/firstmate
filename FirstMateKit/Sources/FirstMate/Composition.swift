@@ -91,7 +91,7 @@ final class Composition {
             .energy(energy),
             .sensors(sensors, processor: cpu),
         ]
-        pages = [.overview(readings)] + readingPages + [
+        pages = [.overview(readings), .alerts()] + readingPages + [
             .sound(volumeMixer),
             .projects(projects),
             .settings(

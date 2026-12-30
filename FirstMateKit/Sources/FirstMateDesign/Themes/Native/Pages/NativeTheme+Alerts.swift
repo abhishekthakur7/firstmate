@@ -46,29 +46,39 @@ extension NativeTheme {
     func alertList(_ content: AlertList) -> some View {
         VStack(spacing: 0) {
             ForEach(content.entries) { entry in
-                Button(action: entry.open) {
-                    HStack(spacing: 9) {
-                        Group {
-                            if let icon = entry.icon {
-                                icon.resizable()
-                            } else {
-                                Image(systemName: entry.symbol).foregroundStyle(palette.hue(of: entry.subject))
-                            }
-                        }
-                        .frame(width: table.iconSize, height: table.iconSize)
-                        VStack(alignment: .leading, spacing: 1) {
-                            Text(entry.text).font(typography.label)
-                            Text(entry.time).font(typography.caption).foregroundStyle(palette.secondaryInk)
-                        }
-                        Spacer(minLength: 0)
+                HStack(spacing: 9) {
+                    if let open = entry.open {
+                        Button(action: open) { alertRow(entry) }.buttonStyle(.plain)
+                    } else {
+                        alertRow(entry)
                     }
-                    .lineLimit(1)
-                    .frame(height: 40)
-                    .contentShape(.rect)
+                    if let action = entry.action {
+                        Button(action.title, action: action.perform).buttonStyle(PillButtonStyle())
+                    }
                 }
-                .buttonStyle(.plain)
                 .overlay(alignment: .top) { separator(above: entry, in: content.entries) }
             }
         }
+    }
+
+    private func alertRow(_ entry: AlertList.Entry) -> some View {
+        HStack(spacing: 9) {
+            Group {
+                if let icon = entry.icon {
+                    icon.resizable()
+                } else {
+                    Image(systemName: entry.symbol).foregroundStyle(palette.hue(of: entry.subject))
+                }
+            }
+            .frame(width: table.iconSize, height: table.iconSize)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(entry.text).font(typography.label)
+                Text(entry.time).font(typography.caption).foregroundStyle(palette.secondaryInk)
+            }
+            Spacer(minLength: 0)
+        }
+        .lineLimit(1)
+        .frame(height: 40)
+        .contentShape(.rect)
     }
 }

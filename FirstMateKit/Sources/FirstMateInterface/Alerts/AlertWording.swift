@@ -125,6 +125,10 @@ struct AlertWording {
 
     var snoozesNote: String { "Not Today silences one alert for one app until tomorrow." }
 
+    func snoozeTitle(_ snooze: AlertSnoozes.Snooze) -> String {
+        "“\(ruleTitle(snooze.kind))” alerts for \(snooze.app.name)"
+    }
+
     var snoozeEnd: String { "Until tomorrow" }
 
     var undoSnooze: String { voice.pick(plain: "Alert me again", terse: "Undo") }
