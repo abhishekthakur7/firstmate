@@ -19,6 +19,7 @@ struct TopApps<Figures: Summable>: View {
     let text: (Figures) -> String
 
     var body: some View {
+        let shown = shown
         LeadingApps(
             title: title,
             apps: shown.map { usage in
@@ -42,23 +43,28 @@ struct TopApps<Figures: Summable>: View {
                 usage(of: id).map { ActionTarget($0).menuItems(figure: $0.total.text(text)) } ?? []
             }
         )
-        .onHover { heldOrder = $0 ? RowOrder(of: apps, sortedProcesses: \.processes) : nil }
+        .holdsRowOrder($heldOrder) { RowOrder(of: shown, sortedProcesses: \.processes) }
+        // An app that has joined keeps its place from then on.
+        .onChange(of: shown.map(\.app)) {
+            if heldOrder != nil { heldOrder = RowOrder(of: shown, sortedProcesses: \.processes) }
+        }
     }
 
     private func badge(for target: ActionTarget) -> String? {
         actions.badge(for: target) ?? responsiveness.badge(for: target)
     }
 
-    private func usage(of id: AnyHashable?) -> AppUsage<Figures>? {
+    private func usage(of id: AnyHashable) -> AppUsage<Figures>? {
         apps.first { AnyHashable($0.app) == id }
     }
 
     private var shown: [AppUsage<Figures>] {
         let listed = listsMacOS ? apps : apps.filter { $0.app != .macOS }
-        let ordered = heldOrder?.sorted(listed) ?? listed
-        let leading = ordered.filter { ($0.total.value.map(value) ?? 0) > 0 }.prefix(count)
+        let leading = listed.filter { ($0.total.value.map(value) ?? 0) > 0 }.prefix(count)
         let leadingIDs = Set(leading.map(\.app))
-        let badged = ordered.filter { !leadingIDs.contains($0.app) && badge(for: ActionTarget($0)) != nil }.prefix(count)
-        return Array(leading.prefix(count - badged.count) + badged)
+        let badged = listed.filter { !leadingIDs.contains($0.app) && badge(for: ActionTarget($0)) != nil }.prefix(count)
+        let shown = Array(leading.prefix(count - badged.count) + badged)
+        // Only the order is held: an app that has just become busy has to appear.
+        return heldOrder?.sorted(shown) ?? shown
     }
 }
