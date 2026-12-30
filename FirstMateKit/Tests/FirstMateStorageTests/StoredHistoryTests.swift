@@ -1,4 +1,5 @@
 import Foundation
+import os
 import Testing
 @testable import FirstMateReadings
 @testable import FirstMateStorage
@@ -6,6 +7,7 @@ import Testing
 final class StoredHistoryTests {
     private let folder = FileManager.default.temporaryDirectory.appending(path: "FirstMate-\(UUID())")
     private let now = Date.now
+    private let uptime = OSAllocatedUnfairLock(initialState: ContinuousClock.now)
     private static let day: TimeInterval = 86_400
     private static let recentSpan: TimeInterval = 240
 
@@ -42,6 +44,20 @@ final class StoredHistoryTests {
         await history.setRetention(.week)
         let oldest = await history.samples(of: .test, since: now.addingTimeInterval(-7 * Self.day)).first?.date
         #expect(oldest.map { now.timeIntervalSince($0) <= Self.day } == true)
+    }
+
+    /// A reading that began before the Mac slept is recorded as it wakes, under its old date.
+    @Test func readingRecordedLateDoesNotPutOffPruning() async {
+        let history = history(keeping: .oneDay)
+        await record(days: 2, in: history)
+        advanceUptime(by: 900)
+        await history.record(.test(at: now.timeIntervalSince1970, value: 50))
+        for minute in 16...60 {
+            await history.record(.test(at: now.timeIntervalSince1970 + Double(minute) * 60, value: 50))
+            advanceUptime(by: 60)
+        }
+        let oldest = await history.samples(of: .test, since: now.addingTimeInterval(-1.5 * Self.day)).first?.date
+        #expect(oldest.map { now.timeIntervalSince($0) <= Self.day - 1800 } == true)
     }
 
     @Test func slotInterruptedByQuittingIsFinishedAfterRelaunch() async {
@@ -132,10 +148,14 @@ final class StoredHistoryTests {
         await history.setRetention(.oneDay)
         try FileManager.default.removeItem(at: folder)
         try FileManager.default.moveItem(at: aside, to: folder)
+        advanceUptime(by: 90)
         await history.record(.test(at: start, value: 4))
 
         let live = await history.samples(of: .test, since: now.addingTimeInterval(-Self.recentSpan))
         #expect(live.map { $0.series[.test] } == [2, 3, 4])
+        // Pruning waits until the clock has proved steady.
+        advanceUptime(by: 600)
+        await history.record(.test(at: start + 600, value: 5))
         await history.close()
         let afterRelaunch = self.history(keeping: .week)
         #expect(await afterRelaunch.alerts().count == 1)
@@ -143,9 +163,133 @@ final class StoredHistoryTests {
         #expect(saved.allSatisfy { now.timeIntervalSince($0.date) < Self.day })
     }
 
+    /// A clock set forward before launch cannot be told from days without First Mate, so that one is corrected soon.
+    @Test(arguments: [
+        (daysOff: -30.0, atLaunch: true, hoursWrong: 3.0), (-30, false, 3), (30, true, 0.1), (30, false, 3),
+    ])
+    func wrongClockDeletesNoHistory(daysOff: Double, atLaunch: Bool, hoursWrong: Double) async {
+        let start = now.timeIntervalSince1970
+        var history = history(keeping: .week)
+        // The uptime follows, so the clock is trusted by the end.
+        for (hoursAgo, value) in [(12.0, 1.0), (8, 2), (4, 3)] {
+            await history.record(.test(at: start - hoursAgo * 3600, value: value))
+            advanceUptime(by: 4 * 3600)
+        }
+        if atLaunch {
+            await history.close()
+            history = self.history(keeping: .week)
+        }
+        for third in 0..<3 {
+            let elapsed = Double(third) / 3 * hoursWrong * 3600
+            await history.record(.test(at: start + daysOff * Self.day + elapsed, value: 9))
+            advanceUptime(by: hoursWrong / 3 * 3600)
+        }
+        await history.setRetention(.oneDay)
+        for hour in 0..<8 {
+            await history.record(.test(at: start + (hoursWrong + Double(hour)) * 3600, value: 4))
+            advanceUptime(by: 3600)
+        }
+
+        // Without the samples that the wrong clock dated in the future.
+        let values = await history.samples(of: .test, since: now.addingTimeInterval(-Self.day)).map { $0.series[.test] }
+        #expect(values.prefix(3) == [1, 2, 3])
+        #expect(values.dropFirst(3).allSatisfy { $0 == 4 })
+    }
+
+    @Test func settingTheClockBackDropsLiveSamplesFromTheFuture() async {
+        let history = history(keeping: .off)
+        await history.record(.test(at: now.timeIntervalSince1970 + 60, value: 1))
+        await history.record(.test(at: now.timeIntervalSince1970, value: 2))
+        let live = await history.samples(of: .test, since: now.addingTimeInterval(-60))
+        #expect(live.map { $0.series[.test] } == [2])
+    }
+
+    /// The first page is read on opening, the second, which holds the samples, only later.
+    @Test(arguments: [0, 1])
+    func damagedDatabaseIsSetAsideAndReplaced(page: Int) async throws {
+        let beforeDamage = history(keeping: .week)
+        await beforeDamage.record(.test(at: now.timeIntervalSince1970 - 600, value: 1))
+        await beforeDamage.close()
+        try damage(page: page)
+
+        let history = history(keeping: .week)
+        await history.record(.test(at: now.timeIntervalSince1970 - 1, value: 2))
+        await history.record(.test(at: now.timeIntervalSince1970, value: 3))
+        await history.close()
+        #expect(FileManager.default.fileExists(atPath: folder.appending(path: "History.damaged.sqlite").path))
+        let saved = await self.history(keeping: .week).samples(of: .test, since: now.addingTimeInterval(-3000))
+        #expect(saved.last?.series[.test] == 3)
+    }
+
+    @Test(arguments: [(daysOld: 1.0, isKept: true), (8, false)])
+    func secondDamageReplacesOnlyAnExpiredCopy(daysOld: Double, isKept: Bool) async throws {
+        let copy = folder.appending(path: "History.damaged.sqlite")
+        var copies: [Data] = []
+        for value in [1.0, 2] {
+            let beforeDamage = history(keeping: .week)
+            await beforeDamage.record(.test(at: now.timeIntervalSince1970, value: value))
+            await beforeDamage.close()
+            try damage(page: 0)
+            let history = history(keeping: .week)
+            await history.record(.test(at: now.timeIntervalSince1970, value: 3))
+            await history.close()
+            copies.append(try Data(contentsOf: copy))
+            let changed = now.addingTimeInterval(-daysOld * Self.day)
+            try FileManager.default.setAttributes([.modificationDate: changed], ofItemAtPath: copy.path)
+        }
+        #expect((copies[0] == copies[1]) == isKept)
+    }
+
+    @Test func oldSamplesArePrunedEvenIfNewOnesCannotBeWritten() async throws {
+        let history = history(keeping: .week)
+        await history.record(.test(at: now.timeIntervalSince1970 - 8 * Self.day, value: 1))
+        advanceUptime(by: 8 * Self.day)
+        let other = try SQLiteConnection(at: folder.appending(path: "History.sqlite"))
+        try other.execute("CREATE TRIGGER refuse BEFORE INSERT ON sample BEGIN SELECT RAISE(ABORT, 'refused'); END")
+        await history.record(.test(at: now.timeIntervalSince1970, value: 2))
+        var count: Int?
+        try other.run("SELECT COUNT(*) FROM sample") { count = $0.integer(0) }
+        #expect(count == 0)
+    }
+
+    @Test func samplesThatCouldNotBeWrittenAreWrittenLater() async throws {
+        let start = now.timeIntervalSince1970
+        let history = history(keeping: .week)
+        await history.record(.test(at: start - 120, value: 1))
+        let other = try SQLiteConnection(at: folder.appending(path: "History.sqlite"))
+        try other.execute("CREATE TRIGGER refuse BEFORE INSERT ON sample BEGIN SELECT RAISE(ABORT, 'refused'); END")
+        await history.record(.test(at: start - 60, value: 2))
+        try other.execute("DROP TRIGGER refuse")
+        await history.record(.test(at: start, value: 3))
+        let saved = await history.samples(of: .test, since: now.addingTimeInterval(-3000))
+        #expect(saved.map { $0.series[.test] } == [1, 2, 3])
+    }
+
+    @Test func namesAreDeletedWithTheLastSampleThatUsesThem() async throws {
+        let kept = AppIdentity.tool(executablePath: "/usr/bin/kept")
+        let history = history(keeping: .week)
+        await history.record(.test(at: now.timeIntervalSince1970 - 3 * Self.day, value: 1, apps: [.editor: 1]))
+        advanceUptime(by: 3 * Self.day)
+        await history.record(.test(at: now.timeIntervalSince1970, value: 1, apps: [kept: 1]))
+        await history.setRetention(.oneDay)
+        let samples = await history.samples(of: .test, since: now.addingTimeInterval(-3000))
+        #expect(samples.map(\.figuresByApp) == [[kept: 1]])
+        await history.close()
+        let content = try Data(contentsOf: folder.appending(path: "History.sqlite"))
+        #expect(content.contains(Data("/usr/bin/kept".utf8)))
+        #expect(!content.contains(Data("Editor.app".utf8)))
+    }
+
     private func blockFolder() throws {
         // A plain file where the folder belongs makes opening the database fail.
         try Data().write(to: folder)
+    }
+
+    private func damage(page: Int) throws {
+        let handle = try FileHandle(forWritingTo: folder.appending(path: "History.sqlite"))
+        try handle.seek(toOffset: UInt64(page * 4096))
+        try handle.write(contentsOf: Data(repeating: 0xFF, count: 4096))
+        try handle.close()
     }
 
     private func alert(at date: Date) -> RaisedAlert {
@@ -153,12 +297,19 @@ final class StoredHistoryTests {
     }
 
     private func history(keeping retention: HistoryRetention) -> StoredHistory {
-        StoredHistory(folder: folder, recentSpan: Self.recentSpan, retention: retention)
+        StoredHistory(folder: folder, recentSpan: Self.recentSpan, retention: retention) { [uptime] in
+            uptime.withLock(\.self)
+        }
+    }
+
+    private func advanceUptime(by seconds: TimeInterval) {
+        uptime.withLock { $0 += .seconds(seconds) }
     }
 
     private func record(days: Double, in history: StoredHistory) async {
         for age in stride(from: days * Self.day, through: 0, by: -60) {
             await history.record(.test(at: now.timeIntervalSince1970 - age, value: 50, apps: [.editor: 50]))
+            advanceUptime(by: 60)
         }
     }
 }

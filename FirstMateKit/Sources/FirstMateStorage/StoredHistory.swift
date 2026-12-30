@@ -12,37 +12,52 @@ public actor StoredHistory: HistoryArchive, AlertLog {
 
     private static let writeInterval: TimeInterval = 60
     private static let pruneInterval: TimeInterval = 600
+    private static let nameSweepInterval: TimeInterval = 86_400
+    /// For each detail. Enough for several minutes of single readings.
+    private static let maximumUnsavedSamples = 2_000
     private static let log = Logger(subsystem: "dev.firstmate.FirstMate", category: "history")
 
     public nonisolated let folder: URL
     private let file: URL
     private let recentSpan: TimeInterval
     private let recent: RecentHistory
+    private let uptime: @Sendable () -> ContinuousClock.Instant
+    private var clock = ClockTrust()
     private var retention: HistoryRetention
-    /// Stays true while opening fails, so that it is tried again. Having no database is not enough to go by:
-    /// that is also so when saving is off or was closed.
+    /// Stays true while opening fails, so that it is tried again, and becomes true when damage is found. Having no
+    /// database is not enough to go by: that is also so when saving is off or was closed.
     private var needsOpening = true
+    private var isDamaged = false
     /// By the date of the newest sample.
     private var lastOpening = Date.distantPast
     private var database: HistoryDatabase?
     private var thinners: [ThinnerKey: SampleThinner] = [:]
     private var unsavedSamples: [HistoryDetail: [ReadingSample]] = [:]
-    /// Alerts raised while there is no database.
+    /// Alerts raised while there is no database, or that could not be written.
     private var unsavedAlerts: [RaisedAlert] = []
     private var newestDate: Date?
     private var lastWrite = Date.distantPast
     private var lastPrune = Date.distantPast
+    private var lastNameSweep = Date.distantPast
 
-    public init(folder: URL, recentSpan: TimeInterval, retention: HistoryRetention) {
+    /// `uptime` must also advance while the Mac sleeps.
+    public init(
+        folder: URL,
+        recentSpan: TimeInterval,
+        retention: HistoryRetention,
+        uptime: @escaping @Sendable () -> ContinuousClock.Instant = { .now }
+    ) {
         self.folder = folder
         file = folder.appending(path: "History.sqlite")
         self.recentSpan = recentSpan
         self.retention = retention
+        self.uptime = uptime
         recent = RecentHistory(span: recentSpan)
     }
 
     public func record(_ sample: ReadingSample) async {
         newestDate = sample.date
+        clock.note(sample.date, at: uptime())
         await openIfNeeded()
         if database != nil {
             unsavedSamples[.everyReading, default: []].append(sample)
@@ -67,13 +82,15 @@ public actor StoredHistory: HistoryArchive, AlertLog {
 
     public func record(_ alert: RaisedAlert) async {
         await openIfNeeded()
-        if database == nil { unsavedAlerts.append(alert) } else { save([alert]) }
+        unsavedAlerts.append(alert)
+        writeAlerts()
     }
 
     public func alerts() async -> [RaisedAlert] {
         await openIfNeeded()
-        guard let database else { return unsavedAlerts.reversed() }
-        return attempt("read") { try database.alerts(since: .now.addingTimeInterval(-retention.span)) } ?? []
+        writeAlerts()
+        let saved = attempt("read") { try database?.alerts(since: .now.addingTimeInterval(-retention.span)) } ?? nil
+        return unsavedAlerts.reversed() + (saved ?? [])
     }
 
     public func setRetention(_ retention: HistoryRetention) async {
@@ -86,6 +103,7 @@ public actor StoredHistory: HistoryArchive, AlertLog {
             await openAnew()
         } else if retention.span < previous.span {
             write()
+            lastNameSweep = .distantPast
             prune()
             attempt("compact") { try database?.compact() }
         }
@@ -107,8 +125,11 @@ public actor StoredHistory: HistoryArchive, AlertLog {
         needsOpening = false
     }
 
-    private func save(_ alerts: [RaisedAlert]) {
-        for alert in alerts { attempt("write") { try database?.insert(alert) } }
+    private func writeAlerts() {
+        guard let database else { return }
+        while let alert = unsavedAlerts.first, attempt("write", { try database.insert(alert) }) != nil {
+            unsavedAlerts.removeFirst()
+        }
     }
 
     private func thin(_ sample: ReadingSample) {
@@ -122,21 +143,37 @@ public actor StoredHistory: HistoryArchive, AlertLog {
 
     private func write() {
         guard let database, let newestDate, !unsavedSamples.isEmpty else { return }
-        attempt("write") { try database.insert(unsavedSamples) }
-        unsavedSamples = [:]
         lastWrite = newestDate
-        if abs(newestDate.timeIntervalSince(lastPrune)) >= Self.pruneInterval { prune() }
+        if attempt("write", { try database.insert(unsavedSamples) }) != nil {
+            unsavedSamples = [:]
+        } else {
+            unsavedSamples = unsavedSamples.mapValues { $0.suffix(Self.maximumUnsavedSamples) }
+        }
+        // Even after a failed write, because on a full disk pruning makes room for the next one.
+        if clock.isSettled, abs(newestDate.timeIntervalSince(lastPrune)) >= Self.pruneInterval { prune() }
     }
 
     private func prune() {
         guard let database else { return }
         let now = newestDate ?? .now
-        attempt("prune") { try database.prune(keeping: retention, now: now) }
         lastPrune = now
+        attempt("prune") {
+            try database.prune(keeping: retention, now: clock.safeDate(for: now))
+            if clock.isSettled {
+                try database.deleteSamples(after: now.addingTimeInterval(ClockTrust.tolerance))
+                HistoryDatabase.removeDamaged(at: file, lastChangedBefore: now.addingTimeInterval(-retention.span))
+            }
+            if abs(now.timeIntervalSince(lastNameSweep)) >= Self.nameSweepInterval {
+                try database.deleteUnusedNames()
+                // Until the clock settles, rows that a later pruning deletes still use their names.
+                if clock.isSettled { lastNameSweep = now }
+            }
+        }
     }
 
     private func discard() {
         database = nil
+        isDamaged = false
         thinners = [:]
         unsavedSamples = [:]
         unsavedAlerts = []
@@ -160,11 +197,15 @@ public actor StoredHistory: HistoryArchive, AlertLog {
         let now = newestDate ?? .now
         guard abs(now.timeIntervalSince(lastOpening)) >= Self.writeInterval else { return }
         lastOpening = now
-        database = attempt("open") { try HistoryDatabase.openOrReplaceIfDamaged(at: file) }
+        let oldest = clock.safeDate(for: now).addingTimeInterval(-retention.span)
+        database = attempt("open") {
+            if isDamaged { try HistoryDatabase.setAside(file, keepingCopyChangedSince: oldest) }
+            isDamaged = false
+            return try HistoryDatabase.openOrReplaceIfDamaged(at: file, keepingCopyChangedSince: oldest)
+        }
         guard database != nil else { return }
         needsOpening = false
-        save(unsavedAlerts)
-        unsavedAlerts = []
+        writeAlerts()
         await recent.restore(resumeUnfinishedSlots())
     }
 
@@ -172,6 +213,7 @@ public actor StoredHistory: HistoryArchive, AlertLog {
     /// again continues the slots. Returns the samples recent enough to keep in memory.
     private func resumeUnfinishedSlots() -> [ReadingSample] {
         guard let database, let newestDate = attempt("read", { try database.newestDate() }) ?? nil else { return [] }
+        clock.noteSaved(newestDate, now: self.newestDate ?? .now)
         let start = SampleThinner.start(ofSlotAt: newestDate, length: HistoryDetail.halfHour.slot)
         let since = min(start, newestDate.addingTimeInterval(-recentSpan))
         let samples = attempt("read") { try database.samples(at: .everyReading, since: since) } ?? []
@@ -180,12 +222,20 @@ public actor StoredHistory: HistoryArchive, AlertLog {
         return samples.filter { $0.date > oldest }
     }
 
+    /// A damaged database is closed here and set aside at the next opening, when nothing uses it any more.
     @discardableResult
     private func attempt<Result>(_ task: String, _ body: () throws -> Result) -> Result? {
         do {
             return try body()
         } catch {
             Self.log.error("Could not \(task, privacy: .public) history: \(String(describing: error), privacy: .public)")
+            if (error as? SQLiteConnection.Failure)?.isDamage == true {
+                // The next sample then opens a new database at once, unless it is opening that failed.
+                if database != nil { lastOpening = .distantPast }
+                database = nil
+                needsOpening = true
+                isDamaged = true
+            }
             return nil
         }
     }

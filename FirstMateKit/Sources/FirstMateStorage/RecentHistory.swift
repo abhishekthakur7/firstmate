@@ -9,10 +9,11 @@ actor RecentHistory {
         self.span = span
     }
 
+    /// Drops samples dated later than this one, which exist if the clock was set back.
     func record(_ sample: ReadingSample) {
-        samples[sample.reading, default: []].append(sample)
         let oldest = sample.date.addingTimeInterval(-span)
-        samples[sample.reading]?.removeAll { $0.date < oldest }
+        samples[sample.reading, default: []].removeAll { $0.date < oldest || $0.date > sample.date }
+        samples[sample.reading, default: []].append(sample)
     }
 
     /// Puts saved samples, oldest first, before those already here, which are newer when opening was late.
