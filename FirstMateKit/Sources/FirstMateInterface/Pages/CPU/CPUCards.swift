@@ -49,7 +49,12 @@ struct CPUCards: View {
     private var cores: some View {
         Card("Cores", detail: reading.chipName) {
             CoreBars(reading.clusters.enumerated().map { index, cluster in
-                CoreBars.Group(id: index, color: color(of: cluster.kind), levels: cluster.cores.map { $0.total / 100 })
+                CoreBars.Group(
+                    id: index,
+                    name: wording.coreLabel(cluster.kind, count: cluster.cores.count),
+                    color: color(of: cluster.kind),
+                    levels: cluster.cores.map { $0.total / 100 }
+                )
             })
             VStack(spacing: 3) {
                 ForEach(reading.clusters, id: \.kind) { cluster in

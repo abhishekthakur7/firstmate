@@ -38,6 +38,6 @@ extension View {
             .help(entry.name)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(entry.name)
-            .accessibilityValue(entry.percentText)
+            .accessibilityValue(entry.percentText + (entry.isLow ? ", low" : ""))
     }
 }
