@@ -16,6 +16,13 @@ public struct ReadingSchedule: Equatable, Sendable {
         self.projects = projects
     }
 
+    /// For while the display is asleep. Only servers are looked for less often: history counts every reading as the
+    /// same length of time, so others that slowed down would weigh too little in its averages. A server's work is
+    /// averaged between two readings, so a much longer interval would hide short bursts and call it idle.
+    var whileAbsent: ReadingSchedule {
+        ReadingSchedule(activity: activity, sensors: sensors, projects: max(projects, .seconds(10)))
+    }
+
     public func interval(of group: ReadingGroup) -> Duration {
         switch group {
         case .activity: activity

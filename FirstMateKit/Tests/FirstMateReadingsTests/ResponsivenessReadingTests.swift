@@ -30,4 +30,14 @@ struct ResponsivenessReadingTests {
         let reading = ResponsivenessReading(date: .now, unresponsive: [unresponsive.id])
         #expect(reading.isUnresponsive(target) == expected)
     }
+
+    @Test func helpersAreLookedIntoOnlyForAppsWithoutMainProgram() {
+        let service = process(14, at: "/usr/libexec/sharingd")
+        let iPadApp = process(15, at: "/Applications/Chess.app/Wrapper/Chess.app/Chess")
+        let census = AppCensus(
+            date: .now, processes: [Self.main, Self.helper, Self.tool, Self.dock, service, iPadApp]
+        )
+        let candidates = ResponsivenessReading.candidates(in: census).map(\.id)
+        #expect(Set(candidates) == Set([Self.main, Self.tool, Self.dock, iPadApp].map(\.id)))
+    }
 }
