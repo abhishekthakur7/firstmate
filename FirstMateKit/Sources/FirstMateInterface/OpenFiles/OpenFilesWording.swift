@@ -26,8 +26,10 @@ struct OpenFilesWording {
         if report.hasEnded { return "There is nothing left to look at." }
         if report.entries.isEmpty {
             return voice.pick(
-                plain: "It belongs to the system or to another user, and macOS keeps what it has open to itself.",
-                terse: "It belongs to the system or to another user. macOS does not say what such processes have open."
+                plain: "It belongs to the system or to another user, or is protected, and macOS keeps what it has open "
+                    + "to itself.",
+                terse: "It belongs to the system or to another user, or macOS protects it. macOS does not say what "
+                    + "such processes have open."
             )
         }
         let files = report.entries.map(\.files)
@@ -43,9 +45,10 @@ struct OpenFilesWording {
         guard count > 0 else { return nil }
         let processes = count == 1 ? "1 process" : "\(count) processes"
         return voice.pick(
-            plain: "\(processes) of the system or another user \(count == 1 ? "is" : "are") missing here, because "
-                + "macOS keeps what \(count == 1 ? "it has" : "they have") open to itself.",
-            terse: "Without \(processes) of the system or another user, which macOS withholds."
+            plain: "\(processes) \(count == 1 ? "is" : "are") missing here, because macOS keeps what "
+                + "\(count == 1 ? "it has" : "they have") open to itself. It does so for processes that belong to the "
+                + "system or to another user, or that it protects.",
+            terse: "Without \(processes) of the system or another user, or protected by macOS."
         )
     }
 

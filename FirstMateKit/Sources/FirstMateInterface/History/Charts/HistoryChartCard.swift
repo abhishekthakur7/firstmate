@@ -166,7 +166,7 @@ struct HistoryChartCard<Value: Reading>: View {
             if followedApp != nil {
                 Button("Whole Mac") { refocus(in: period) { $0.letGo() } }.buttonStyle(PillButtonStyle())
             } else if restingAge != nil {
-                Button("Clear moment") { refocus(in: period) { $0.moment = nil } }.buttonStyle(PillButtonStyle())
+                Button("Clear Moment") { refocus(in: period) { $0.moment = nil } }.buttonStyle(PillButtonStyle())
             }
             SegmentedChoice(
                 selection: Binding { range } set: { navigation.chart.choose($0, now: .now) },
@@ -221,12 +221,14 @@ struct HistoryChartCard<Value: Reading>: View {
     private static func explanation(for range: HistoryRange) -> String {
         let needed = Duration.seconds(range.leastRecorded)
             .formatted(.units(allowed: [.hours], width: .wide, fractionalPart: .hide(rounded: .up)))
-        return "This chart appears once First Mate has recorded about \(needed)."
+        return "This chart needs about \(needed) of readings from the last \(range.name). "
+            + "First Mate records only while it is running and the Mac is awake."
     }
 
     private static func absence(from range: HistoryRange) -> String {
         range == .live
             ? "First Mate has no figures for it in the last \(range.name)."
-            : "History keeps only the busiest apps, and it has not saved this one in the last \(range.name)."
+            : "History keeps only the apps that used the most, "
+                + "and it has not saved this one in the last \(range.name)."
     }
 }

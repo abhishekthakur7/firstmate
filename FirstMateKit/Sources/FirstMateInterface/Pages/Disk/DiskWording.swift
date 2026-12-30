@@ -6,7 +6,10 @@ struct DiskWording {
     let voice: Voice
 
     var subtitle: String {
-        voice.pick(plain: "What is left, and who is using it", terse: "Free space, and which apps read and write")
+        voice.pick(
+            plain: "What is left, and which apps read and write",
+            terse: "Free space, and which apps read and write"
+        )
     }
 
     var freeTitle: String { voice.pick(plain: "Free space", terse: "Free") }
@@ -15,7 +18,7 @@ struct DiskWording {
     var topAppRemark: String { voice.pick(plain: "on average, over 4 minutes", terse: "Average, last 4 minutes") }
     var chartTitle: String { voice.pick(plain: "Reading and writing", terse: "Disk activity") }
     var chartUnavailable: String { "macOS does not report disk activity on this Mac." }
-    var rankingTitle: String { voice.pick(plain: "Most disk", terse: "Most disk activity") }
+    var rankingTitle: String { "Most disk activity" }
     var readingLabel: String { voice.pick(plain: "Reading", terse: "Read") }
     var writingLabel: String { voice.pick(plain: "Writing", terse: "Write") }
 
@@ -35,7 +38,7 @@ struct DiskWording {
     func opening(for verdict: DiskVerdict, free: Double?) -> Opening {
         let left = free.map { "\(size($0).text) is free. " } ?? ""
         let activity = verdict.busiest.map { "\($0.name) is reading and writing the most right now." }
-            ?? "Little is being read or written right now."
+            ?? "No app is reading or writing much right now."
         let mood = MascotState(for: MacConcern(verdict))
         return switch verdict.space {
         case .plenty: ("Plenty of storage left.", left + activity, mood)

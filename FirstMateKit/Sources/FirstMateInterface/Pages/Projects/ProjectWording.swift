@@ -13,8 +13,14 @@ struct ProjectWording {
 
     var emptyDetail: String {
         voice.pick(
-            plain: "Start one from a terminal or your editor and it will show up here, sorted by project folder.",
-            terse: "Start one from a terminal and it shows up here, grouped by project folder."
+            plain: """
+                Start one from a terminal or your editor and it will show up here, sorted by project folder. \
+                Servers inside containers are not listed.
+                """,
+            terse: """
+                Start one from a terminal and it shows up here, grouped by project folder. \
+                Servers inside containers are not listed.
+                """
         )
     }
 
@@ -40,8 +46,14 @@ struct ProjectWording {
         let servers = serverCount(projects.reduce(0) { $0 + $1.servers.count })
         let places = projects.count == 1 ? "1 project" : "\(projects.count) projects"
         return voice.pick(
-            plain: "\(total) in total. It counts toward the apps that started them.",
-            terse: "\(servers) in \(places), using \(total). Servers inside containers are not listed."
+            plain: """
+                \(total) of memory in total. It also counts toward the app that started each server. \
+                Servers inside containers are not listed.
+                """,
+            terse: """
+                \(servers) in \(places), using \(total), which also counts toward the app that started each. \
+                Servers inside containers are not listed.
+                """
         )
     }
 
@@ -133,7 +145,7 @@ struct ProjectWording {
         let frees = "Stopping \(servers.count == 1 ? "it" : "them") frees \(freed(by: servers))."
         guard scale == .full else { return frees }
         let pronoun = servers.count == 1 ? "It is" : "They are"
-        return voice.pick(plain: "\(pronoun) running but doing nothing. \(frees)", terse: frees)
+        return voice.pick(plain: "\(pronoun) running but hardly using the processor. \(frees)", terse: frees)
     }
 
     // MARK: Stopping
@@ -141,7 +153,7 @@ struct ProjectWording {
     func question(_ request: StopRequest) -> String {
         switch request.scope {
         case .server: "Stop \(request.servers.first?.server.name ?? "this server")?"
-        case .project(let name): "Stop everything in \(name)?"
+        case .project(let name): "Stop \(request.servers.count == 1 ? "the server" : "all servers") in \(name)?"
         case .idle: request.servers.count == 1 ? "Stop the idle server?" : "Stop \(servers(request)) that are idle?"
         }
     }
@@ -159,12 +171,14 @@ struct ProjectWording {
     func consequence(_ request: StopRequest) -> String {
         let extra = request.servers.reduce(0) { $0 + $1.server.processes.count - 1 }
         let stopsOnlyIdle = if case .idle = request.scope { true } else { false }
+        let pronoun = request.servers.count == 1 ? "it" : "them"
         let sentences: [String?] = [
             voice.pick(plain: "That", terse: "This") + " frees \(freed(by: request.servers)).",
             extra == 0
                 ? nil
                 : "It also ends \(voice.processCount(extra)) \(request.servers.count == 1 ? "it" : "they") started.",
-            stopsOnlyIdle ? "Servers that are working keep running." : nil,
+            "Unsaved data may be lost, and First Mate can’t start \(pronoun) again for you.",
+            stopsOnlyIdle ? "All other servers keep running." : nil,
         ]
         return sentences.compactMap(\.self).joined(separator: " ")
     }
@@ -178,13 +192,13 @@ struct ProjectWording {
 
     private func freed(by servers: [ServerStatus]) -> String {
         let ports = Set(servers.flatMap(\.server.ports)).sorted().map { String($0) }
-        let memory = memory(.total(of: servers.map(\.memory)))
+        let memory = MeasuredValue.total(of: servers.map(\.memory))
         let named = switch ports.count {
         case 1: "port \(ports[0])"
         case ...4: "ports \(ports.formatted(.list(type: .and)))"
         default: "\(ports.count) ports"
         }
-        return "\(memory) and \(named)"
+        return memory.value == nil ? named : "\(self.memory(memory)) and \(named)"
     }
 
     private func serverCount(_ count: Int) -> String {

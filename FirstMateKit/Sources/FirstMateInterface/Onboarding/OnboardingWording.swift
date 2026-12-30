@@ -12,7 +12,7 @@ struct OnboardingWording {
         case .look: voice.pick(plain: "How should it look?", terse: "Choose a look")
         case .permissions: voice.pick(plain: "A few things to ask for.", terse: "A few permissions")
         case .menuBar: voice.pick(plain: "What should sit in the menu bar?", terse: "Choose what the menu bar shows")
-        case .finish: voice.pick(plain: "That's everything.", terse: "All set")
+        case .finish: voice.pick(plain: "That’s everything.", terse: "All set")
         }
     }
 
@@ -41,12 +41,18 @@ struct OnboardingWording {
             )
         case .permissions:
             voice.pick(
-                plain: "Say yes to what you find useful. You can change any of it later in Settings.",
-                terse: "Each one switches on a single feature. Skip any of them and change your mind later in Settings."
+                plain: """
+                    Say yes to what you find useful. First Mate works without the rest. You can allow more later in \
+                    Settings, or turn any off in System Settings.
+                    """,
+                terse: """
+                    Each one switches on a single feature, and all are optional. Allow them later in Settings, or turn \
+                    them off in System Settings.
+                    """
             )
         case .menuBar:
             voice.pick(
-                plain: "Pick the readings you care about. Click them any time for the full story.",
+                plain: "Pick the readings you care about. Click them in the menu bar any time for the full story.",
                 terse: "The menu bar above is already showing your choice."
             )
         case .finish where sendsNotifications:
@@ -102,8 +108,8 @@ struct OnboardingWording {
                 .init(name: $0.0, amount: memory.amount($0.1 * megabyte).text, size: $0.1 / 820)
             },
             note: """
-                The same goes for processor, disk, network, graphics and battery. \
-                Open an app whenever you want to see each process.
+                This example is memory. The same goes for processor, disk, network, graphics and battery. \
+                Open an app to see each process.
                 """
         )
     }

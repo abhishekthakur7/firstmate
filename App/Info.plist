@@ -27,7 +27,7 @@
 	<key>LSMinimumSystemVersion</key>
 	<string>26.0</string>
 	<key>NSAudioCaptureUsageDescription</key>
-	<string>First Mate uses this to change the volume of one app at a time. The sound passes through and is never saved.</string>
+	<string>First Mate uses this to set the volume of each app separately. The sound passes through and is never saved.</string>
 	<key>NSLocationUsageDescription</key>
 	<string>macOS needs this before First Mate can show the name of your Wi-Fi network. Your position is never read.</string>
 </dict>

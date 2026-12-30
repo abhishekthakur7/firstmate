@@ -31,7 +31,8 @@ enum Glossary {
     ]
 
     private static let load =
-        "How many jobs were running or waiting for the processor, averaged over the last 1, 5 and 15 minutes."
+        "How many jobs were running or waiting for the processor, on average. A single figure covers the last minute, "
+            + "and three cover the last 1, 5 and 15 minutes."
     private static let user = "Work done by apps and the tools they start."
     private static let processor = "Share of one core. An app that keeps several cores busy goes past 100%."
     private static let cached = "Files kept close at hand. macOS gives the room back when an app needs it."

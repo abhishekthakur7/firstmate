@@ -68,7 +68,7 @@ private struct MemoryTab: View {
         switch verdict {
         case .comfortable: "Enough to go around."
         case .tight: "Your Mac is squeezing things to fit."
-        case .short: "Nearly full. Something should go."
+        case .short: "Nearly full. Quit an app to free some."
         case .unknown: "macOS did not say how tight it is."
         }
     }

@@ -9,7 +9,8 @@ extension NativeTheme {
                     Circle().fill(figure.color).frame(width: 7, height: 7)
                     Text(figure.name)
                     Spacer(minLength: 16)
-                    Text("\(Text(figure.value).fontWeight(.semibold))\(figure.peak.map { " · peak \($0)" } ?? "")")
+                    let average = figure.peak == nil ? "" : "avg ", peak = figure.peak.map { ", peak \($0)" } ?? ""
+                    Text("\(average)\(Text(figure.value).fontWeight(.semibold))\(peak)")
                 }
             }
         }

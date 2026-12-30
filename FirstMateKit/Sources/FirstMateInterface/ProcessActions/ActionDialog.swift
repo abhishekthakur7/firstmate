@@ -56,7 +56,9 @@ struct ActionDialog: View {
     private func forceQuitChoice(for target: ActionTarget) -> [Dialog.Choice] {
         guard actions.isAllowed(.forceQuit, on: target) else { return [] }
         return [
-            Dialog.Choice(ProcessAction.forceQuit.title, role: .alternative) { actions.request(.forceQuit, on: target) },
+            Dialog.Choice(ProcessAction.forceQuit.title + "…", role: .alternative) {
+                actions.request(.forceQuit, on: target)
+            },
         ]
     }
 }

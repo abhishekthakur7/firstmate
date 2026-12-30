@@ -37,7 +37,7 @@ struct MemoryWording {
         let mood = MascotState(for: MacConcern(verdict))
         return switch verdict {
         case .comfortable where reading.usedPercent < 60:
-            ("Plenty of memory left.", "There is room for several more apps.", mood)
+            ("Plenty of memory left.", "\(used) is in use.", mood)
         case .comfortable:
             ("Memory is doing fine.", "\(used) is in use, and your Mac is not short of room.", mood)
         case .tight(let app?):
@@ -45,9 +45,13 @@ struct MemoryWording {
         case .tight(nil):
             ("Memory is getting full.", "Several apps are sharing it. Your Mac still copes.", mood)
         case .short(let app?):
-            ("\(app.app.name) is filling your memory.", holding(app) + " Quitting it should free most of that.", mood)
+            (
+                "\(app.app.name) is filling your memory.",
+                "Memory is nearly full. \(holding(app)) Quitting it should free most of that.",
+                mood
+            )
         case .short(nil):
-            ("Memory is nearly full.", "Several apps are sharing it. Quit one you don't need.", mood)
+            ("Memory is nearly full.", "Several apps are sharing it. Quit one you don’t need.", mood)
         case .unknown:
             ("\(used) is in use.", "macOS did not say whether that is a strain.", mood)
         }
@@ -63,7 +67,10 @@ struct MemoryWording {
         case .comfortable: voice.pick(plain: "Enough to go around.", terse: "Enough to go around.")
         case .tight: voice.pick(plain: "Your Mac is squeezing things to fit.", terse: "Getting tight.")
         case .short:
-            voice.pick(plain: "Nearly full. Something should go.", terse: "Not enough to go around. Quit an app to free some.")
+            voice.pick(
+                plain: "Nearly full. Quit an app to free some.",
+                terse: "Not enough to go around. Quit an app to free some."
+            )
         case .unknown: ""
         }
         return voice.pick(plain: remark, terse: "of \(wholeAmount(total).text). \(remark)")
@@ -74,7 +81,7 @@ struct MemoryWording {
         case .normal: "Normal"
         case .high: "High"
         case .critical: "Critical"
-        case nil: "–"
+        case nil: "Not reported"
         }
     }
 

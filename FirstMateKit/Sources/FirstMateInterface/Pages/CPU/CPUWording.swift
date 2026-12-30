@@ -19,15 +19,19 @@ struct CPUWording {
         let mood = MascotState(for: MacConcern(verdict))
         return switch verdict {
         case .steady:
-            ("All steady.", "Nothing needs your attention.", mood)
+            ("The processor has an easy job.", "It has plenty to spare.", mood)
         case .appWorkingHard(let app):
             ("\(app.name) is working hard.", "Your Mac can handle it.", mood)
         case .busy:
-            ("Your Mac is busy.", "Several apps are sharing the work.", mood)
+            ("Your Mac is busy.", "Several apps are sharing the work, or macOS is doing much of it.", mood)
         case .overloaded(let app?):
             ("\(app.name) is working hard.", "Your Mac has little to spare, so other apps may feel slow.", mood)
         case .overloaded(nil):
-            ("Your Mac is working flat out.", "Several apps are sharing the work, and some may feel slow.", mood)
+            (
+                "Your Mac is close to its limit.",
+                "Several apps are sharing the work, or macOS is doing much of it. Some apps may feel slow.",
+                mood
+            )
         }
     }
 
@@ -59,6 +63,10 @@ struct CPUWording {
         case .performance: voice.pick(plain: "\(count) fast cores", terse: "\(count) performance")
         case .efficiency: voice.pick(plain: "\(count) efficient cores", terse: "\(count) efficiency")
         }
+    }
+
+    func coresDetail(chipName: String, givesTopSpeeds: Bool) -> String {
+        givesTopSpeeds ? "\(chipName), top speeds" : chipName
     }
 
     func topSpeed(_ gigahertz: Double) -> String {

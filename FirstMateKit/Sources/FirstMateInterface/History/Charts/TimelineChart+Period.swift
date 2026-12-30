@@ -20,7 +20,7 @@ extension TimelineChart {
             valueLabel: valueLabel,
             marks: marks,
             restingAge: restingAge,
-            momentTitle: { period.name(of: period.end.addingTimeInterval(-$0), in: voice, joinedBy: " at ") },
+            momentTitle: { period.name(of: period.end.addingTimeInterval(-$0), in: voice, joinedBy: " around ") },
             onPoint: onPoint
         )
     }

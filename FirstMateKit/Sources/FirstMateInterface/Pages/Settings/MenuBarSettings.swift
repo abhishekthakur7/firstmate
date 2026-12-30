@@ -31,8 +31,8 @@ struct MenuBarSettings: View {
         .init(
             "Style",
             note: theme.voice.pick(
-                plain: "Mini graphs, numbers, compact or one icon.",
-                terse: "The icon changes when a reading needs attention."
+                plain: "Just the cat shows no figures, but looks startled when a chosen reading needs attention.",
+                terse: "The icon changes when a chosen reading needs attention."
             ),
             obstacle: reason(for: preferences.displayObstacle),
             kind: .pictures

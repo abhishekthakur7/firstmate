@@ -170,11 +170,11 @@ struct AppTable<Figures: Summable>: View {
                 + "\(matching.formatted()) matching \(matching == 1 ? "process" : "processes")"
         }
         let apps = listed(apps)
-        let processes = apps.reduce(0) { $0 + $1.processes.count }.formatted()
+        let processes = theme.voice.processCount(apps.reduce(0) { $0 + $1.processes.count })
         let others = apps.count { $0.app != .macOS }
         return theme.voice.pick(
-            plain: "\(others) apps\(others < apps.count ? " and macOS" : ""), \(processes) processes",
-            terse: "\(apps.count) apps, \(processes) processes"
+            plain: "\(others) \(others == 1 ? "app" : "apps")\(others < apps.count ? " and macOS" : ""), \(processes)",
+            terse: "\(apps.count) \(apps.count == 1 ? "app" : "apps"), \(processes)"
         )
     }
 

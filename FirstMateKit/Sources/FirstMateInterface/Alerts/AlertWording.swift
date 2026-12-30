@@ -44,10 +44,16 @@ struct AlertWording {
             return "\(holder.name) is holding \(memory(footprint)). Quitting it should free most of that."
         case .memoryPressure(_, nil, _):
             return "Several apps are sharing it. Quitting one you are not using should help."
-        case .heavyWriting, .heavyTraffic:
+        case .heavyWriting:
             return voice.pick(
                 plain: "Open First Mate to see whether it is still going.",
                 terse: "Your limit is \(storage(alert.limit)) in \(within(alert.window))."
+            )
+        case .heavyTraffic:
+            return voice.pick(
+                plain: "That is downloads and uploads together. Open First Mate to see whether it is still going.",
+                terse: "Downloads and uploads together. "
+                    + "Your limit is \(storage(alert.limit)) in \(within(alert.window))."
             )
         case .lowDiskSpace(let free, let total):
             return "Only \(storage(free)) of \(storage(total)) is free. Emptying the Trash is a quick first step."
@@ -69,12 +75,12 @@ struct AlertWording {
         case .busyProcessor(let app, _):
             return voice.pick(
                 plain: "\(app.name) kept the processor busy for \(duration(alert.window)).",
-                terse: "\(app.name) kept the CPU busy"
+                terse: "\(app.name) kept the CPU busy for \(duration(alert.window))"
             )
         case .growingMemory(let app, let growth, _):
             return voice.pick(
                 plain: "\(app.name) grew by \(memory(growth)) in \(within(alert.window)).",
-                terse: "\(app.name) grew by \(memory(growth))"
+                terse: "\(app.name) grew by \(memory(growth)) in \(within(alert.window))"
             )
         case .memoryPressure(let pressure, let holder, let footprint):
             let holding = holder.map { " \($0.name) was holding \(memory(footprint))." } ?? ""
@@ -85,12 +91,12 @@ struct AlertWording {
         case .heavyWriting(let app, let bytes):
             return voice.pick(
                 plain: "\(app.name) wrote \(storage(bytes)) in \(within(alert.window)).",
-                terse: "\(app.name) wrote \(storage(bytes))"
+                terse: "\(app.name) wrote \(storage(bytes)) in \(within(alert.window))"
             )
         case .heavyTraffic(let app, let bytes):
             return voice.pick(
                 plain: "\(app.name) moved \(storage(bytes)) in \(within(alert.window)).",
-                terse: "\(app.name) transferred \(storage(bytes))"
+                terse: "\(app.name) transferred \(storage(bytes)) in \(within(alert.window))"
             )
         case .lowDiskSpace(let free, _):
             return voice.pick(
@@ -123,13 +129,13 @@ struct AlertWording {
 
     var snoozesTitle: String { "Silenced alerts" }
 
-    var snoozesNote: String { "Not Today silences one alert for one app until tomorrow." }
+    var snoozesNote: String { "Not Today silences one kind of alert for one app until midnight." }
 
     func snoozeTitle(_ snooze: AlertSnoozes.Snooze) -> String {
         "“\(ruleTitle(snooze.kind))” alerts for \(snooze.app.name)"
     }
 
-    var snoozeEnd: String { "Until tomorrow" }
+    var snoozeEnd: String { "Until midnight" }
 
     var undoSnooze: String { voice.pick(plain: "Alert me again", terse: "Undo") }
 
@@ -156,10 +162,10 @@ struct AlertWording {
     func ruleNote(_ rule: AlertRule) -> String {
         switch rule.kind {
         case .busyProcessor: "An app averages more than the limit for \(duration(rule.window))."
-        case .growingMemory: "An app keeps taking more."
+        case .growingMemory: "An app’s memory grows by more than the limit."
         case .memoryPressure: "The Mac itself runs short."
         case .heavyWriting: "An app writes more than the limit."
-        case .lowDiskSpace: "The startup disk runs low on space."
+        case .lowDiskSpace: "Free space on the startup disk drops below the limit."
         case .heavyTraffic: "An app transfers more than the limit."
         }
     }
@@ -172,7 +178,7 @@ struct AlertWording {
         case .memoryPressure: ("Tell me when memory pressure becomes", nil)
         case .heavyWriting: ("Tell me when an app writes more than", "within")
         case .lowDiskSpace: ("Tell me when free space on the startup disk drops below", nil)
-        case .heavyTraffic: ("Tell me when an app moves more than", "within")
+        case .heavyTraffic: ("Tell me when an app moves more than", "over the network within")
         }
     }
 

@@ -23,7 +23,7 @@ struct PeriodRanking: View {
             // Keeps its size, so the page does not move under the pointer.
             whole.hidden().overlay(alignment: .top) {
                 ranking(
-                    "Busiest at that moment",
+                    figure.rankingTitle,
                     subtitle: apps.period.name(of: sample.date, in: theme.voice, joinedBy: ", around "),
                     entries: self.entries(of: AppRanking(of: [sample]), atMost: max(entries.count, 1))
                 )
@@ -43,7 +43,7 @@ struct PeriodRanking: View {
             subtitle: subtitle,
             entries: entries,
             color: figure.color,
-            emptyText: theme.voice.pick(plain: "No app was doing anything.", terse: "No app activity")
+            emptyText: theme.voice.pick(plain: "No app used any.", terse: "None")
         )
     }
 

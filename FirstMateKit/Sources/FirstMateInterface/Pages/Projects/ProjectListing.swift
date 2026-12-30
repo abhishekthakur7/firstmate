@@ -78,7 +78,7 @@ struct ProjectListing: View {
         let isDatabase = server.isDatabase
         return ProjectList.Port(
             port,
-            label: (isDatabase ? "Copy address of port " : "Open port ") + String(port),
+            label: isDatabase ? "Copy address of port \(String(port))" : "Open port \(String(port)) in browser",
             note: (isDatabase ? "Copy " : "Open ") + address,
             perform: { if isDatabase { NSPasteboard.copy(address) } else { open(address) } },
             menuItems: menuItems(for: port, of: server)

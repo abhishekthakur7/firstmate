@@ -10,7 +10,7 @@ struct SensorWording {
     }
     var chartTitle: String { "CPU temperature" }
     var seriesName: String { "Hottest spot" }
-    var chartUnavailable: String { "This Mac does not report its processor's temperature." }
+    var chartUnavailable: String { "First Mate does not know where this chip reports its temperature." }
     var powerTitle: String { voice.pick(plain: "Electricity", terse: "Electrical") }
 
     // MARK: Verdict
@@ -52,7 +52,7 @@ struct SensorWording {
 
     func temperaturesNote(for verdict: SensorVerdict, in reading: SensorReading) -> String {
         let note = voice.pick(
-            plain: "Up to about \(HeatLevel.highestNormal.temperatureText) is normal under heavy load.",
+            plain: "Up to about \(HeatLevel.highestNormal.temperatureText) is normal for the chip under heavy load.",
             terse: summary(of: verdict, in: reading)
         )
         guard reading.fans.isEmpty else { return note }
@@ -107,7 +107,7 @@ struct SensorWording {
     }
 
     var fanNote: String? {
-        voice == .plain ? "macOS runs the fans, this only reads them." : nil
+        voice == .plain ? "macOS runs the fans. First Mate only reads their speed." : nil
     }
 
     private func fanSentence(_ fans: [Fan]) -> String? {

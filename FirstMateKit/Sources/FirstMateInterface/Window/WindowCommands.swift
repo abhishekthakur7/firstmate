@@ -22,7 +22,7 @@ public struct WindowCommands: Commands {
             Button("Settings…") { show(Page.settingsID) }.keyboardShortcut(",")
         }
         CommandGroup(replacing: .importExport) {
-            Button("Export Share Card…") {
+            Button("Share Picture of Readings…") {
                 openWindow(id: MainWindow.id)
                 sharing.openCard()
             }
@@ -47,7 +47,7 @@ public struct WindowCommands: Commands {
                     .keyboardShortcut(numberKey.map { KeyboardShortcut(KeyEquivalent(Character("\($0)"))) })
             }
             Divider()
-            Toggle("macOS Processes", isOn: $listsMacOS).keyboardShortcut("p", modifiers: [.command, .option])
+            Toggle("Show macOS Processes", isOn: $listsMacOS).keyboardShortcut("p", modifiers: [.command, .option])
             Button(navigation.showsSidebar ? "Hide Sidebar" : "Show Sidebar") { navigation.showsSidebar.toggle() }
                 .keyboardShortcut("s", modifiers: [.command, .control])
             Divider()
