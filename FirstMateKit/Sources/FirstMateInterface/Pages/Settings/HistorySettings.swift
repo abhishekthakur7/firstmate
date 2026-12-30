@@ -38,7 +38,9 @@ struct HistorySettings: View {
     private var lines: [SettingsSection.Line] {
         let saving = SettingsSection.Line(
             theme.voice.pick(plain: "Remember readings", terse: "Keep history"),
-            note: isSaving ? "Saved on this Mac, for the longer charts." : "Off. Charts show the last 4 minutes only."
+            note: isSaving
+                ? "Saved on this Mac, for the longer charts."
+                : "Off. Charts show the last 4 minutes only, and alerts are kept only until First Mate quits."
         ) {
             Toggle("Keep history", isOn: Binding { isSaving } set: { choose($0 ? .standard : .off) })
                 .toggleStyle(.switch)

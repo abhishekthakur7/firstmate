@@ -38,7 +38,7 @@ public actor AlertMonitor {
                 let samples = await history.samples(of: Value.id, since: reading.date.addingTimeInterval(-span)).samples
                 watch.resume(kind, from: samples)
             }
-            if Value.id == MemoryReading.id { watch.resume(from: await log.alerts(), at: reading.date) }
+            if Value.id == MemoryReading.id { watch.resume(from: await log.alerts().alerts, at: reading.date) }
         }
         for alert in watch.observe(reading) {
             await log.record(alert)

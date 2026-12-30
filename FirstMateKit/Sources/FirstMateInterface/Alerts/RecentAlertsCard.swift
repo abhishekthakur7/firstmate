@@ -14,9 +14,12 @@ struct RecentAlertsCard: View {
     var body: some View {
         let wording = AlertWording(voice: theme.voice)
         Card(wording.listTitle, accessory: showAll(wording)) {
-            if let recent = alerts.recent {
+            if let logged = alerts.logged {
+                let recent = logged.alerts
                 if recent.isEmpty {
-                    let reason = EmptyAlertLog(rules: alerts.rules, retention: history.retention)
+                    let reason = EmptyAlertLog(
+                        rules: alerts.rules, retention: history.retention, isUnreadable: logged.isUnreadable
+                    )
                     VStack(spacing: 2) {
                         Text(wording.emptyTitle(reason)).font(theme.typography.label)
                         Text(wording.emptyDetail(reason))

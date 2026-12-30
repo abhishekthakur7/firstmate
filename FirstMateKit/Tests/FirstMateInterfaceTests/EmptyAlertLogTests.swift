@@ -4,14 +4,18 @@ import Testing
 
 struct EmptyAlertLogTests {
     @Test(arguments: [
-        ([false, false], .week, .alertsOff),
+        // Alerts that cannot be read may exist, whatever is on now.
+        ([false, false], .week, true, .unreadable),
+        ([false, false], .week, false, .alertsOff),
         // Turning history on would not bring any alerts.
-        ([false, false], .off, .alertsOff),
-        ([true, false], .off, .historyOff),
-        ([true, false], .week, .nothingKept(.week)),
-    ] as [([Bool], HistoryRetention, EmptyAlertLog)])
-    func reasonIsWhatKeepsAlertsFromBeingListed(areOn: [Bool], retention: HistoryRetention, expected: EmptyAlertLog) {
+        ([false, false], .off, false, .alertsOff),
+        ([true, false], .off, false, .historyOff),
+        ([true, false], .week, false, .nothingKept(.week)),
+    ] as [([Bool], HistoryRetention, Bool, EmptyAlertLog)])
+    func reasonIsWhatKeepsAlertsFromBeingListed(
+        areOn: [Bool], retention: HistoryRetention, isUnreadable: Bool, expected: EmptyAlertLog
+    ) {
         let rules = zip(AlertKind.allCases, areOn).map { AlertRule($0, isOn: $1, limit: 1, window: 0) }
-        #expect(EmptyAlertLog(rules: rules, retention: retention) == expected)
+        #expect(EmptyAlertLog(rules: rules, retention: retention, isUnreadable: isUnreadable) == expected)
     }
 }

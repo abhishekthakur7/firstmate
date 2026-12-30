@@ -96,20 +96,20 @@ final class StoredHistoryTests {
         let history = history(keeping: .twoDays)
         for age in [3, 1.5, 0.5] { await history.record(alert(at: now.addingTimeInterval(-age * Self.day))) }
         // Newest first, without the one older than the retention.
-        #expect(await history.alerts().map { now.timeIntervalSince($0.date) < Self.day } == [true, false])
+        #expect(await history.alerts().alerts.map { now.timeIntervalSince($0.date) < Self.day } == [true, false])
 
         await history.setRetention(.oneDay)
         await history.setRetention(.week)
-        #expect(await history.alerts().count == 1)
+        #expect(await history.alerts().alerts.count == 1)
 
         await history.setRetention(.off)
-        #expect(await history.alerts().isEmpty)
+        #expect(await history.alerts().alerts.isEmpty)
         await history.record(alert(at: now))
-        #expect(await history.alerts().count == 1)
+        #expect(await history.alerts().alerts.count == 1)
         await history.setRetention(.oneDay)
-        #expect(await history.alerts().count == 1)
+        #expect(await history.alerts().alerts.count == 1)
         await history.clear()
-        #expect(await history.alerts().isEmpty)
+        #expect(await history.alerts().alerts.isEmpty)
     }
 
     @Test(arguments: [(secondsLater: 30.0, opens: false), (90, true), (-3600, true)])
@@ -127,9 +127,11 @@ final class StoredHistoryTests {
         try blockFolder()
         await history.record(.test(at: now.timeIntervalSince1970, value: 5))
         #expect(await isUnreadable(history, since: Self.day))
+        #expect(await history.alerts().isUnreadable)
         #expect(await !isUnreadable(history, since: Self.recentSpan))
         await history.setRetention(.off)
         #expect(await !isUnreadable(history, since: Self.day))
+        #expect(await !history.alerts().isUnreadable)
     }
 
     @Test func failedReadIsNoEmptyHistory() async throws {
@@ -178,7 +180,7 @@ final class StoredHistoryTests {
         await history.record(.test(at: start + 600, value: 5))
         await history.close()
         let afterRelaunch = self.history(keeping: .week)
-        #expect(await afterRelaunch.alerts().count == 1)
+        #expect(await afterRelaunch.alerts().alerts.count == 1)
         let saved = await afterRelaunch.samples(of: .test, since: now.addingTimeInterval(-7 * Self.day)).samples
         #expect(saved.allSatisfy { now.timeIntervalSince($0.date) < Self.day })
     }

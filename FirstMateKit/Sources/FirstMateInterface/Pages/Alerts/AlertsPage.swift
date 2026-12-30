@@ -34,13 +34,17 @@ struct AlertsPage: View {
                     AlertList(snoozes.map { entry(for: $0, wording) })
                 }
             }
-            if let recent = alerts.recent {
-                if recent.isEmpty {
-                    emptyState(EmptyAlertLog(rules: alerts.rules, retention: history.retention), wording)
-                        .padding(.top, 60)
+            if let logged = alerts.logged {
+                if logged.alerts.isEmpty {
+                    let reason = EmptyAlertLog(
+                        rules: alerts.rules, retention: history.retention, isUnreadable: logged.isUnreadable
+                    )
+                    emptyState(reason, wording).padding(.top, 60)
                 } else {
-                    Card(wording.logTitle, detail: wording.logNote(keeping: history.retention)) {
-                        RaisedAlertList(alerts: recent)
+                    let note = logged.isUnreadable
+                        ? wording.unreadableLogNote : wording.logNote(keeping: history.retention)
+                    Card(wording.logTitle, detail: note) {
+                        RaisedAlertList(alerts: logged.alerts)
                     }
                 }
             }
@@ -52,7 +56,7 @@ struct AlertsPage: View {
         let settings = TitledAction(title: wording.openSettings) { navigation.show(Page.settingsID) }
         let action: TitledAction? = switch reason {
         case .alertsOff, .historyOff: settings
-        case .nothingKept: nil
+        case .unreadable, .nothingKept: nil
         }
         return EmptyState(
             mascot: .asleep,

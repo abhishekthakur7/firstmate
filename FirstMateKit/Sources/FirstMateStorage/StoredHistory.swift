@@ -93,11 +93,16 @@ public actor StoredHistory: HistoryArchive, AlertLog {
         writeAlerts()
     }
 
-    public func alerts() async -> [RaisedAlert] {
+    public func alerts() async -> AlertExcerpt {
         await openIfNeeded()
         writeAlerts()
-        let saved = attempt("read") { try database?.alerts(since: .now.addingTimeInterval(-retention.span)) } ?? nil
-        return unsavedAlerts.reversed() + (saved ?? [])
+        let unsaved = Array(unsavedAlerts.reversed())
+        guard let database else { return needsOpening ? .unreadable(stillInMemory: unsaved) : .read(unsaved) }
+        let oldest = Date.now.addingTimeInterval(-retention.span)
+        guard let saved = attempt("read", { try database.alerts(since: oldest) }) else {
+            return .unreadable(stillInMemory: unsaved)
+        }
+        return .read(unsaved + saved)
     }
 
     public func setRetention(_ retention: HistoryRetention) async {

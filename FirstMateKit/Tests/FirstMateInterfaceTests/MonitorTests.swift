@@ -164,7 +164,7 @@ private actor RequestedHistory: HistoryStore, AlertLog {
 
     func record(_ alert: RaisedAlert) {}
 
-    func alerts() -> [RaisedAlert] { [] }
+    func alerts() -> AlertExcerpt { .read([]) }
 }
 
 private nonisolated struct NoProcesses: ProcessLister {

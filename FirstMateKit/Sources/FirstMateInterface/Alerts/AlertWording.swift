@@ -108,6 +108,8 @@ struct AlertWording {
 
     func emptyTitle(_ reason: EmptyAlertLog) -> String {
         switch reason {
+        case .unreadable:
+            voice.pick(plain: "First Mate can’t read its saved alerts.", terse: "Saved alerts unreadable")
         case .alertsOff: voice.pick(plain: "All alerts are off.", terse: "All alerts are off")
         case .historyOff, .nothingKept: voice.pick(plain: "No alerts to show.", terse: "No alerts to show")
         }
@@ -115,6 +117,7 @@ struct AlertWording {
 
     func emptyDetail(_ reason: EmptyAlertLog) -> String {
         switch reason {
+        case .unreadable: "They are kept with the history, which could not be read. First Mate will try again."
         case .alertsOff: "You can turn on the ones you want in Settings."
         case .historyOff: "\(logNote(keeping: .off)) You can turn it on in Settings."
         case .nothingKept(let retention): logNote(keeping: retention)
@@ -133,6 +136,9 @@ struct AlertWording {
     }
 
     var logTitle: String { "All alerts" }
+
+    /// For a list that holds only the alerts not saved yet, because the saved ones could not be read.
+    var unreadableLogNote: String { "First Mate can’t read its saved alerts, and will try again." }
 
     func logNote(keeping retention: HistoryRetention) -> String {
         retention == .off
