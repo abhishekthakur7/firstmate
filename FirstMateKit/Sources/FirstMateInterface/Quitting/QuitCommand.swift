@@ -40,10 +40,8 @@ public final class QuitCommand {
         )
         alert.addButton(withTitle: "Quit")
         alert.addButton(withTitle: "Cancel")
-        // AppKit would otherwise refuse to quit for a logout or an update until the question is answered.
-        alert.window.preventsApplicationTerminationWhenModal = false
         // The popover does not bring First Mate to the front, and Return and Escape have to reach the alert.
         NSApplication.shared.activate()
-        return alert.runModal() == .alertFirstButtonReturn
+        return alert.runQuittableModal() == .alertFirstButtonReturn
     }
 }

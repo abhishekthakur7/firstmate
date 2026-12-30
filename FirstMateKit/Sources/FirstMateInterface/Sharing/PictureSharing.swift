@@ -88,7 +88,7 @@ public final class PictureSharing {
         let alert = NSAlert()
         alert.messageText = "First Mate can’t draw the picture."
         alert.informativeText = "Try again in a moment."
-        alert.runModal()
+        alert.runQuittableModal()
     }
 
     private func gpuHistory(at date: Date) async -> [HistoryPeriod: PeriodSummary] {
@@ -104,6 +104,8 @@ public final class PictureSharing {
             timeZone: .current, calendar: Calendar(identifier: .gregorian)
         ))
         panel.nameFieldStringValue = "First Mate \(time)"
+        // AppKit otherwise refuses to quit for a logout or an update while the panel is open.
+        panel.preventsApplicationTerminationWhenModal = false
         let answer = if let window = NSApplication.shared.keyWindow {
             await panel.beginSheetModal(for: window)
         } else {
@@ -114,7 +116,7 @@ public final class PictureSharing {
             try picture.png.write(to: file)
             return true
         } catch {
-            NSAlert(error: error).runModal()
+            NSAlert(error: error).runQuittableModal()
             return false
         }
     }
