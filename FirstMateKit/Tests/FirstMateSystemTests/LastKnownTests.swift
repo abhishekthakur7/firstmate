@@ -40,8 +40,9 @@ private final class HungDrive: Sendable {
 
     func answer(_ answer: Int) -> Int {
         started.withLock { $0 += 1 }
-        // Gives up after a second, so that a caller stuck on the drive fails the test instead of hanging it.
-        _ = reconnected.wait(timeout: .now() + 1)
+        // Gives up in the end, so that a caller stuck on the drive fails the test instead of hanging it. That is
+        // far longer than a busy machine holds a test up, which on a shared runner has been over a second.
+        _ = reconnected.wait(timeout: .now() + 30)
         return answer
     }
 
