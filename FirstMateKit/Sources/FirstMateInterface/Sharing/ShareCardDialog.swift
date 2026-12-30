@@ -24,7 +24,7 @@ struct ShareCardDialog: View {
             choices: [
                 .init("Cancel", role: .cancel) { sharing.closeCard() },
                 .init("Copy", role: .other) {
-                    picture.copy()
+                    sharing.copy(picture)
                     sharing.closeCard()
                 },
                 .init("Save…", role: .standard) {
@@ -68,5 +68,6 @@ private struct ShareCardSheet: ViewModifier {
                 ShareCardDialog(card: card, sharing: sharing, startingWith: scheme).look(look)
             }
         }
+        .overlay(alignment: .bottom) { CopiedNotice(isShown: sharing.hasJustCopied).padding(.bottom, 24) }
     }
 }

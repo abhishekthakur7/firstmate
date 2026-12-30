@@ -7,6 +7,6 @@ struct MenuBarStep: View {
 
     var body: some View {
         MenuBarSetup(preview: choices.preview, readings: choices.readings, styles: choices.styles(examples: examples))
-            .onAppear { examples = choices.examples() }
+            .task { await choices.gatherExamples(into: $examples) }
     }
 }

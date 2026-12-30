@@ -13,13 +13,22 @@ public final class ActionFlow {
         case confirm(ProcessAction, ActionTarget)
         case stop(StopRequest)
         case report(ProcessAction, ActionTarget, ActionOutcome)
-        case openFiles(ActionTarget, OpenFilesReport)
+        /// Without a report while First Mate is still looking.
+        case openFiles(ActionTarget, OpenFilesReport?)
 
         var target: ActionTarget? {
             switch self {
             case .confirm(_, let target), .report(_, let target, _): target
             case .stop, .openFiles: nil
             }
+        }
+
+        var isReport: Bool {
+            if case .report = self { true } else { false }
+        }
+
+        func showsOpenFiles(of target: ActionTarget) -> Bool {
+            if case .openFiles(let shown, _) = self { shown.id == target.id } else { false }
         }
     }
 
@@ -33,8 +42,8 @@ public final class ActionFlow {
     var isPointerOnCulprit = false
     /// When a culprit last quit at the user's request.
     private(set) var culpritQuitDate: Date?
-    /// Reports that arrived while another prompt was open.
-    private var queuedReports: [Prompt] = []
+    /// Prompts that came up while another one was open.
+    private var queue: [Prompt] = []
 
     public init(actions: ProcessActions, openFiles: OpenFilesSurvey) {
         self.actions = actions
@@ -43,6 +52,16 @@ public final class ActionFlow {
 
     func isAllowed(_ action: ProcessAction, on target: ActionTarget) -> Bool {
         underway[target.id] == nil && actions.rules.refusal(of: action, on: target) == nil
+    }
+
+    /// Whether an action is underway that can bring another app to the front.
+    var canSwitchApps: Bool {
+        underway.values.contains { action in
+            switch action {
+            case .quit, .forceQuit, .restart: true
+            case .pause, .resume: false
+            }
+        }
     }
 
     /// True from the moment the pointer is on Quit until the culprit has quit or the user has cancelled.
@@ -97,25 +116,44 @@ public final class ActionFlow {
     }
 
     func showOpenFiles(of target: ActionTarget) {
-        Task { show(.openFiles(target, await openFiles.report(on: target))) }
+        let isShown = prompt?.showsOpenFiles(of: target) == true || queue.contains { $0.showsOpenFiles(of: target) }
+        guard !isShown else { return }
+        show(.openFiles(target, nil))
+        look(atOpenFilesOf: target)
     }
 
     func lookAgain(atOpenFilesOf target: ActionTarget) {
+        prompt = .openFiles(target, nil)
+        look(atOpenFilesOf: target)
+    }
+
+    private func look(atOpenFilesOf target: ActionTarget) {
         Task {
             let report = await openFiles.report(on: target)
             // The user may have closed the dialog meanwhile.
-            if case .openFiles = prompt { prompt = .openFiles(target, report) }
+            if prompt?.showsOpenFiles(of: target) == true {
+                prompt = .openFiles(target, report)
+            } else if let index = queue.firstIndex(where: { $0.showsOpenFiles(of: target) }) {
+                queue[index] = .openFiles(target, report)
+            }
         }
     }
 
     func closePrompt() {
-        prompt = queuedReports.isEmpty ? nil : queuedReports.removeFirst()
+        prompt = queue.isEmpty ? nil : queue.removeFirst()
+    }
+
+    /// For when the window goes away. A question makes no sense out of the moment it was asked in, but a report
+    /// still says what happened.
+    func dropAllButReports() {
+        queue.removeAll { !$0.isReport }
+        if let prompt, !prompt.isReport { closePrompt() }
     }
 
     /// A report can arrive with nobody there to see it, and wait until what it says has stopped being true. One that
     /// offers to force quit would then reach whatever has since been opened in the app's place.
     func dropOutdatedReports() {
-        queuedReports.removeAll(where: isOutdated)
+        queue.removeAll(where: isOutdated)
         if let prompt, isOutdated(prompt) { closePrompt() }
     }
 
@@ -137,7 +175,7 @@ public final class ActionFlow {
         }
     }
 
-    private func show(_ report: Prompt) {
-        if prompt == nil { prompt = report } else { queuedReports.append(report) }
+    private func show(_ next: Prompt) {
+        if prompt == nil { prompt = next } else { queue.append(next) }
     }
 }

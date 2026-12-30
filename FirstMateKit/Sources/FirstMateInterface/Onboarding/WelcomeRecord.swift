@@ -24,10 +24,12 @@ public final class WelcomeRecord {
         isQuitting = true
     }
 
-    func complete() {
-        guard !isQuitting else { return }
+    /// Returns whether the user has finished with the welcome.
+    func complete() -> Bool {
+        guard !isQuitting else { return false }
         isDue = false
         if !Self.isOverridden(in: defaults) { defaults.set(true, forKey: Self.key) }
+        return true
     }
 
     private static func isOverridden(in defaults: UserDefaults) -> Bool {
