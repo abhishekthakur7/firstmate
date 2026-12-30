@@ -8,28 +8,26 @@ nonisolated struct MascotClip: Sendable {
     /// In pixels. A smaller movement cannot be seen.
     private static let smallestMovement = 0.3
 
-    /// In pixels. Above this size, the frames for a whole period of the quiet loop take too much memory, so a clip never
-    /// repeats and the mascot is redrawn for as long as it is visible. That is acceptable because a mascot this large
-    /// has a window to itself that is soon closed.
-    private static let largestRepeatingSize: CGFloat = 320
+    /// In points. Above this size, the frames for a whole period of the quiet loop take too much memory on a Retina
+    /// display, so the mascot has to hold still instead.
+    static let largestRepeatingSize: CGFloat = 160
 
     /// Each is shown until the date of the next, and the last until `end`.
     let frames: [(date: Date, image: IOSurface)]
     let end: Date
-    let repeats: Bool
+    let ending: MascotPerformance.Frames.Ending
 
     @concurrent
     static func drawing(
         _ performance: MascotPerformance, from start: Date, size: CGFloat, scale: CGFloat
     ) async -> MascotClip {
-        let pixels = size * scale, isLarge = pixels > largestRepeatingSize
         let upcoming = performance.frames(
-            from: start, span: isLarge ? 0.3 : 1, repeatsWhenQuiet: !isLarge,
-            movingAtLeast: smallestMovement * MascotScene.frame.width / pixels
+            from: start, span: size > largestRepeatingSize ? 0.3 : 1,
+            movingAtLeast: smallestMovement * MascotScene.frame.width / (size * scale)
         )
         return MascotClip(
             frames: upcoming.frames.map { ($0.date, image(of: $0.pose, size: size, scale: scale)) },
-            end: upcoming.end, repeats: upcoming.repeats
+            end: upcoming.end, ending: upcoming.ending
         )
     }
 

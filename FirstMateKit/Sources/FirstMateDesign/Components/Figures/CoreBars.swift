@@ -14,6 +14,9 @@ public struct CoreBars: View {
         }
     }
 
+    private static let groupGap: CGFloat = 8
+    private static let narrowestBar: CGFloat = 3
+
     @Environment(\.theme) private var theme
     private let groups: [Group]
 
@@ -25,9 +28,10 @@ public struct CoreBars: View {
         Canvas { context, size in
             let metrics = theme.metrics
             let count = CGFloat(groups.reduce(0) { $0 + $1.levels.count })
-            let groupGap: CGFloat = 8
-            let gaps = metrics.coreBarSpacing * (count - 1) + groupGap * CGFloat(groups.count - 1)
-            let width = max(1, (size.width - gaps) / count)
+            let widestGaps = metrics.coreBarSpacing * (count - 1) + Self.groupGap * CGFloat(groups.count - 1)
+            // With many cores the gaps shrink first, and the bars only once there are no gaps left.
+            let gapScale = min(max((size.width - Self.narrowestBar * count) / widestGaps, 0), 1)
+            let width = (size.width - widestGaps * gapScale) / count
             var x: CGFloat = 0
             for group in groups {
                 for level in group.levels {
@@ -41,9 +45,9 @@ public struct CoreBars: View {
                         let radius = min(metrics.coreBarRadius, height / 2)
                         layer.fill(Path(roundedRect: filled, cornerRadius: radius), with: .color(group.color))
                     }
-                    x += width + metrics.coreBarSpacing
+                    x += width + metrics.coreBarSpacing * gapScale
                 }
-                x += groupGap
+                x += Self.groupGap * gapScale
             }
         }
         .frame(height: 58)

@@ -86,7 +86,7 @@ nonisolated extension MascotRoutine {
         pose["wind"] *= liveliness
         pose["mouse2.r"] += weight * liveliness * 3 * stroke.swing(every: 0.5)
         pose.bob(weight, at: time, every: 6, rise: 0.8, tilt: 0.4)
-        pose.breathe(weight, at: time, every: 3.2)
+        pose.breathe(weight, at: time, every: 3)
         pose.blink(weight * time.wrapped(to: 4.8).swell(from: 1.6, to: 1.9, ramp: 0.12))
     }
 }

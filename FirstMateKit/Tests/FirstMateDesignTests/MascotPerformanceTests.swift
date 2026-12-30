@@ -23,19 +23,37 @@ struct MascotPerformanceTests {
     @Test(arguments: acts)
     func routineRepeatsOnceQuiet(act: MascotAct) {
         let routine = act.routine
-        let first = routine.pose(at: routine.quietTime)
-        let again = routine.pose(at: routine.quietTime + routine.quietPeriod)
-        #expect(first.looksLike(again, within: 0.01))
+        // A part that is out of step with the period can still match at a single offset.
+        for offset in [0, 0.35, 1.1, 2.3] {
+            let first = routine.pose(at: routine.quietTime + offset)
+            let again = routine.pose(at: routine.quietTime + offset + routine.quietPeriod)
+            #expect(first.looksLike(again, within: 0.01))
+        }
     }
 
     @Test(arguments: acts)
     func performanceMovesLessOnceQuiet(act: MascotAct) {
         let performance = MascotPerformance(act, from: began), quiet = began + act.routine.quietTime
-        let lively = performance.frames(from: quiet - 14, span: 2, repeatsWhenQuiet: true, movingAtLeast: 0.3)
-        let resting = performance.frames(from: quiet, span: 2, repeatsWhenQuiet: true, movingAtLeast: 0.3)
-        #expect(!lively.repeats && lively.frames.count > 30)
+        let lively = performance.frames(from: quiet - 14, span: 2, movingAtLeast: 0.3)
+        let resting = performance.frames(from: quiet, span: 2, movingAtLeast: 0.3)
+        #expect(lively.ending == .continues && lively.frames.count > 30)
         // A quiet loop is sampled ten times a second.
-        #expect(resting.repeats && Double(resting.frames.count) <= act.routine.quietPeriod * 10 + 1)
+        #expect(resting.ending == .repeats && Double(resting.frames.count) <= act.routine.quietPeriod * 10 + 1)
+    }
+
+    @Test func performanceThatCannotRepeatHoldsPoseInWhichItWentQuiet() {
+        let performance = MascotPerformance(.state(.steady), from: began, holdsWhenQuiet: true)
+        let quiet = began + MascotAct.state(.steady).routine.quietTime
+        let held = performance.frames(from: quiet + 1.5, span: 0.3, movingAtLeast: 0.3)
+        #expect(held.ending == .holds && held.frames.count == 1)
+        #expect(held.frames[0].pose.looksLike(performance.pose(at: quiet), within: 0.001))
+    }
+
+    @Test func changingActOfHeldPerformanceStartsFromHeldPose() {
+        let performance = MascotPerformance(.state(.steady), from: began, holdsWhenQuiet: true)
+        let quiet = began + MascotAct.state(.steady).routine.quietTime, change = quiet + 4.5
+        let changed = performance.changing(to: .salute, at: change)
+        #expect(changed.pose(at: change).looksLike(performance.pose(at: quiet), within: 0.001))
     }
 
     @Test(arguments: acts, acts)
@@ -54,7 +72,8 @@ struct MascotPerformanceTests {
 
     @Test func quietPerformanceResumesLivelyWithoutSecondArrival() {
         let hourLater = began + 3600, resumed = MascotPerformance(.state(.busy), from: began).resumed(at: hourLater)
-        #expect(!resumed.frames(from: hourLater, span: 1, repeatsWhenQuiet: true, movingAtLeast: 0.3).repeats)
+        let frames = resumed.frames(from: hourLater, span: 1, movingAtLeast: 0.3)
+        #expect(frames.ending == .continues)
         let busy = MascotAct.state(.busy).routine, settled = busy.pose(at: busy.settledTime)
         #expect(resumed.pose(at: hourLater).looksLike(settled, within: 0.001))
     }
