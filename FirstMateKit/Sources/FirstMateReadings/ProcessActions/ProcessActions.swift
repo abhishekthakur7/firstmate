@@ -49,12 +49,12 @@ public final class ProcessActions {
         return (main.isEmpty ? target.processes : main).allSatisfy { control.state(of: $0.id) == .ended }
     }
 
-    /// Servers are stopped together but end one by one, so a report on them is about those that are left,
-    /// or about all of them once none is.
+    /// Processes asked to end together end one by one, so a report is about those that are left, or about all of
+    /// them once none is. What a follow-up offers to end is then what it names.
     public func subjectOfReport(on target: ActionTarget) -> ActionTarget {
-        guard target.isServer else { return target }
         let left = target.processes.filter { control.state(of: $0.id) != .ended }
-        return target.replacingProcesses(with: left.isEmpty ? target.servers.flatMap(\.processes) : left)
+        guard left.isEmpty else { return target.replacingProcesses(with: left) }
+        return target.isServer ? target.replacingProcesses(with: target.servers.flatMap(\.processes)) : target
     }
 
     /// Has no processes when the app is not running.
