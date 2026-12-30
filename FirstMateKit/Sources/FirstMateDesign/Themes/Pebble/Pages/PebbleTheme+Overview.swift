@@ -30,15 +30,31 @@ extension PebbleTheme {
                         content, title: .system(size: 17, weight: .semibold, design: .rounded), detail: typography.label
                     )
                 }
-                if let remedy = content.remedy {
-                    Button(action: remedy.perform) { Text(remedy.title).lineLimit(1).frame(maxWidth: .infinity) }
-                        .buttonStyle(PebbleButtonStyle(theme: self, kind: buttonKind(for: content.tone), height: 32))
-                        .reportsPointer(to: remedy.onHover)
+                if content.details != nil || content.remedy != nil {
+                    HStack(spacing: 8) {
+                        if let details = content.details {
+                            Button(action: details.perform) { compactTitle(details) }
+                                .buttonStyle(PebbleButtonStyle(theme: self, kind: .plain, height: 30))
+                                // An app's name needs more room than a page's.
+                                .fixedSize(horizontal: content.remedy != nil, vertical: false)
+                        }
+                        if let remedy = content.remedy {
+                            Button(action: remedy.perform) { compactTitle(remedy) }
+                                .buttonStyle(
+                                    PebbleButtonStyle(theme: self, kind: buttonKind(for: content.tone), height: 30)
+                                )
+                                .reportsPointer(to: remedy.onHover)
+                        }
+                    }
                 }
             }
             .padding(EdgeInsets(top: 10, leading: 12, bottom: 11, trailing: 12))
             .background(fill(for: content.tone), in: .rect(cornerRadius: 18))
         }
+    }
+
+    private func compactTitle(_ action: TitledAction) -> some View {
+        Text(action.title).lineLimit(1).frame(maxWidth: .infinity)
     }
 
     private func statusText(_ content: StatusBanner, title: Font, detail: Font) -> some View {

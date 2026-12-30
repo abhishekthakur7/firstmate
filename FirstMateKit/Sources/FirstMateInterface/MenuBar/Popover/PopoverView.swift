@@ -27,7 +27,7 @@ struct PopoverView: View {
                let tab = page.glance?.tab ?? page.popoverTab?.content {
                 tab().id(page.id)
             } else {
-                PopoverOverview(pages: pages, readings: readings) { navigation.tab = $0.rawValue }
+                PopoverOverview(pages: pages, readings: readings) { navigation.tab = $0 }
             }
         }
         .processActionDialogs(for: actions, theme: look.theme)
